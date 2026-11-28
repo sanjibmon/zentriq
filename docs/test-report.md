@@ -1,6 +1,39 @@
 # Test report
 
-Latest: GitHub Actions run 46121080379, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 46164488838, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.151` (pre-release, **unsigned**), package version **1.1.1.151**, commit `e97a589`.
+Results: unit + PostgreSQL integration tests **556 PASS** (558, 2 skipped); installer acceptance **96 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 49);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.512.0) **clean**.
+
+New in build 151: the sign-in page says only "Session timed out. Please sign in again." after an idle timeout; the
+Windows agent's data folder (queued inventory, logs, policies, scripts and packages) is for SYSTEM and Administrators
+only, also everything inside; saved policies are sealed (HMAC-SHA256, key readable by SYSTEM only) and a policy
+changed or deleted on the device is put back within seconds and reported to the console as tampering (T105);
+`zentriqctl` shows whether the system drive is protected by BitLocker. Runs 46144105660 (build 149) and 46154039459
+(build 150) stopped on T105 and were not used.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `023c5bc5f03d0d9191939cc5fe4e339f5047a4d10ba15a367be323ff80438edb` |
+| Zentriq.msi | `86f23b44a5ce3831394618e157abd0c66ba42baa26939dba95a221c051e11c3f` |
+| ZentriqAgent-x64.msi | `aa62f33cdb94d18cb3cc4750d23e8b42db4d7ad6f2b50ed1b98c8ad16aecf07a` |
+| zentriq-agent-macos-arm64.pkg | `10a97bfc22c71f7e3627798253b285cb17611d1dfe0a2c42d636b732934f43c2` |
+| zentriq-agent-macos-x64.pkg | `19dca0ec3c07d328e1b43ce05776007491f15e79019d53bdfe1f1a8cec4d0b96` |
+| zentriq-agent-linux-x64.deb | `39f136af84ce35dc99746c13a1f81af72e68dc5d95207c28f5d9d92ef331c2a7` |
+| zentriq-agent-linux-x64.rpm | `b60343015122de1677937e32c45a51d32a3c839e11ac8864b8d01979c03cdcf4` |
+| zentriq-agent-linux-x64.tar.gz | `30bd875c1f5e3022228d350e2df82801551ac60641ed9b41c2d6763b67c586a1` |
+| zentriq-agent-linux-arm64.deb | `4bdef65a01c5b269f24b11ddf105aeee35e8a1d13859189f5f9f65c2cb87e540` |
+| zentriq-agent-linux-arm64.rpm | `1f1623b5a10f871e5f776573234c34e23799ae7701b4fd9b0aca66f0ae17699b` |
+| zentriq-agent-linux-arm64.tar.gz | `485c58fdd7f1c23b733c09b860096df8647eb4d51ff6b3a3224d77beb2b5d321` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `d1bba310a986c67510eb4806b133f3aba073a3c8db21f030f98b12d1532bc161` |
+| Zentriq-1.1.1-docs.zip | `22fa5f4635b9fa46deba8831242794a09e9562deed50e5f7a58c7c888e721dab` |
+
+## Build 148
+
+GitHub Actions run 46121080379, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.148` (pre-release, **unsigned**), package version **1.1.1.148**, commit `6d5a9dc`.
 Results: unit + PostgreSQL integration tests **556 PASS** (558, 2 skipped); installer acceptance **95 passed, 0

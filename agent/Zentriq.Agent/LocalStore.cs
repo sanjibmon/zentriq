@@ -10,7 +10,7 @@ using Microsoft.Win32;
 namespace Zentriq.Agent;
 
 /// <summary>
-/// Protects what the agent keeps on the device (build 150).
+/// Protects what the agent keeps on the device (build 151).
 /// <list type="bullet">
 /// <item><b>Data folder</b> (%ProgramData%\Zentriq\Agent: queued inventory, logs, policies, scripts and packages waiting
 /// to run): SYSTEM and Administrators only. Inherited from ProgramData, ordinary users could read it and create files
@@ -84,7 +84,7 @@ internal static class LocalStore
 
     // ---- sealed files --------------------------------------------------------------------------------------------
 
-    /// <summary>The sealed files this service wrote or read, with their text: checked every two minutes.</summary>
+    /// <summary>The sealed files this service wrote or read, with their text: checked every minute and whenever the folder changes.</summary>
     private static readonly System.Collections.Generic.Dictionary<string, (string Text, string What)> Known = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Writes <paramref name="text"/> and its seal (file.seal).</summary>
@@ -132,7 +132,7 @@ internal static class LocalStore
         return null;
     }
 
-    /// <summary>Every two minutes: a sealed file changed or deleted behind the agent's back is put back as the agent
+    /// <summary>Every minute and when the data folder changes: a sealed file changed or deleted behind the agent's back is put back as the agent
     /// saved it (the policy in use stays the one from the server) and the change is reported.</summary>
     public static void CheckSealed()
     {

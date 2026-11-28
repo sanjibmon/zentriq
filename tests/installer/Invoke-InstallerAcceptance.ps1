@@ -1699,7 +1699,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T105: the agent's data folder and saved policies are protected (build 150) ----
+        # ---- T105: the agent's data folder and saved policies are protected (build 151) ----
         Check 'T105' 'Agent data protection: the data folder (queued inventory, logs, policies, scripts) is for SYSTEM and Administrators only, also inside; a saved policy changed on the device is put back and the change is reported to the console' {
             $s = Login
             $root = Join-Path $env:ProgramData 'Zentriq\Agent'
