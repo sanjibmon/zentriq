@@ -139,16 +139,24 @@ internal static class LocalStore
         if (Key() is not { } key) return;
         lock (Known)
         {
-        if (Known.Count != _checkedCount) { _checkedCount = Known.Count; Log.Info($"Saved policies checked every minute: {Known.Count} file(s)."); }
+        _passes++;
+        if (Known.Count != _checkedCount || _passes % 30 == 1)
+        {
+            _checkedCount = Known.Count;
+            Log.Info($"Saved policies checked: {Known.Count} file(s), all as the agent saved them unless reported.");
+        }
         foreach (var f in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, (string Text, string What)>>(Known))
         {
             try
             {
                 var sealFile = f.Key + ".seal";
-                var intact = File.Exists(f.Key) && File.Exists(sealFile)
-                             && File.ReadAllText(f.Key, Encoding.UTF8) == f.Value.Text
-                             && FixedTimeEquals(File.ReadAllText(sealFile).Trim(), Seal(key, f.Key, f.Value.Text));
-                if (intact) continue;
+                string why;
+                if (!File.Exists(f.Key)) why = "file missing";
+                else if (!File.Exists(sealFile)) why = "seal missing";
+                else if (File.ReadAllText(f.Key, Encoding.UTF8) is var now && now != f.Value.Text) why = $"content changed ({now.Length} instead of {f.Value.Text.Length} characters)";
+                else if (!FixedTimeEquals(File.ReadAllText(sealFile).Trim(), Seal(key, f.Key, f.Value.Text))) why = "seal changed";
+                else continue;
+                Log.Info($"Saved {f.Value.What} ({Path.GetFileName(f.Key)}): {why}; putting it back.");
                 WriteSealed(f.Key, f.Value.Text, f.Value.What);
                 TamperGuard.Record("tamper", $"The saved {f.Value.What} was changed or deleted on the device. Restored.");
             }
@@ -158,6 +166,7 @@ internal static class LocalStore
     }
 
     private static int _checkedCount;
+    private static long _passes;
 
     private static string Seal(byte[] key, string file, string text)
     {

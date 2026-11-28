@@ -281,12 +281,32 @@ internal static class TamperGuard
     public static void StoreLoop(CancellationToken ct)
     {
         if (ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(15))) return;
-        while (!ct.IsCancellationRequested)
+        // A change to a saved policy is checked within seconds; the timer below is the fallback.
+        using var changed = new AutoResetEvent(false);
+        FileSystemWatcher? watcher = null;
+        try
         {
-            try { LocalStore.SecureFolder(); } catch (Exception ex) { Log.Warn("Agent data folder check failed: " + ex.Message); }
-            try { LocalStore.CheckSealed(); } catch (Exception ex) { Log.Warn("Saved policy check failed: " + ex.Message); }
-            if (ct.WaitHandle.WaitOne(TimeSpan.FromMinutes(1))) return;
+            watcher = new FileSystemWatcher(AgentPaths.Root) { IncludeSubdirectories = false, NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size };
+            FileSystemEventHandler on = (_, e) => { if (e.Name is { } n && (n.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".seal", StringComparison.OrdinalIgnoreCase))) changed.Set(); };
+            watcher.Changed += on; watcher.Created += on; watcher.Deleted += on;
+            watcher.Renamed += (_, _) => changed.Set();
+            watcher.EnableRaisingEvents = true;
         }
+        catch (Exception ex) { Log.Warn("Agent data folder watcher: " + ex.Message); }
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                var started = DateTime.UtcNow;
+                try { LocalStore.CheckSealed(); } catch (Exception ex) { Log.Warn("Saved policy check failed: " + ex.Message); }
+                try { LocalStore.SecureFolder(); } catch (Exception ex) { Log.Warn("Agent data folder check failed: " + ex.Message); }
+                var took = DateTime.UtcNow - started;
+                if (took > TimeSpan.FromSeconds(60)) Log.Warn($"Agent data protection check took {took.TotalSeconds:0} s.");
+                if (WaitHandle.WaitAny(new[] { ct.WaitHandle, changed }, TimeSpan.FromMinutes(1)) == 0) return;
+                if (ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(2))) return;   // let a write by the agent itself finish
+            }
+        }
+        finally { watcher?.Dispose(); }
     }
 
     public static void Check()

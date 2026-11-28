@@ -1722,7 +1722,12 @@ if (-not $installed) {
             # An administrator turns every rule off by editing the saved policy.
             Set-Content $file ($before -replace '"enabled":\s*true', '"enabled":false') -NoNewline
             Assert ((Get-Content $file -Raw) -ne $before) 'the test could not change the saved policy'
-            Dep-Wait { (Get-Content $file -Raw) -eq $before } 300 'the saved policy put back by the agent' | Out-Null
+            try { Dep-Wait { (Get-Content $file -Raw) -eq $before } 300 'the saved policy put back by the agent' | Out-Null }
+            catch {
+                $log = Join-Path $root 'Logs\agent.log'
+                $tail = if (Test-Path $log) { @(Get-Content $log -Tail 400 | Select-String 'Saved|data folder|data protection|Detection rules|starting|stopped' | Select-Object -Last 12 | ForEach-Object { "$_" }) -join ' / ' } else { 'no agent log' }
+                throw "$($_.Exception.Message); agent log: $tail"
+            }
             $aud = Dep-Wait { $a = Api GET '/audit?action=agent.tamper&pageSize=50' -Session $s; if (($a | ConvertTo-Json -Depth 10 -Compress) -match 'detection rules was changed') { $a } } 240 'the change in the audit log'
             "data folder: $($who -join ', ') (protected, children too); edited policy restored and reported (agent.tamper)"
         } | Out-Null
