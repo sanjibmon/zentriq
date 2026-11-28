@@ -137,7 +137,7 @@ Complete removal (irreversible – take and export a backup first):
 
 ## Account and access
 
-* **Signed-in accounts and licence keys** (build 147): *Software Licenses › Signed-In Accounts* shows the account each
+* **Signed-in accounts and licence keys** (build 148): *Software Licenses › Signed-In Accounts* shows the account each
   device user is signed in to software with (Microsoft 365, Autodesk, Adobe, Bentley, SketchUp, and any software you add
   a *Detection Rule* for); products counted *Per Named Account* compare the vendor's list of assigned users with who
   signs in and uses the software. See [named-accounts-and-detection.md](named-accounts-and-detection.md).

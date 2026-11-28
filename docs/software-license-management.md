@@ -21,7 +21,7 @@ what is installed and used, and tells administrators when they differ or when a 
   firmware. Where the device keeps the key in full, *View* shows it (see *Product keys* below).
 * **Product keys** — the keys Windows devices keep (Windows, Office, other software), hidden until someone who manages
   licences chooses *View*.
-* **Signed-in accounts and detection rules (build 147)** — the account each device user is signed in to software with
+* **Signed-in accounts and detection rules (build 148)** — the account each device user is signed in to software with
   (web-login / named-user licences: Microsoft 365, Autodesk, Adobe, Bentley, SketchUp and any software you add a rule
   for), licence keys found by your own rules, and the licence metric *Per Named Account*. See
   [Signed-in Accounts and Detection Rules](named-accounts-and-detection.md).
@@ -78,7 +78,7 @@ unlimited):
 | Per user | Users signed in on those devices (a device without a user counts once) |
 | Per core | Processor cores of those devices |
 | Concurrent | Not measured (installations are listed) |
-| Per named account (build 147) | The vendor's list of assigned accounts (linked web app) or, without one, the accounts signed in on devices where it is installed |
+| Per named account (build 148) | The vendor's list of assigned accounts (linked web app) or, without one, the accounts signed in on devices where it is installed |
 | Cloud subscription | Licences assigned in Microsoft 365, or the active accounts of its web app |
 
 | Position | Meaning |

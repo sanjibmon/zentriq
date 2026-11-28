@@ -1,6 +1,6 @@
 # Signed-in Accounts and Detection Rules
 
-From build 1.1.1.147 Zentriq tracks software that is licensed to a person's **account** — web-login or named-user
+From build 1.1.1.148 Zentriq tracks software that is licensed to a person's **account** — web-login or named-user
 licences such as Adobe Creative Cloud, Autodesk, Bentley, SketchUp and Microsoft 365 — as well as software licensed
 by **key**, for any software, not only a fixed list:
 
@@ -14,7 +14,7 @@ by **key**, for any software, not only a fixed list:
   it is assigned, signed in, and used (software metering).
 
 Console: *Secure & remediate › Software Licenses › Signed-In Accounts* and *Detection Rules*. Permissions:
-**licenses.view** (see), **licenses.manage** (rules, settings). Needs the Zentriq Agent 1.1.1.147 or later on Windows,
+**licenses.view** (see), **licenses.manage** (rules, settings). Needs the Zentriq Agent 1.1.1.148 or later on Windows,
 macOS or Linux (agentless WinRM inventory does not apply rules).
 
 ## How a rule finds an account or a key

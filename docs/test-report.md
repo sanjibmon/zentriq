@@ -1,6 +1,40 @@
 # Test report
 
-Latest: GitHub Actions run 43735391843, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 46121080379, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.148` (pre-release, **unsigned**), package version **1.1.1.148**, commit `6d5a9dc`.
+Results: unit + PostgreSQL integration tests **556 PASS** (558, 2 skipped); installer acceptance **95 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 49);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.506.0) **clean**.
+
+New in build 148: signed-in accounts and licence keys for any software - detection rules (file, registry value or
+settings-folder search; built-in rules for Microsoft 365 Apps, OneDrive, Autodesk, Adobe, Bentley and SketchUp, own
+rules for any other software) that the Windows, macOS and Linux agents apply per device user; a licence metric *Per
+Named Account (Web Sign-In)* counted against the vendor's list of assigned users or the accounts signed in on devices,
+with per-account states (in use, not used, not in the vendor list); credential stores never read (T104). Also: the
+Assistant finds a device named in a question even when its name has no digits (T103). Run 46112771384 (build 147)
+stopped on these two tests and was not used.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `f7e1d0fd437ec2b142462ce0ceec9e13c2e2daa2b60b3378ed5a88d99a467add` |
+| Zentriq.msi | `0fed174ea7cfd59bff9b204439517cc0e86a52b190f607a940f13824f3706182` |
+| ZentriqAgent-x64.msi | `77eec635c8db7dfa8dfd1390d66cad09e5eb0e7b97ab3819294b8bb5708c013d` |
+| zentriq-agent-macos-arm64.pkg | `5fa167c800f7859a20f90ad693556e28f2d174364d2f8640803a50c776de79b3` |
+| zentriq-agent-macos-x64.pkg | `1d39f217414feddbb0b3315046dc671284b7950553ac17e0c704acd033656a2c` |
+| zentriq-agent-linux-x64.deb | `e327340f3828bf49e66a6b13ce21992514c0ea7317f2f880895c118ffd95a55e` |
+| zentriq-agent-linux-x64.rpm | `59baaf75e404cc21309f4cee01da8b7503d51288d9c1bce836763fad97fccf86` |
+| zentriq-agent-linux-x64.tar.gz | `2d40be28d92f81c45fed8ece517269f8cf25b8a67c07f9477789a116f4d9fbca` |
+| zentriq-agent-linux-arm64.deb | `94e5bf37cb525be267e15b69f0b0575806b83b9ffbbbe8bf815491f1f992cdf7` |
+| zentriq-agent-linux-arm64.rpm | `6f4d27cfc4feeadfcc7b05bc22e23fc4729bb76918bc11215ed43d54b7d66775` |
+| zentriq-agent-linux-arm64.tar.gz | `dcb06f004bfad2bfd29129e01015b648e06bd3aaf8cc3442abc50a680d3cebe2` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `b3cab987826c2e1e30c753bf7561fcd2659c1722a5f3dbef4e3415e099a5bf39` |
+| Zentriq-1.1.1-docs.zip | `53fd37c4595dea976e8d1afe4c2a97ee9e3c43be41f4c22b31c9caff5945740d` |
+
+## Build 146
+
+GitHub Actions run 43735391843, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.146` (pre-release, **unsigned**), package version **1.1.1.146**, commit `95d8c66`.
 Results: unit + PostgreSQL integration tests **539 PASS** (541, 2 skipped); installer acceptance **94 passed, 0
