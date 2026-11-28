@@ -42,7 +42,7 @@ internal static class AppControlAgent
     {
         try
         {
-            if (File.Exists(PolicyFile)) _policy = JsonSerializer.Deserialize<AppControlPolicy>(File.ReadAllText(PolicyFile));
+            if (LocalStore.ReadSealed(PolicyFile, "application control policy") is { } saved) _policy = JsonSerializer.Deserialize<AppControlPolicy>(saved);
             if (File.Exists(QueueFile))
             {
                 var q = JsonSerializer.Deserialize<Dictionary<string, List<Dictionary<string, object?>>>>(File.ReadAllText(QueueFile));
@@ -87,7 +87,7 @@ internal static class AppControlAgent
                 var json = client.GetAppControlPolicyAsync(ct).GetAwaiter().GetResult();
                 var p = JsonSerializer.Deserialize<AppControlPolicy>(json) ?? new AppControlPolicy();
                 Directory.CreateDirectory(Folder);
-                File.WriteAllText(PolicyFile, json);
+                LocalStore.WriteSealed(PolicyFile, json, "application control policy");
                 var old = Policy;
                 lock (Gate) _policy = p;
                 Log.Info($"Application control policy {p.Revision}: {p.Mode}, {p.Rules.Count} rule(s), WDAC {p.Wdac}" + (old.Mode != p.Mode ? $" (was {old.Mode})" : "") + ".");

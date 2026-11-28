@@ -235,8 +235,29 @@ internal static class Cli
         var checks = await HealthProbe.RunAsync(paths, log, ct);
         foreach (var (name, (ok, detail)) in checks) log.Info($"{(ok ? "PASS" : "FAIL")} {name}: {detail}");
         var allOk = checks.Values.All(c => c.Ok);
+        log.Info("INFO data volume encryption: " + VolumeEncryption(paths.Root));
         log.Info(allOk ? "All checks passed." : "One or more checks failed. Run 'zentriqctl diagnose' and see docs/troubleshooting.md.");
         return allOk ? 0 : 1;
+    }
+
+    /// <summary>Whether the volume holding the Zentriq data (database, backups, logs) is encrypted with BitLocker. Not a
+    /// failed check: a server in a locked room or a virtual machine on an encrypted host may not need it.</summary>
+    internal static string VolumeEncryption(string dataRoot)
+    {
+        var drive = Path.GetPathRoot(Path.GetFullPath(dataRoot))?.TrimEnd('\\') ?? "C:";
+        try
+        {
+            var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "manage-bde.exe");
+            if (!File.Exists(exe)) return $"{drive} unknown (BitLocker is not available on this edition of Windows).";
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, $"-status {drive}")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
+            if (p is null) return $"{drive} unknown.";
+            var output = p.StandardOutput.ReadToEnd();
+            p.WaitForExit(30_000);
+            if (output.Contains("Protection On", StringComparison.OrdinalIgnoreCase)) return $"{drive} BitLocker on.";
+            return $"{drive} not encrypted. Turn on BitLocker for this volume so the database and backups cannot be read from a stolen disk or a copied virtual disk.";
+        }
+        catch (Exception ex) { return $"{drive} unknown ({ex.Message})."; }
     }
 
     private static async Task<int> StatusAsync(ZentriqPaths paths, CancellationToken ct)

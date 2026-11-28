@@ -37,6 +37,19 @@
   whose subject is set by the server. Enrollment codes are random 256-bit secrets stored only as SHA-256 hashes,
   time- and use-limited and revocable; enrollment is rate-limited. Revoked or superseded certificates are refused on
   every request. Agents pin the server key (or require a publicly trusted certificate) and never listen on a port. Agent updates are checked against the SHA-256 from the server and, once agents are code-signed, must be signed by the same publisher as the running agent.
+* **What the agent keeps on the device (build 149)** – the Windows agent's data folder (`%ProgramData%\Zentriq\Agent`:
+  inventory waiting to be sent, logs, policies, scripts and packages waiting to run) is for SYSTEM and Administrators
+  only, also everything inside; before build 149 it inherited the ProgramData permissions, so ordinary users could read
+  it and create files in it. The service locks it at start and checks it every two minutes (a change is undone and
+  reported as tampering). The policies kept for offline use (application control, Security Pack: USB, privilege,
+  BitLocker; detection rules) are sealed with an HMAC-SHA256 whose key is in a registry key only SYSTEM can open: a
+  policy edited on the device is put back within two minutes, or, when the agent starts, not used and fetched again
+  from the server; each case is in the audit log as `agent.tamper` and raises a console notification. On Linux and
+  macOS the agent's folders are root-only (0700). With tamper protection on, the service, its registry key and the
+  program folder cannot be changed either (see agents-and-agentless.md).
+* **Data at rest on the server** – credentials, licence keys and product keys are encrypted (AES-256-GCM); backups are
+  encrypted with the backup key. `zentriqctl verify` reports whether the volume holding the database, backups and logs
+  is protected by BitLocker (build 149); turn it on so a stolen disk or a copied virtual disk cannot be read.
 
 Before going live (see the go-live plan): configure the code-signing certificate (Azure Key Vault or DigiCert
 KeyLocker, docs/code-signing.md) and the signature details; keep the production license signing key (`zentriq-prod-2026-11`)

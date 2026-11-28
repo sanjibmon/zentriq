@@ -348,6 +348,7 @@ internal sealed partial class AgentService
         try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { }
         AgentState.Secure();
         Log.Info($"Zentriq Agent {Program.Version} starting.");
+        try { LocalStore.SecureFolder(); } catch (Exception ex) { Log.Warn("Agent data folder: " + ex.Message); }
         TamperGuard.OnServiceStart();
         AppControlAgent.OnServiceStart();
         _cts = new CancellationTokenSource();

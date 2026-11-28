@@ -94,7 +94,7 @@ internal static class TamperGuard
         try
         {
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var k = hklm.OpenSubKey(UninstallProtection.KeyPath, true);
+            using var k = hklm.OpenSubKey(UninstallProtection.KeyPath, true) ?? LocalStore.OpenKey();
             if (k is null) return;
             var list = (k.GetValue("Events") as string[] ?? new string[0]).ToList();
             list.Add(kind + "|" + DateTime.UtcNow.ToString("o") + "|" + text.Replace('\n', ' '));
@@ -110,11 +110,14 @@ internal static class TamperGuard
         try
         {
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var k = hklm.OpenSubKey(UninstallProtection.KeyPath, false);
-            foreach (var e in k?.GetValue("Events") as string[] ?? new string[0])
+            foreach (var path in new[] { UninstallProtection.KeyPath, LocalStore.KeyPath })
             {
-                var p = e.Split(new[] { '|' }, 3);
-                if (p.Length == 3) result.Add(new Dictionary<string, object?> { ["kind"] = p[0], ["at"] = p[1], ["text"] = p[2] });
+                using var k = hklm.OpenSubKey(path, false);
+                foreach (var e in k?.GetValue("Events") as string[] ?? new string[0])
+                {
+                    var p = e.Split(new[] { '|' }, 3);
+                    if (p.Length == 3) result.Add(new Dictionary<string, object?> { ["kind"] = p[0], ["at"] = p[1], ["text"] = p[2] });
+                }
             }
         }
         catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException) { }
@@ -127,10 +130,16 @@ internal static class TamperGuard
         try
         {
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var k = hklm.OpenSubKey(UninstallProtection.KeyPath, true);
-            if (k?.GetValue("Events") is not string[] all) return;
-            var rest = all.Skip(count).ToArray();
-            if (rest.Length == 0) k.DeleteValue("Events", false); else k.SetValue("Events", rest, RegistryValueKind.MultiString);
+            // Same order as PendingEvents: the protection key first, then the store key.
+            foreach (var path in new[] { UninstallProtection.KeyPath, LocalStore.KeyPath })
+            {
+                if (count <= 0) return;
+                using var k = hklm.OpenSubKey(path, true);
+                if (k?.GetValue("Events") is not string[] all) continue;
+                var rest = all.Skip(count).ToArray();
+                count -= all.Length - rest.Length;
+                if (rest.Length == 0) k.DeleteValue("Events", false); else k.SetValue("Events", rest, RegistryValueKind.MultiString);
+            }
         }
         catch (Exception ex) { Log.Warn("Could not clear reported protection events: " + ex.Message); }
     }
@@ -259,6 +268,8 @@ internal static class TamperGuard
         if (ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(20))) return;
         while (!ct.IsCancellationRequested)
         {
+            try { LocalStore.SecureFolder(); } catch (Exception ex) { Log.Warn("Agent data folder check failed: " + ex.Message); }
+            try { LocalStore.CheckSealed(); } catch (Exception ex) { Log.Warn("Saved policy check failed: " + ex.Message); }
             try { Check(); } catch (Exception ex) { Log.Warn("Tamper protection check failed: " + ex.Message); }
             if (ct.WaitHandle.WaitOne(TimeSpan.FromMinutes(2))) return;
         }

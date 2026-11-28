@@ -46,7 +46,7 @@ export function takeIdleNotice(): string | null {
     const m = sessionStorage.getItem(NOTICE);
     if (m === null) return null;
     sessionStorage.removeItem(NOTICE);
-    return `You were signed out after ${m} minute${m === '1' ? '' : 's'} without activity. Sign in again to continue.`;
+    return 'Session timed out. Please sign in again.';
   } catch { return null; }
 }
 

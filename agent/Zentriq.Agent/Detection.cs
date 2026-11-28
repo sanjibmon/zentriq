@@ -32,7 +32,7 @@ internal static class Detection
             {
                 if (_policy is null)
                 {
-                    try { _policy = File.Exists(PolicyFile) ? JsonSerializer.Deserialize<DetectionPolicy>(File.ReadAllText(PolicyFile)) : null; }
+                    try { _policy = LocalStore.ReadSealed(PolicyFile, "detection rules") is { } saved ? JsonSerializer.Deserialize<DetectionPolicy>(saved) : null; }
                     catch (Exception ex) { Log.Warn("Detection rules: could not read the saved rules: " + ex.Message); }
                     _policy ??= new DetectionPolicy { Revision = -1 };
                 }
@@ -49,7 +49,7 @@ internal static class Detection
             var json = client.GetDetectionPolicyAsync(ct).GetAwaiter().GetResult();
             var p = JsonSerializer.Deserialize<DetectionPolicy>(json) ?? new DetectionPolicy();
             Directory.CreateDirectory(AgentPaths.Root);
-            File.WriteAllText(PolicyFile, json);
+            LocalStore.WriteSealed(PolicyFile, json, "detection rules");
             lock (Gate) { _policy = p; _last = null; }
             Log.Info($"Detection rules {p.Revision}: " + (p.Enabled ? $"{p.Rules.Count} rule(s)." : "account detection is off."));
         }

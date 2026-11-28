@@ -43,7 +43,7 @@ internal static class SecurityPackAgent
             {
                 if (_policy is null)
                 {
-                    try { if (File.Exists(PolicyFile)) _policy = JsonSerializer.Deserialize<SecurityPackPolicy>(File.ReadAllText(PolicyFile)); }
+                    try { if (LocalStore.ReadSealed(PolicyFile, "Security Pack policy") is { } saved) _policy = JsonSerializer.Deserialize<SecurityPackPolicy>(saved); }
                     catch (Exception ex) { Log.Warn("Security Pack: the saved policy could not be read: " + ex.Message); }
                     _policy ??= new SecurityPackPolicy();
                 }
@@ -63,7 +63,7 @@ internal static class SecurityPackAgent
                 var text = client.SendJsonAsync(HttpMethod.Get, "security-pack/policy", null, ct).GetAwaiter().GetResult();
                 var p = JsonSerializer.Deserialize<SecurityPackPolicy>(text) ?? new SecurityPackPolicy();
                 Directory.CreateDirectory(Folder);
-                File.WriteAllText(PolicyFile, text);
+                LocalStore.WriteSealed(PolicyFile, text, "Security Pack policy");
                 lock (Gate) _policy = p;
                 Log.Info($"Security Pack policy {p.Revision}: privilege {p.Privilege.Mode}, BitLocker {p.BitLocker.Mode}, USB {p.Usb.Mode}" + (p.Licensed ? "" : " (not licensed: off)"));
                 Apply(force: true);

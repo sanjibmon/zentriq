@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -1697,6 +1697,34 @@ if (-not $installed) {
                 Remove-Item (Join-Path $env:APPDATA 'ZentriqCiVendor'), (Join-Path $env:LOCALAPPDATA 'ZentriqCiVendor') -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item 'HKLM:\SOFTWARE\ZentriqCiVendor' -Recurse -Force -ErrorAction SilentlyContinue
             }
+        } | Out-Null
+
+        # ---- T105: the agent's data folder and saved policies are protected (build 149) ----
+        Check 'T105' 'Agent data protection: the data folder (queued inventory, logs, policies, scripts) is for SYSTEM and Administrators only, also inside; a saved policy changed on the device is put back and the change is reported to the console' {
+            $s = Login
+            $root = Join-Path $env:ProgramData 'Zentriq\Agent'
+            $bad = 'BUILTIN\\Users|Authenticated Users|Everyone|CREATOR OWNER|INTERACTIVE'
+            $acl = Get-Acl $root
+            Assert $acl.AreAccessRulesProtected 'the data folder still inherits the ProgramData permissions'
+            $who = @($acl.Access | ForEach-Object { "$($_.IdentityReference)" })
+            Assert (-not ($who -match $bad)) "data folder permissions: $($who -join ', ')"
+            foreach ($child in @(Get-ChildItem $root -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 300)) {
+                $cw = @((Get-Acl $child.FullName).Access | ForEach-Object { "$($_.IdentityReference)" })
+                Assert (-not ($cw -match $bad)) "$($child.FullName): $($cw -join ', ')"
+            }
+            # A user who is not an administrator cannot open the queued inventory or the logs: checked through the ACL above.
+
+            $file = Join-Path $root 'detection.json'
+            Wake-Agent $s
+            Dep-Wait { (Test-Path $file) -and (Test-Path "$file.seal") } 240 'the sealed detection rules' | Out-Null
+            $before = Get-Content $file -Raw
+            $since = (Get-Date).ToUniversalTime().AddSeconds(-5)
+            # An administrator turns every rule off by editing the saved policy.
+            Set-Content $file ($before -replace '"enabled":\s*true', '"enabled":false') -NoNewline
+            Assert ((Get-Content $file -Raw) -ne $before) 'the test could not change the saved policy'
+            Dep-Wait { (Get-Content $file -Raw) -eq $before } 300 'the saved policy put back by the agent' | Out-Null
+            $aud = Dep-Wait { $a = Api GET '/audit?action=agent.tamper&pageSize=50' -Session $s; if (($a | ConvertTo-Json -Depth 10 -Compress) -match 'detection rules was changed') { $a } } 240 'the change in the audit log'
+            "data folder: $($who -join ', ') (protected, children too); edited policy restored and reported (agent.tamper)"
         } | Out-Null
     }
 
