@@ -451,7 +451,10 @@ public sealed partial class AssistantLiveData(RequestContext rc, NpgsqlDataSourc
         var lower = question.ToLowerInvariant();
         if (CanSeeDevices)
         {
-            foreach (var name in DeviceNames(question).Take(2))
+            var names = DeviceNames(question).ToList();
+            foreach (var known in await NamedHostsAsync(question, ct))
+                if (!names.Contains(known, StringComparer.OrdinalIgnoreCase)) names.Insert(0, known);
+            foreach (var name in names.Take(2))
             {
                 var r = await FindDevicesAsync(name, ct);
                 if (!r.StartsWith("No device", StringComparison.Ordinal)) facts.AddRange(r.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).Take(4).Select(l => l.TrimStart('-', ' ')));
@@ -466,6 +469,27 @@ public sealed partial class AssistantLiveData(RequestContext rc, NpgsqlDataSourc
             facts.AddRange((await HealthAsync(ct)).Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).Take(6).Select(l => l.TrimStart('-', ' ')));
         return facts.Distinct().Take(14).ToList();
     }
+
+    /// <summary>Words of the question that are exactly the host name of a device the user may see (names without
+    /// digits, such as "reception", are found this way).</summary>
+    private async Task<IReadOnlyList<string>> NamedHostsAsync(string question, CancellationToken ct)
+    {
+        var words = WordRx().Matches(question).Select(m => m.Value.ToLowerInvariant()).Where(w => w.Length >= 3).Distinct().Take(40).ToArray();
+        if (words.Length == 0) return Array.Empty<string>();
+        await using var cmd = devices.CreateCommand("""
+            SELECT DISTINCT hostname FROM zentriq.assets
+            WHERE merged_into IS NULL AND hostname IS NOT NULL AND lower(hostname) = ANY(@w)
+            LIMIT 2
+            """);
+        cmd.Parameters.AddWithValue("w", words);
+        var found = new List<string>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) found.Add(r.GetString(0));
+        return found;
+    }
+
+    [GeneratedRegex(@"[A-Za-z0-9][A-Za-z0-9-]*")]
+    private static partial Regex WordRx();
 
     /// <summary>Words in a question that look like a device: a name with digits or dashes (LAPTOP-104, srv01) or an IPv4 address.</summary>
     public static IEnumerable<string> DeviceNames(string question) =>

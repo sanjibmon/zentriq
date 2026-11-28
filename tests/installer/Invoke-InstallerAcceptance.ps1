@@ -1643,7 +1643,7 @@ if (-not $installed) {
                 Assert ((@($test.values) -join ',') -eq 'ci.named.user@contoso-ci.test') "test pattern: $(@($test.values) -join ',')"
 
                 $prod = Api POST '/sam/products' @{ name = 'CI Named Product'; publisher = 'Zentriq'; kind = 'installed'; metric = 'account'; namePatterns = @('Zentriq Agent*') } -Session $s
-                Api POST '/sam/licenses' @{ productId = $prod.id; name = 'CI named users'; licenseType = 'subscription'; quantity = 1 } -Session $s | Out-Null
+                Api POST '/sam/licenses' @{ productId = $prod.id; name = 'CI named users'; licenseType = 'subscription'; quantity = 1; endDate = (Get-Date).AddDays(300).ToString('yyyy-MM-dd') } -Session $s | Out-Null
                 $made += Api POST '/sam/detection-rules' @{ name = 'CI vendor account (file)'; vendor = 'ZentriqCiVendor'; kind = 'account'; source = 'file'; os = 'windows'
                     path = '%APPDATA%\ZentriqCiVendor\Account\*.json'; exclude = '*@zentriqcivendor.test'; products = @('CI Named*') } -Session $s
                 $made += Api POST '/sam/detection-rules' @{ name = 'CI vendor account (search)'; vendor = 'ZentriqCiVendor'; kind = 'account'; source = 'search'; os = 'windows'
