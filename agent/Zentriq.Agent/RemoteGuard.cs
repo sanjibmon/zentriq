@@ -207,9 +207,9 @@ internal static class RemoteGuard
         {
             using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), args)
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
-            var output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(15000);
-            return p.ExitCode == 0 ? output : null;
+            var output = p.StandardOutput.ReadToEndAsync();
+            if (!p.WaitForExit(15000)) { try { p.Kill(); } catch (Exception) { } return null; }   // never hang the periodic check
+            return p.ExitCode == 0 && output.Wait(5000) ? output.Result : null;
         }
         catch (Exception) { return null; }
     }

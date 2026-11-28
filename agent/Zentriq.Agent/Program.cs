@@ -364,7 +364,8 @@ internal sealed partial class AgentService
         // Tamper protection: periodic check and the local pipe for --stop / --disable / --pause with a code.
         _guard = new Thread(() => { try { TamperGuard.Loop(token); } catch (Exception ex) { Log.Error("Tamper protection check stopped", ex); } }) { IsBackground = true, Name = "guard" };
         _guard.Start();
-        _pipe = new Thread(() => { try { TamperGuard.PipeLoop(token); } catch (Exception ex) { Log.Error("Local control pipe stopped", ex); } }) { IsBackground = true, Name = "pipe" };
+        new Thread(() => { try { TamperGuard.StoreLoop(token); } catch (Exception ex) { Log.Error("Agent data protection check stopped", ex); } }) { IsBackground = true, Name = "store" }.Start();
+        _pipe =new Thread(() => { try { TamperGuard.PipeLoop(token); } catch (Exception ex) { Log.Error("Local control pipe stopped", ex); } }) { IsBackground = true, Name = "pipe" };
         new Thread(() => { try { SecurityPackAgent.Loop(token); } catch (Exception ex) { Log.Error("Security Pack stopped", ex); } }) { IsBackground = true, Name = "security pack" }.Start();
         new Thread(() => { try { Experience.Loop(token); } catch (Exception ex) { Log.Error("Software metering and device experience stopped", ex); } }) { IsBackground = true, Name = "experience", Priority = ThreadPriority.BelowNormal }.Start();
         new Thread(() => { try { TrayHost.Loop(token); } catch (Exception ex) { Log.Error("Tray icon host stopped", ex); } }) { IsBackground = true, Name = "tray" }.Start();

@@ -10,11 +10,11 @@ using Microsoft.Win32;
 namespace Zentriq.Agent;
 
 /// <summary>
-/// Protects what the agent keeps on the device (build 149).
+/// Protects what the agent keeps on the device (build 150).
 /// <list type="bullet">
 /// <item><b>Data folder</b> (%ProgramData%\Zentriq\Agent: queued inventory, logs, policies, scripts and packages waiting
 /// to run): SYSTEM and Administrators only. Inherited from ProgramData, ordinary users could read it and create files
-/// in it; the service locks it at start, resets the permissions of everything inside, and checks it every two minutes.</item>
+/// in it; the service locks it at start, resets the permissions of everything inside, and checks it every minute.</item>
 /// <item><b>Policies</b> saved for offline use (application control, Security Pack, detection rules) are sealed with an
 /// HMAC-SHA256 whose key is kept in a registry key only SYSTEM can open. A policy changed on the device is not used: the
 /// agent fetches it again from the server and reports the change to the console.</item>
@@ -113,17 +113,16 @@ internal static class LocalStore
         var key = Key();
         if (key is null) return text;   // not running as SYSTEM (diagnostics in an administrator window): read only
         var sealFile = file + ".seal";
-        if (!File.Exists(sealFile))
+        if (_keyIsNew)
         {
-            // First start after the upgrade that introduced seals: seal what the earlier agent saved.
-            if (_keyIsNew)
-            {
-                try { File.WriteAllText(sealFile, Seal(key, file, text)); } catch (Exception) { }
-                lock (Known) Known[file] = (text, what);
-                return text;
-            }
+            // A new sealing key: first start after the upgrade that introduced seals, or a reinstall (removing the agent
+            // removes its registry key, the data folder stays). What was saved cannot be checked: seal it now; the
+            // server's current policy replaces it at the next check-in anyway.
+            try { File.WriteAllText(sealFile, Seal(key, file, text)); } catch (Exception) { }
+            lock (Known) Known[file] = (text, what);
+            return text;
         }
-        else if (FixedTimeEquals(File.ReadAllText(sealFile).Trim(), Seal(key, file, text)))
+        if (File.Exists(sealFile) && FixedTimeEquals(File.ReadAllText(sealFile).Trim(), Seal(key, file, text)))
         {
             lock (Known) Known[file] = (text, what);
             return text;
@@ -139,6 +138,8 @@ internal static class LocalStore
     {
         if (Key() is not { } key) return;
         lock (Known)
+        {
+        if (Known.Count != _checkedCount) { _checkedCount = Known.Count; Log.Info($"Saved policies checked every minute: {Known.Count} file(s)."); }
         foreach (var f in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, (string Text, string What)>>(Known))
         {
             try
@@ -153,7 +154,10 @@ internal static class LocalStore
             }
             catch (Exception ex) { Log.Warn($"Could not check the saved {f.Value.What}: " + ex.Message); }
         }
+        }
     }
+
+    private static int _checkedCount;
 
     private static string Seal(byte[] key, string file, string text)
     {

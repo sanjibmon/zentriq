@@ -268,10 +268,24 @@ internal static class TamperGuard
         if (ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(20))) return;
         while (!ct.IsCancellationRequested)
         {
+            var started = DateTime.UtcNow;
+            try { Check(); } catch (Exception ex) { Log.Warn("Tamper protection check failed: " + ex.Message); }
+            var took = DateTime.UtcNow - started;
+            if (took > TimeSpan.FromSeconds(90)) Log.Warn($"Tamper protection check took {took.TotalSeconds:0} s.");
+            if (ct.WaitHandle.WaitOne(TimeSpan.FromMinutes(2))) return;
+        }
+    }
+
+    /// <summary>Every minute in the service, on its own thread (a slow service or registry check cannot hold it up):
+    /// the data folder permissions and the sealed policies.</summary>
+    public static void StoreLoop(CancellationToken ct)
+    {
+        if (ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(15))) return;
+        while (!ct.IsCancellationRequested)
+        {
             try { LocalStore.SecureFolder(); } catch (Exception ex) { Log.Warn("Agent data folder check failed: " + ex.Message); }
             try { LocalStore.CheckSealed(); } catch (Exception ex) { Log.Warn("Saved policy check failed: " + ex.Message); }
-            try { Check(); } catch (Exception ex) { Log.Warn("Tamper protection check failed: " + ex.Message); }
-            if (ct.WaitHandle.WaitOne(TimeSpan.FromMinutes(2))) return;
+            if (ct.WaitHandle.WaitOne(TimeSpan.FromMinutes(1))) return;
         }
     }
 
