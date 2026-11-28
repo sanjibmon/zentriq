@@ -9,6 +9,7 @@ import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Panel, Pill } from '
 import { errText } from '../deployment/types';
 import { LicenseDialog, ProductDialog } from './LicenseDialogs';
 import { DaysPill, StatusPill } from './LicensesPage';
+import { ProductAccounts } from './AccountsTab';
 import { consumptionLabel, hours, METRIC_LABEL, money, SEVERITY_TONE, TYPE_LABEL, USAGE_LABEL, USAGE_TONE, type Installation, type License, type ProductDetail } from './types';
 
 export function ProductPage({ id }: { id: string }) {
@@ -77,6 +78,7 @@ export function ProductPage({ id }: { id: string }) {
           ]} />
         </Panel>
       )}
+      {(p.metric === 'account' || (c.namedAccounts ?? 0) > 0) && <ProductAccounts productId={id} tick={tick} />}
       <Panel flush title="Licences" sub={`${d.licenses.length} recorded`}>
         <DataTable rows={d.licenses} onRow={(l: License) => navigate(`/modules/licenses/licenses/${l.id}`)} rowTitle="Open the licence" empty="No licences recorded for this product." columns={[
           { key: 'n', label: 'Licence', className: 'wrap', render: (l) => <b>{l.name}</b> },

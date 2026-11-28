@@ -78,6 +78,7 @@ internal sealed class AgentWorker
                 AppControlAgent.Sync(client, resp.AppControl, ct);
                 Experience.SetMetering(resp.Metering);
                 SecurityPackAgent.Sync(client, resp.SecurityPack, ct);
+                Detection.Sync(client, resp.Detection, ct);
 
                 state.LastError = null;
                 var due = forceInventory || resp.InventoryDue || state.LastInventoryUtc is null || state.LastInventoryUtc < DateTime.UtcNow.AddMinutes(-state.InventoryMinutes);
@@ -506,6 +507,7 @@ internal sealed class AgentWorker
         {
             var doc = WindowsCollector.Collect(new LocalWmiSource(), new LocalRegistrySource(), "agent", Program.Version, includeServices: true);
             Experience.AddTo(doc);
+            Detection.AddTo(doc);
             summary = $"{doc.Device.Hostname}, {doc.Os.Name}, {doc.Software.Count} software, {doc.Patches.Count} updates, {doc.Errors.Count} section error(s)";
             foreach (var e in doc.Errors) Log.Warn("Inventory section: " + e);
             return ServerClient.Compress(doc);

@@ -52,6 +52,8 @@ internal sealed class CheckinResponse
     [JsonPropertyName("uninstallCode")] public UninstallCodeInfo? UninstallCode { get; set; }
     [JsonPropertyName("appControl")] public AppControlInfo? AppControl { get; set; }
     [JsonPropertyName("metering")] public bool? Metering { get; set; }
+    /// <summary>Account and key detection rules: the current revision (build 147).</summary>
+    [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
 }
 
 internal sealed class AppControlInfo
@@ -191,6 +193,14 @@ internal sealed class ServerClient : IDisposable
             ["runningActions"] = LongActions.Running(),
         }, ct);
 
+    /// <summary>The account and key detection rules (build 147).</summary>
+    public async Task<string> GetDetectionPolicyAsync(CancellationToken ct)
+    {
+        using var resp = await _http.GetAsync(new Uri(_base, "api/agent/v1/detection-rules"), ct).ConfigureAwait(false);
+        await EnsureAsync(resp).ConfigureAwait(false);
+        return await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
     public async Task<string> GetAppControlPolicyAsync(CancellationToken ct)
     {
         using var resp = await _http.GetAsync(new Uri(_base, "api/agent/v1/app-control/policy"), ct).ConfigureAwait(false);
@@ -327,4 +337,9 @@ internal sealed class ServerClient : IDisposable
 internal static class Platform
 {
     public static string Id => (Os.Mac ? "macos-" : "linux-") + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64");
+}
+
+internal sealed class DetectionInfo
+{
+    [JsonPropertyName("revision")] public long Revision { get; set; }
 }

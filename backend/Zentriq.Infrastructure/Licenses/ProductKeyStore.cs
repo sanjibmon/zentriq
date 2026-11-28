@@ -60,7 +60,7 @@ public static class ProductKeyStore
             ins.Parameters.AddWithValue("p", f.Product);
             ins.Parameters.Add(Text("pub", Cut(f.Item.Publisher, 200)));
             ins.Parameters.AddWithValue("app", f.App);
-            ins.Parameters.AddWithValue("src", f.Item.Source is "firmware" or "windows" ? f.Item.Source : "registry");
+            ins.Parameters.AddWithValue("src", f.Item.Source is "firmware" or "windows" or "rule" ? f.Item.Source : "registry");
             ins.Parameters.AddWithValue("hint", Hint(f.Key));
             ins.Parameters.AddWithValue("key", protector.Protect(id, new CredentialSecret { Password = f.Key }));
             ins.Parameters.Add(Text("note", Cut(f.Item.Note, 300)));

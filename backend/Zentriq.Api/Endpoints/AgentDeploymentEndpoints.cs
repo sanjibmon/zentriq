@@ -51,6 +51,14 @@ public static partial class AgentEndpoints
             return Results.Json(policy);
         }).AllowAnonymous();
 
+        // Account and licence-key detection rules (build 147): fetched when the revision in the check-in differs.
+        g.MapGet("/detection-rules", async (HttpContext http, NpgsqlDataSource ds, AgentServer server, CancellationToken ct) =>
+        {
+            var (agent, error) = await AuthenticateAsync(http, ds, server, ct);
+            if (agent is null) return error!;
+            return Results.Json(await Zentriq.Infrastructure.Licenses.DetectionStore.PolicyAsync(ds, ct));
+        }).AllowAnonymous();
+
         g.MapPost("/app-control/events", async (AppEventsBody body, HttpContext http, NpgsqlDataSource ds, AgentServer server, CancellationToken ct) =>
         {
             var (agent, error) = await AuthenticateAsync(http, ds, server, ct);

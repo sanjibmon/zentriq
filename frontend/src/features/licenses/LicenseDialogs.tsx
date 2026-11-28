@@ -86,6 +86,12 @@ export function ProductDialog({ product, isNew, onClose, onSaved }: { product: P
             <Field label="But not" optional><textarea className="in mono" rows={4} value={f.excludes} onChange={(e) => setF({ ...f, excludes: e.target.value })} placeholder="*Viewer*" /></Field>
             <Field label="From publisher" optional><textarea className="in mono" rows={2} value={f.publishers} onChange={(e) => setF({ ...f, publishers: e.target.value })} placeholder="Microsoft*" /></Field>
             <Field label="Used when running" optional hint="Program files that count as using it (software metering), one per line."><textarea className="in mono" rows={2} value={f.exes} onChange={(e) => setF({ ...f, exes: e.target.value })} placeholder={'visio.exe'} /></Field>
+            {f.metric === 'account' && <Field label="Vendor's list of assigned accounts" optional hint="A web app holding the accounts the vendor's admin console lists (Web Apps › Import CSV). When set, its accounts are what is counted; otherwise the accounts signed in on devices (Detection Rules).">
+              <select className="in" value={f.webAppId} onChange={(e) => setF({ ...f, webAppId: e.target.value })}>
+                <option value="">— (count accounts signed in on devices)</option>
+                {(apps.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </Field>}
             <div className="ff"><span className="ff-l">&nbsp;</span><div><button type="button" className="btn" onClick={() => void test()}>Test Against Inventory</button></div></div>
           </Fields>
         </Section> : <Section title="How It Is Counted">

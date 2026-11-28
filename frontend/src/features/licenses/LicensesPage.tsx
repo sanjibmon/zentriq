@@ -9,19 +9,20 @@ import { Icon } from '../../components/Icon';
 import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Panel, Pill } from '../../components/ui';
 import { errText } from '../deployment/types';
 import { UsageTab } from './UsageTab';
+import { AccountsTab, RulesTab } from './AccountsTab';
 import { AllocateDialog, ConnectionDialog, LicenseDialog, ProductDialog, RenewDialog } from './LicenseDialogs';
 import {
   ACTIVATION_LABEL, consumptionLabel, METRIC_LABEL, money, SEVERITY_TONE, STATUS_LABEL, TYPE_LABEL, type Activation, type Alert, type CloudSku, type CloudUser, type DeviceKey,
   type Compliance, type Connection, type License, type Settings, type Suggestion, type Summary,
 } from './types';
 
-type Tab = 'overview' | 'products' | 'licenses' | 'usage' | 'cloud' | 'activation' | 'keys' | 'discover' | 'alerts' | 'settings';
+type Tab = 'overview' | 'products' | 'licenses' | 'usage' | 'accounts' | 'rules' | 'cloud' | 'activation' | 'keys' | 'discover' | 'alerts' | 'settings';
 const TABS: [Tab, string][] = [
-  ['overview', 'Overview'], ['products', 'Software Products'], ['licenses', 'Licences'], ['usage', 'Software Usage'], ['cloud', 'Cloud Licences'], ['activation', 'Windows & Office Activation'], ['keys', 'Product Keys'],
+  ['overview', 'Overview'], ['products', 'Software Products'], ['licenses', 'Licences'], ['usage', 'Software Usage'], ['accounts', 'Signed-In Accounts'], ['rules', 'Detection Rules'], ['cloud', 'Cloud Licences'], ['activation', 'Windows & Office Activation'], ['keys', 'Product Keys'],
   ['discover', 'Discover'], ['alerts', 'Alerts'], ['settings', 'Settings'],
 ];
 
-interface Ctx { tick: number; canManage: boolean; changed: (t: string) => void; failed: (e: unknown) => void }
+export interface Ctx { tick: number; canManage: boolean; changed: (t: string) => void; failed: (e: unknown) => void }
 
 export function LicensesPage() {
   const { can } = useAuth();
@@ -66,6 +67,8 @@ export function LicensesPage() {
       {tab === 'products' && <ProductsTab key={query.get('status') ?? ''} {...ctx} initialStatus={query.get('status') ?? ''} />}
       {tab === 'licenses' && <LicensesTab key={(query.get('filter') ?? '') + (licenseRoute ?? '')} {...ctx} initialFilter={query.get('filter') ?? ''} openId={licenseRoute} openAdd={query.get('add') === '1'} />}
       {tab === 'usage' && <UsageTab canManage={canManage} />}
+      {tab === 'accounts' && <AccountsTab {...ctx} />}
+      {tab === 'rules' && <RulesTab {...ctx} />}
       {tab === 'cloud' && <CloudTab {...ctx} />}
       {tab === 'activation' && <ActivationTab key={query.get('filter') ?? ''} initialFilter={query.get('filter') ?? ''} canManage={canManage} failed={ctx.failed} />}
       {tab === 'keys' && <KeysTab {...ctx} />}
@@ -400,7 +403,7 @@ function CopyKey({ value }: { value: string }) {
 }
 
 const KEY_APP: Record<DeviceKey['application'], string> = { windows: 'Windows', office: 'Office', firmware: 'Firmware (OEM)', other: 'Other Software' };
-const KEY_SOURCE: Record<string, string> = { firmware: 'Firmware', windows: 'Windows registration', registry: 'Registry' };
+const KEY_SOURCE: Record<string, string> = { firmware: 'Firmware', windows: 'Windows registration', registry: 'Registry', rule: 'Detection rule' };
 
 export function KeysTab({ canManage, failed }: Pick<Ctx, 'canManage' | 'failed'>) {
   const [app, setApp] = useSticky('LicensesPage.KeysTab.app', '');
@@ -529,7 +532,7 @@ function SettingsForm({ initial, canManage, changed, failed }: { initial: Settin
     setBusy(true);
     try {
       await api.put('/sam/settings', { notifyEmails: f.emails.split(/[\n,;]/).map((x) => x.trim()).filter(Boolean), notifyInApp: f.notifyInApp, expiryDays: f.expiryDays,
-        unusedPercent: f.unusedPercent, inactiveDays: f.inactiveDays, webDiscovery: f.webDiscovery, metering: f.metering, unusedDays: f.unusedDays, productKeys: f.productKeys ?? true });
+        unusedPercent: f.unusedPercent, inactiveDays: f.inactiveDays, webDiscovery: f.webDiscovery, metering: f.metering, unusedDays: f.unusedDays, productKeys: f.productKeys ?? true, accountDetection: f.accountDetection ?? true });
       changed('Settings saved.');
     } catch (e) { failed(e); } finally { setBusy(false); }
   }
@@ -555,6 +558,8 @@ function SettingsForm({ initial, canManage, changed, failed }: { initial: Settin
           <small className="faint" style={{ marginTop: -6 }}>Devices with the Zentriq Agent record which programs run, for which user and for how long (no window titles, documents or keystrokes). Turning it off removes the totals kept on the devices.</small>
           <label className="row-check"><input type="checkbox" checked={f.productKeys ?? true} disabled={!canManage} onChange={(e) => setF({ ...f, productKeys: e.target.checked })} /> Collect Product Keys</label>
           <small className="faint" style={{ marginTop: -6 }}>Windows devices report the product keys they keep (Windows, Office, other software). Keys are stored encrypted, hidden until someone who manages licences chooses View, and each view is recorded in the audit log. Turning it off deletes the keys collected so far.</small>
+          <label className="row-check"><input type="checkbox" checked={f.accountDetection ?? true} disabled={!canManage} onChange={(e) => setF({ ...f, accountDetection: e.target.checked })} /> Detect Signed-In Accounts and Licence Keys</label>
+          <small className="faint" style={{ marginTop: -6 }}>Agents apply the Detection Rules: the account each user signed in to software with (Microsoft 365, Autodesk, Adobe, Bentley, SketchUp and your own rules) and licence keys your rules point to. Only the account or key is sent, never file contents. Turning it off deletes the accounts found so far.</small>
           <label>An installation is unused after (days without use)<input className="in" type="number" min={14} max={365} value={f.unusedDays} disabled={!canManage} onChange={(e) => setF({ ...f, unusedDays: Number(e.target.value) })} /></label>
           {canManage && <div><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button></div>}
         </div>

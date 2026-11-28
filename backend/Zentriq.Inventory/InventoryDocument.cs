@@ -39,6 +39,13 @@ public sealed class InventoryDocument
     [JsonPropertyName("webHosts")] public List<string>? WebHosts { get; set; }
     /// <summary>Product keys found on the device (collectors from build 130). Stored encrypted in their own table, not in the document.</summary>
     [JsonPropertyName("productKeys")] public List<ProductKeyItem>? ProductKeys { get; set; }
+    /// <summary>
+    /// Accounts signed in to software on the device, found by the detection rules (agents from build 147; null: the
+    /// collector does not support them). Stored in their own table, not in the document.
+    /// </summary>
+    [JsonPropertyName("accounts")] public List<DetectedAccount>? Accounts { get; set; }
+    /// <summary>Revision of the detection rules the accounts were found with (0: detection off).</summary>
+    [JsonPropertyName("detectionRevision")] public long? DetectionRevision { get; set; }
     /// <summary>Software metering of the last days (agents from build 120). Stored in its own tables, not in the document.</summary>
     [JsonPropertyName("usage")] public UsageReport? Usage { get; set; }
     /// <summary>Device Experience of the last days (agents from build 120). Stored in its own tables, not in the document.</summary>

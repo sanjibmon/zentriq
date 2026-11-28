@@ -89,6 +89,17 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
             try { await Zentriq.Infrastructure.Licenses.ProductKeyStore.RecordAsync(conn, tx, assetId.Value, productKeys, protector, ct); }
             catch (Exception ex) when (ex is PostgresException or InvalidOperationException or System.Security.Cryptography.CryptographicException) { await tx.RollbackAsync("productkeys", ct); }
         }
+        // Signed-in accounts found by the detection rules (agents from build 147): own table, never part of the stored document.
+        var accounts = doc.Accounts;
+        var detectionRevision = doc.DetectionRevision;
+        doc.Accounts = null;
+        doc.DetectionRevision = null;
+        if (accounts is not null)
+        {
+            await tx.SaveAsync("accounts", ct);
+            try { await Zentriq.Infrastructure.Licenses.DetectionStore.RecordAsync(conn, tx, assetId.Value, accounts, detectionRevision, ct); }
+            catch (PostgresException) { await tx.RollbackAsync("accounts", ct); }
+        }
         await UpsertDocumentAsync(conn, tx, assetId.Value, doc, ct);
         await AddIdentifiersAsync(conn, tx, assetId.Value, doc, hints, ct);
         // Manufacturer / model / serial entered by hand earlier for this machine (agent or OS reinstalled, device re-created).

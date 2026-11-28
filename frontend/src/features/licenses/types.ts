@@ -1,10 +1,10 @@
-export type Metric = 'device' | 'user' | 'core' | 'concurrent' | 'site';
+export type Metric = 'device' | 'user' | 'core' | 'concurrent' | 'site' | 'account';
 export type LicenseType = 'perpetual' | 'subscription' | 'volume' | 'oem' | 'retail' | 'enterprise' | 'trial' | 'freeware' | 'open_source';
 export type Status = 'compliant' | 'shortfall' | 'unlicensed' | 'over_licensed' | 'not_measured' | 'not_required' | 'unused';
 
 export interface Compliance {
   id: string; name: string; publisher: string | null; category: string; metric: Metric; kind: 'installed' | 'cloud'; needsLicense: boolean; webAppId: string | null;
-  cloudSkus: string[]; devices: number; users: number; cores: number; cloudConsumed: number | null; cloudUnits: number | null; accounts: number | null;
+  cloudSkus: string[]; devices: number; users: number; cores: number; cloudConsumed: number | null; cloudUnits: number | null; accounts: number | null; namedAccounts?: number;
   licenses: number; validLicenses: number; unlimited: boolean; entitled: number; nextEnd: string | null; cloudNextLifecycle: string | null;
   cost: number | null; unitCost: number | null; expiring: number; allocations: number; consumed: number | null; status: Status;
   shortfall: number; unused: number; shortfallCost: number | null; unusedValue: number | null;
@@ -73,14 +73,14 @@ export interface Activation {
   partialKey: string | null; graceMinutes: number | null; description: string | null; activated: boolean; collectedAt: string; hasKey?: boolean;
 }
 
-export interface Settings { notifyEmails: string[]; notifyInApp: boolean; expiryDays: number; unusedPercent: number; inactiveDays: number; webDiscovery: boolean; metering: boolean; unusedDays: number; productKeys?: boolean }
+export interface Settings { notifyEmails: string[]; notifyInApp: boolean; expiryDays: number; unusedPercent: number; inactiveDays: number; webDiscovery: boolean; metering: boolean; unusedDays: number; productKeys?: boolean; accountDetection?: boolean }
 
 export interface Suggestion {
   key: string; name: string; publisher: string | null; category: string; metric: Metric; license: string; namePatterns: string[]; excludePatterns: string[];
   publisherPatterns: string[]; notes: string | null; matches: { name: string; devices: number }[]; devices: number;
 }
 
-export const METRIC_LABEL: Record<Metric, string> = { device: 'Per Device', user: 'Per User', core: 'Per Core', concurrent: 'Concurrent Users', site: 'Site / Unlimited' };
+export const METRIC_LABEL: Record<Metric, string> = { device: 'Per Device', user: 'Per User', core: 'Per Core', concurrent: 'Concurrent Users', site: 'Site / Unlimited', account: 'Per Named Account (Web Sign-In)' };
 export const TYPE_LABEL: Record<LicenseType, string> = {
   perpetual: 'Perpetual', subscription: 'Subscription', volume: 'Volume', oem: 'OEM', retail: 'Retail', enterprise: 'Enterprise Agreement', trial: 'Trial', freeware: 'Freeware', open_source: 'Open Source',
 };
@@ -100,7 +100,7 @@ export const money = (v: number | null | undefined, currency?: string | null) =>
     : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export const consumptionLabel = (c: Compliance) =>
-  c.kind === 'cloud' ? 'assigned' : c.metric === 'user' ? 'users' : c.metric === 'core' ? 'cores' : c.metric === 'concurrent' ? 'installed (use not measured)' : 'installed';
+  c.kind === 'cloud' ? 'assigned' : c.metric === 'user' ? 'users' : c.metric === 'core' ? 'cores' : c.metric === 'concurrent' ? 'installed (use not measured)' : c.metric === 'account' ? 'named accounts' : 'installed';
 
 /** Use of an installation (software metering, build 120). */
 export type UsageState = 'used' | 'unused' | 'new' | 'not_metered' | 'no_rules';
@@ -138,3 +138,24 @@ export function baseName(name: string): string {
   }
   return n || name.trim();
 }
+
+/** Detection rules: where software keeps its signed-in account or licence key (build 147). */
+export interface DetectionRule {
+  id: string; name: string; vendor: string | null; kind: 'account' | 'key'; source: 'file' | 'registry' | 'search'; os: 'windows' | 'macos' | 'linux' | 'any';
+  path: string; valueName: string | null; pattern: string | null; extensions: string | null; exclude: string | null; products: string[]; keyProduct: string | null;
+  enabled: boolean; builtin: boolean; notes: string | null; updatedAt: string; accounts: number; devices: number;
+}
+
+export interface FoundAccount {
+  account: string; ruleId: string; rule: string; vendor: string | null; devices: number; users: number; firstSeenAt: string; lastSeenAt: string;
+  seen: { assetId: string; hostname: string; osUser: string; location: string | null; lastSeenAt: string }[];
+}
+
+export type NamedState = 'in_use' | 'unused' | 'seen' | 'not_seen' | 'not_in_list';
+export interface ProductAccount {
+  account: string; vendorStatus: string | null; vendorLastLogin: string | null; plan: string | null; lastSeenAt: string | null; lastUsed: string | null; state: NamedState;
+  seen: { assetId: string; hostname: string; osUser: string; lastSeenAt: string; lastUsed: string | null }[] | null;
+}
+export const NAMED_LABEL: Record<NamedState, [string, '' | 'ok' | 'warn' | 'crit' | 'info']> = {
+  in_use: ['In Use', 'ok'], unused: ['Not Used', 'warn'], seen: ['Signed In (use not metered)', ''], not_seen: ['Assigned, Not Seen on a Device', 'info'], not_in_list: ['Not in the Vendor List', 'crit'],
+};

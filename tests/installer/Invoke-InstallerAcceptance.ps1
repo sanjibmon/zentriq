@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -1615,6 +1615,86 @@ if (-not $installed) {
                 "registry key found, hidden (ends $($row.keyHint)), shown on request and audited; $($ms.Count) Windows/Office/firmware key(s)$(if ($withKey) { ", $($withKey.application) key viewed" }); $(@($found.software).Count) software and $(@($found.publishers).Count) publishers to pick from, $($pv.Count) version(s); Retail licence; off deletes and stops, on collects again"
             } finally {
                 try { Api PUT '/sam/settings' @{ productKeys = $true } -Session $s | Out-Null } catch { }
+                Remove-Item 'HKLM:\SOFTWARE\ZentriqCiVendor' -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        } | Out-Null
+
+        # ---- T104: accounts signed in to software and licence keys found by detection rules (build 147) ----
+        Check 'T104' 'Signed-in accounts and detection rules: built-in rules listed; own rules for a file, a folder search and a registry key; the agent reports the signed-in accounts per device user and the key; a product counted per named account against the vendor list; credential locations refused; detection can be turned off' {
+            $s = Login
+            $acctDir = Join-Path $env:APPDATA 'ZentriqCiVendor\Account'
+            $searchDir = Join-Path $env:LOCALAPPDATA 'ZentriqCiVendor\Search\Profiles\default'
+            New-Item $acctDir, $searchDir -ItemType Directory -Force | Out-Null
+            Set-Content (Join-Path $acctDir 'user.json') '{"account":{"email":"ci.named.user@contoso-ci.test","support":"help@zentriqcivendor.test"}}'
+            Set-Content (Join-Path $searchDir 'settings.xml') '<settings><login>ci.search.user@contoso-ci.test</login></settings>'
+            $regPath = 'HKLM:\SOFTWARE\ZentriqCiVendor\Named'
+            New-Item $regPath -Force | Out-Null
+            Set-ItemProperty $regPath -Name 'Activation' -Value 'site=CI;serial=ZQCI-NAMD-7781-KX44Q;'
+            $made = @(); $prod = $null; $app = $null
+            try {
+                $list = Api GET '/sam/detection-rules' -Session $s
+                $builtin = @($list.rules | Where-Object builtin)
+                Assert ($builtin.Count -ge 8 -and ($builtin.name -match 'Autodesk') -and ($builtin.name -match 'Adobe') -and ($builtin.name -match 'Bentley') -and ($builtin.name -match 'SketchUp') -and ($builtin.name -match 'Office')) "built-in rules: $($builtin.name -join ', ')"
+                # Credential locations and bad patterns are refused.
+                $bad = Invoke-WebRequest "$base/api/v1/sam/detection-rules" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                    -Body (@{ name = 'CI bad'; kind = 'account'; source = 'file'; os = 'windows'; path = '%LOCALAPPDATA%\Google\Chrome\User Data\Default\Login Data'; products = @('x') } | ConvertTo-Json)
+                Assert ($bad.StatusCode -eq 400) "a browser password store was accepted: $($bad.StatusCode)"
+                $test = Api POST '/sam/detection-rules/test' @{ rule = @{ kind = 'account'; exclude = '*@zentriqcivendor.test' }; text = (Get-Content (Join-Path $acctDir 'user.json') -Raw) } -Session $s
+                Assert ((@($test.values) -join ',') -eq 'ci.named.user@contoso-ci.test') "test pattern: $(@($test.values) -join ',')"
+
+                $prod = Api POST '/sam/products' @{ name = 'CI Named Product'; publisher = 'Zentriq'; kind = 'installed'; metric = 'account'; namePatterns = @('Zentriq Agent*') } -Session $s
+                Api POST '/sam/licenses' @{ productId = $prod.id; name = 'CI named users'; licenseType = 'subscription'; quantity = 1 } -Session $s | Out-Null
+                $made += Api POST '/sam/detection-rules' @{ name = 'CI vendor account (file)'; vendor = 'ZentriqCiVendor'; kind = 'account'; source = 'file'; os = 'windows'
+                    path = '%APPDATA%\ZentriqCiVendor\Account\*.json'; exclude = '*@zentriqcivendor.test'; products = @('CI Named*') } -Session $s
+                $made += Api POST '/sam/detection-rules' @{ name = 'CI vendor account (search)'; vendor = 'ZentriqCiVendor'; kind = 'account'; source = 'search'; os = 'windows'
+                    path = '%LOCALAPPDATA%\ZentriqCiVendor\Search'; extensions = 'xml'; products = @('CI Named Product') } -Session $s
+                $made += Api POST '/sam/detection-rules' @{ name = 'CI vendor serial'; vendor = 'ZentriqCiVendor'; kind = 'key'; source = 'registry'; os = 'windows'
+                    path = 'HKLM\SOFTWARE\ZentriqCiVendor\Named'; valueName = 'Activation'; pattern = 'serial=(?<v>[A-Z0-9-]+)'; keyProduct = 'CI Named Product' } -Session $s
+                $aud = Api GET '/audit?action=licenses.detection_rule_create&pageSize=5' -Session $s
+                Assert ($aud.total -ge 3) "rule changes in the audit log: $($aud.total)"
+
+                Wake-Agent $s
+                $rows = Dep-Wait { $a = Api GET '/sam/accounts?q=contoso-ci.test' -Session $s; $r = @($a.rows | Where-Object { @($_.seen.assetId) -contains $script:agentAsset }); if ($r.Count -ge 2) { $r } } 360 'the signed-in accounts in the console'
+                $file = $rows | Where-Object account -eq 'ci.named.user@contoso-ci.test'
+                $found = $rows | Where-Object account -eq 'ci.search.user@contoso-ci.test'
+                Assert ($file -and $found) "accounts: $(($rows.account) -join ', ')"
+                Assert ($file.seen[0].osUser -match [regex]::Escape($env:USERNAME)) "device user: $($file.seen[0].osUser)"
+                Assert ($file.seen[0].location -match 'user\.json$' -and $found.seen[0].location -match 'settings\.xml$') "found in: $($file.seen[0].location) / $($found.seen[0].location)"
+                Assert (-not ($rows.account -match 'zentriqcivendor')) 'an ignored address was reported'
+                $key = Dep-Wait { @((Api GET '/sam/keys?q=CI%20Named%20Product' -Session $s).rows) | Where-Object { $_.assetId -eq $script:agentAsset -and $_.source -eq 'rule' } | Select-Object -First 1 } 120 'the key found by the registry rule'
+                Assert ($key.keyHint -eq 'KX44Q') "key: $($key.keyHint)"
+                Assert ((Api POST "/sam/keys/$($key.id)/reveal" -Session $s).key -eq 'ZQCI-NAMD-7781-KX44Q') 'revealed key'
+                $inv = Api GET "/assets/$($script:agentAsset)/inventory" -Session $s
+                Assert (-not (($inv | ConvertTo-Json -Compress -Depth 12) -match 'contoso-ci\.test')) 'the accounts are part of the inventory document'
+
+                # Per named account: both accounts are in use, one licence owned.
+                $pos = (Api GET "/sam/products/$($prod.id)" -Session $s).compliance
+                Assert ($pos.consumed -eq 2 -and $pos.status -eq 'shortfall') "named accounts in use: $($pos.consumed), $($pos.status)"
+                # The vendor's list: only the file account is assigned; the other is signed in but not in the list.
+                $app = Api POST '/webapps' @{ name = 'CI Vendor Portal'; status = 'sanctioned' } -Session $s
+                Api POST "/webapps/$($app.id)/accounts" @{ userName = 'ci.named.user@contoso-ci.test' } -Session $s | Out-Null
+                $p = (Api GET "/sam/products/$($prod.id)" -Session $s).detail.product
+                Api PUT "/sam/products/$($prod.id)" @{ name = $p.name; publisher = $p.publisher; category = 'Other'; kind = 'installed'; metric = 'account'; needsLicense = $true; namePatterns = @($p.namePatterns); webAppId = $app.id } -Session $s | Out-Null
+                $pos = (Api GET "/sam/products/$($prod.id)" -Session $s).compliance
+                Assert ($pos.consumed -eq 1 -and $pos.status -eq 'compliant') "with the vendor list: $($pos.consumed), $($pos.status)"
+                $named = Api GET "/sam/products/$($prod.id)/accounts" -Session $s
+                $states = @($named.rows | ForEach-Object { "$($_.account)=$($_.state)" })
+                Assert ($named.vendorList -and ($states -contains 'ci.search.user@contoso-ci.test=not_in_list') -and ($states -contains 'ci.named.user@contoso-ci.test=seen')) "reconciliation: $($states -join ', ')"
+
+                # Off: the accounts found are removed; on again, the agent finds them again.
+                Api PUT '/sam/settings' @{ accountDetection = $false } -Session $s | Out-Null
+                $off = Api GET '/sam/accounts' -Session $s
+                Assert (-not $off.enabled -and @($off.rows).Count -eq 0) "after switching off: $(@($off.rows).Count) account(s)"
+                Api PUT '/sam/settings' @{ accountDetection = $true } -Session $s | Out-Null
+                Wake-Agent $s
+                Dep-Wait { @((Api GET '/sam/accounts?q=contoso-ci.test' -Session $s).rows).Count -ge 2 } 360 'the accounts again after switching on' | Out-Null
+                "$($builtin.Count) built-in rules; file, search and registry rules found $(($rows.account) -join ' and ') for $($file.seen[0].osUser) and the serial (ends $($key.keyHint)); named accounts 2 -> 1 with the vendor list, the other not in the list; credential location refused; off removes, on finds again"
+            } finally {
+                try { Api PUT '/sam/settings' @{ accountDetection = $true } -Session $s | Out-Null } catch { }
+                foreach ($r in $made) { try { Api DELETE "/sam/detection-rules/$($r.id)" -Session $s | Out-Null } catch { } }
+                if ($prod) { try { Api DELETE "/sam/products/$($prod.id)" -Session $s | Out-Null } catch { } }
+                if ($app) { try { Api DELETE "/webapps/$($app.id)" -Session $s | Out-Null } catch { } }
+                Remove-Item (Join-Path $env:APPDATA 'ZentriqCiVendor'), (Join-Path $env:LOCALAPPDATA 'ZentriqCiVendor') -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item 'HKLM:\SOFTWARE\ZentriqCiVendor' -Recurse -Force -ErrorAction SilentlyContinue
             }
         } | Out-Null

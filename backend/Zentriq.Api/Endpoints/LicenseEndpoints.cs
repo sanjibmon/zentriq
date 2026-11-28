@@ -26,11 +26,11 @@ public static class LicenseEndpoints
     public sealed record RenewBody(DateOnly? EndDate, int? Quantity, decimal? TotalCost, string? Note);
     public sealed record AllocateBody(Guid[]? AssetIds, string[]? Users, string? Note);
     public sealed record ConnectionBody(string? Name, string? TenantId, string? ClientId, string? ClientSecret, bool? Enabled, bool? SyncApps);
-    public sealed record SettingsBody(string[]? NotifyEmails, bool? NotifyInApp, int? ExpiryDays, int? UnusedPercent, int? InactiveDays, bool? WebDiscovery, bool? Metering = null, int? UnusedDays = null, bool? ProductKeys = null);
+    public sealed record SettingsBody(string[]? NotifyEmails, bool? NotifyInApp, int? ExpiryDays, int? UnusedPercent, int? InactiveDays, bool? WebDiscovery, bool? Metering = null, int? UnusedDays = null, bool? ProductKeys = null, bool? AccountDetection = null);
     public sealed record ActivationKeyBody(Guid? AssetId, string? Application, string? PartialKey);
     public sealed record FromCatalogBody(string[]? Keys);
 
-    private static readonly string[] Metrics = ["device", "user", "core", "concurrent", "site"];
+    private static readonly string[] Metrics = ["device", "user", "core", "concurrent", "site", "account"];
     private static readonly string[] Types = ["perpetual", "subscription", "volume", "oem", "retail", "enterprise", "trial", "freeware", "open_source"];
     private static readonly string[] Billings = ["monthly", "quarterly", "annual", "multi_year", "one_time"];
 
@@ -118,7 +118,11 @@ public static class LicenseEndpoints
             if (body.UnusedDays is { } ud) { if (ud is < 14 or > 365) return Validation.Problem("unusedDays", "Choose 14 to 365 days."); s.UnusedDays = ud; }
             var keysOff = body.ProductKeys == false && s.ProductKeys;
             s.ProductKeys = body.ProductKeys ?? s.ProductKeys;
+            var accountsOff = body.AccountDetection == false && s.AccountDetection;
+            s.AccountDetection = body.AccountDetection ?? s.AccountDetection;
             await s.SaveAsync(ds, rc.UserId, ct);
+            // Switched off: the accounts found so far are removed; agents stop at their next check-in.
+            if (accountsOff) await DetectionStore.ClearAsync(ds, ct);
             if (keysOff)
             {
                 // Switched off: the keys collected so far are removed as well.

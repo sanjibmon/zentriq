@@ -451,6 +451,8 @@ public static partial class AgentEndpoints
                 metering = (await Zentriq.Infrastructure.Licenses.LicenseSettings.LoadAsync(ds, ct)).Metering,
                 // Security Pack: the agent fetches its policy (/security-pack/policy) when the revision differs from its own.
                 securityPack = caps.Contains("security-pack") ? new { revision = await SecurityPackRevisionAsync(ds, ct) } : null,
+                // Account and licence-key detection: the agent fetches the rules (/detection-rules) when the revision differs (build 147).
+                detection = new { revision = await Zentriq.Infrastructure.Licenses.DetectionStore.RevisionAsync(ds, ct) },
             });
         }).AllowAnonymous();
 

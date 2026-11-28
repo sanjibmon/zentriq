@@ -80,6 +80,7 @@ internal sealed class AgentWorker
                     AppControlAgent.Sync(client, resp.AppControl, ct);
                     Experience.SetMetering(resp.Metering);
                 }
+                Detection.Sync(client, resp.Detection, ct);
 
                 state.LastError = null;
                 var due = forceInventory || resp.InventoryDue || state.LastInventoryUtc is null || state.LastInventoryUtc < DateTime.UtcNow.AddMinutes(-state.InventoryMinutes);
@@ -483,6 +484,7 @@ internal sealed class AgentWorker
     {
         var doc = Os.Mac ? MacCollector.Collect() : LinuxCollector.Collect();
         if (!Os.Mac) Experience.AddTo(doc);
+        Detection.AddTo(doc);
         summary = $"{doc.Device.Hostname}, {doc.Os.Name} ({doc.Os.EditionId}, {doc.Os.InstallationType}), {doc.Software.Count} packages, {doc.Errors.Count} section error(s)";
         foreach (var e in doc.Errors) Log.Warn("Inventory section: " + e);
         return doc;

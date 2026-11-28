@@ -26,6 +26,9 @@ public sealed class LicenseSettings
     /// <summary>Product keys found on devices are stored (encrypted) and can be viewed by licence managers (build 130).</summary>
     [JsonPropertyName("productKeys")] public bool ProductKeys { get; set; } = true;
 
+    /// <summary>Agents apply the detection rules: accounts signed in to software and licence keys (build 147).</summary>
+    [JsonPropertyName("accountDetection")] public bool AccountDetection { get; set; } = true;
+
     public const string Key = "licenses.settings";
 
     public static async Task<LicenseSettings> LoadAsync(NpgsqlDataSource ds, CancellationToken ct)
@@ -67,6 +70,8 @@ public sealed record ComplianceRow
     public long? CloudConsumed { get; init; }
     public long? CloudUnits { get; init; }
     public long? Accounts { get; init; }
+    /// <summary>Accounts signed in on devices where the product is installed (detection rules counting this product; build 147).</summary>
+    public long NamedAccounts { get; init; }
     public long Licenses { get; init; }
     public long ValidLicenses { get; init; }
     public bool Unlimited { get; init; }
@@ -120,6 +125,20 @@ public static class LicenseCompliance
              WHEN u.last_used > current_date - @days THEN 'used' WHEN m.since > current_date - @days THEN 'new' ELSE 'unused' END
         """;
 
+    /// <summary>
+    /// Accounts signed in on devices where each product is installed (needs p and inst): found by an account rule that
+    /// counts the product (its products patterns), seen in the last 30 days. Columns product_id, asset_id, os_user,
+    /// account (lower case), rule_id, last_seen_at.
+    /// </summary>
+    public const string NamedCte = """
+        named AS (
+            SELECT i.product_id, d.asset_id, d.os_user, lower(d.account) AS account, d.rule_id, d.last_seen_at
+              FROM inst i JOIN p ON p.id = i.product_id
+              JOIN zentriq.sam_device_accounts d ON d.asset_id = i.asset_id AND d.last_seen_at > now() - interval '30 days'
+              JOIN zentriq.sam_detection_rules r ON r.id = d.rule_id AND r.kind = 'account' AND cardinality(r.products) > 0
+                   AND p.name ILIKE ANY (zentriq.sam_like(r.products)))
+        """;
+
     private const string Sql = $$"""
         WITH p AS (SELECT * FROM zentriq.sam_products WHERE @pid::uuid IS NULL OR id = @pid),
         {{InstallsCte}},
@@ -134,6 +153,8 @@ public static class LicenseCompliance
               FROM p JOIN zentriq.sam_cloud_skus k ON k.sku_part = ANY (p.cloud_skus) GROUP BY 1),
         accounts AS (
             SELECT p.id AS product_id, count(*) AS n FROM p JOIN zentriq.webapp_accounts w ON w.app_id = p.webapp_id AND w.status IN ('active','invited') GROUP BY 1),
+        {{NamedCte}},
+        named_n AS (SELECT product_id, count(DISTINCT account) AS n FROM named GROUP BY 1),
         lic AS (
             SELECT l.product_id,
                    count(*) FILTER (WHERE l.status = 'active') AS licenses,
@@ -153,10 +174,10 @@ public static class LicenseCompliance
         SELECT p.id, p.name, p.publisher, p.category, p.metric, p.kind, p.needs_license, p.webapp_id, p.cloud_skus,
                COALESCE(u.devices, 0), COALESCE(u.users, 0), COALESCE(u.cores, 0), c.consumed, c.units, a.n,
                COALESCE(l.licenses, 0), COALESCE(l.valid, 0), COALESCE(l.unlimited, false), COALESCE(l.entitled, 0), l.next_end, c.next_lifecycle,
-               l.cost, l.unit_cost, COALESCE(l.expiring, 0), COALESCE(al.n, 0)
+               l.cost, l.unit_cost, COALESCE(l.expiring, 0), COALESCE(al.n, 0), COALESCE(nn.n, 0)
           FROM p
           LEFT JOIN used u ON u.product_id = p.id LEFT JOIN cloud c ON c.product_id = p.id LEFT JOIN accounts a ON a.product_id = p.id
-          LEFT JOIN lic l ON l.product_id = p.id LEFT JOIN alloc al ON al.product_id = p.id
+          LEFT JOIN lic l ON l.product_id = p.id LEFT JOIN alloc al ON al.product_id = p.id LEFT JOIN named_n nn ON nn.product_id = p.id
          ORDER BY lower(p.name)
         """;
 
@@ -182,6 +203,7 @@ public static class LicenseCompliance
                 CloudNextLifecycle = r.IsDBNull(20) ? null : r.GetFieldValue<DateTimeOffset>(20),
                 Cost = r.IsDBNull(21) ? null : r.GetDecimal(21), UnitCost = r.IsDBNull(22) ? null : Math.Round(r.GetDecimal(22), 2),
                 Expiring = Convert.ToInt64(r.GetValue(23)), Allocations = Convert.ToInt64(r.GetValue(24)),
+                NamedAccounts = Convert.ToInt64(r.GetValue(25)),
             };
             list.Add(Evaluate(row, unusedPercent));
         }
@@ -193,7 +215,14 @@ public static class LicenseCompliance
     {
         long? consumed = p.Kind == "cloud"
             ? p.CloudConsumed ?? p.Accounts ?? 0
-            : p.Metric switch { "user" => p.Users, "core" => p.Cores, "concurrent" => null, _ => p.Devices };
+            : p.Metric switch
+            {
+                "user" => p.Users, "core" => p.Cores, "concurrent" => null,
+                // Named accounts: the vendor's list of assigned accounts (a linked web app) when there is one, otherwise
+                // the accounts signed in on devices where the product is installed.
+                "account" => p.Accounts ?? p.NamedAccounts,
+                _ => p.Devices,
+            };
         // A cloud product without licences recorded here: what Microsoft 365 says was bought.
         var entitled = p.Kind == "cloud" && p.ValidLicenses == 0 && p.CloudUnits is { } units ? units : p.Entitled;
         var hasLicences = p.ValidLicenses > 0 || (p.Kind == "cloud" && p.CloudUnits is > 0);

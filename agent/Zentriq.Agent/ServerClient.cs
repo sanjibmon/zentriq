@@ -56,6 +56,13 @@ internal sealed class CheckinResponse
     [JsonPropertyName("metering")] public bool? Metering { get; set; }
     /// <summary>Security Pack: the current policy revision (the agent fetches its policy when it differs).</summary>
     [JsonPropertyName("securityPack")] public SecurityPackInfo? SecurityPack { get; set; }
+    /// <summary>Account and key detection rules: the current revision (the agent fetches the rules when it differs; build 147).</summary>
+    [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
+}
+
+internal sealed class DetectionInfo
+{
+    [JsonPropertyName("revision")] public long Revision { get; set; }
 }
 
 internal sealed class AppControlInfo
@@ -202,6 +209,14 @@ internal sealed class ServerClient : IDisposable
     public async Task<string> GetAppControlPolicyAsync(CancellationToken ct)
     {
         using var resp = await _http.GetAsync(new Uri(_base, "api/agent/v1/app-control/policy"), ct).ConfigureAwait(false);
+        await EnsureAsync(resp).ConfigureAwait(false);
+        return await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>The account and key detection rules (build 147).</summary>
+    public async Task<string> GetDetectionPolicyAsync(CancellationToken ct)
+    {
+        using var resp = await _http.GetAsync(new Uri(_base, "api/agent/v1/detection-rules"), ct).ConfigureAwait(false);
         await EnsureAsync(resp).ConfigureAwait(false);
         return await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
