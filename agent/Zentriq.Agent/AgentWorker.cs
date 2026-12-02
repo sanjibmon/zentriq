@@ -79,6 +79,7 @@ internal sealed class AgentWorker
                 Experience.SetMetering(resp.Metering);
                 SecurityPackAgent.Sync(client, resp.SecurityPack, ct);
                 Detection.Sync(client, resp.Detection, ct);
+                StagingServer.Sync(client, resp.Staging, ct);
 
                 state.LastError = null;
                 var due = forceInventory || resp.InventoryDue || state.LastInventoryUtc is null || state.LastInventoryUtc < DateTime.UtcNow.AddMinutes(-state.InventoryMinutes);

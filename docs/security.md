@@ -20,6 +20,12 @@
   calls, login rate limiting, server-side RBAC on every endpoint, parameterised SQL/EF Core only, request size limits,
   ProblemDetails errors without stack traces, full audit trail.
 * **Licensing** – ECDSA P-256 signatures, verification keys compiled in, private key never shipped; see licensing.md.
+* **Patch staging (build 152)** – optionally, Windows updates are downloaded once by a staging server, accepted only
+  with Microsoft's Authenticode signature (or the catalog's published SHA-1), scanned with Microsoft Defender or the
+  customer's antivirus, and installed on test machines before approval. Devices then download them only from the
+  staging server (pinned HTTPS certificate, a per-device ticket signed with a key the Zentriq server shares with the
+  staging server only) and install a file only if its SHA-256 is the one that was scanned and tested. The store is
+  SYSTEM and Administrators only. See patch-management.md.
 * **Antivirus check of every release (build 145)** – the release build unpacks Setup and every MSI and scans each
   file with Microsoft Defender with current signatures; any detection fails the build and nothing is published. The
   newest release is re-scanned every Monday. The 32-bit MeshCentral agent that Defender flagged is no longer shipped.

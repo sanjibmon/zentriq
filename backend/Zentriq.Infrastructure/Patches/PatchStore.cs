@@ -33,7 +33,8 @@ public sealed record ScanUpdate(
     [property: JsonPropertyName("size")] long? Size,
     [property: JsonPropertyName("reboot")] bool? Reboot,
     [property: JsonPropertyName("cves")] string[]? Cves,
-    [property: JsonPropertyName("url")] string? Url);
+    [property: JsonPropertyName("url")] string? Url,
+    [property: JsonPropertyName("files")] string[]? Files = null);
 
 /// <summary>The outcome of installing one update.</summary>
 public sealed record InstallResult(
@@ -64,7 +65,10 @@ public sealed record ScanApp(
 /// <summary>Which missing updates a deployment installs (policies; a manual "install all missing").</summary>
 public sealed record PatchFilter(string[]? Classifications, string[]? Severities, bool ApprovedOnly, int DelayDays);
 
-public sealed record PatchJobRequest(string Name, string[]? PatchIds, bool AllMissing, PatchFilter? Filter, string Reboot, TargetSpec Targets, string? Platform, string? Note, Guid? PolicyId);
+/// <param name="Source">direct: the device's own update source (Windows Update / WSUS); staging: the files the staging server
+/// stored, verified and scanned (build 152). <paramref name="Purpose"/> test: a deployment to the test machines.</param>
+public sealed record PatchJobRequest(string Name, string[]? PatchIds, bool AllMissing, PatchFilter? Filter, string Reboot, TargetSpec Targets, string? Platform, string? Note, Guid? PolicyId,
+    string Source = "direct", string Purpose = "production");
 
 public sealed record PatchJobResult(Guid Id, int Sent, int Skipped, int Nothing);
 
@@ -208,6 +212,13 @@ public static partial class PatchStore
         return s.StartsWith("linux:", StringComparison.Ordinal) || s.StartsWith("winget:", StringComparison.OrdinalIgnoreCase) ? s : s.ToLowerInvariant();
     }
 
+    /// <summary>Update files a device's Windows Update Agent named (Microsoft hosts, .msu / .cab only), for the staging server.</summary>
+    public static string[] DownloadUrls(string[]? files) => (files ?? [])
+        .Select(f => (f ?? "").Trim())
+        .Where(f => f.Length <= 1000 && Uri.TryCreate(f, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"
+                    && Zentriq.Inventory.PatchStaging.IsMicrosoftDownloadHost(u) && Zentriq.Inventory.PatchStaging.IsUpdateFile(u.AbsolutePath))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToArray();
+
     private static string? T(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length > max ? s.Trim()[..max] : s.Trim();
 
     // ---- scans ------------------------------------------------------------------------------------------------------
@@ -241,9 +252,10 @@ public static partial class PatchStore
                 var title = T(u.Title, 500) ?? (platform == "linux" ? $"{u.Package} {u.Version}" : id);
                 DateOnly? released = DateTime.TryParse(u.Released, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var rd) ? DateOnly.FromDateTime(rd) : null;
                 await using (var up = new NpgsqlCommand("""
-                    INSERT INTO zentriq.patches (id, platform, kb, title, classification, severity, product, package, version, released_at, size_bytes, reboot, cves, support_url, kind)
-                    VALUES (@id, @pf, @kb, @t, @c, @s, @p, @pkg, @v, @rel, @size, @rb, @cves, @url, @kind)
+                    INSERT INTO zentriq.patches (id, platform, kb, title, classification, severity, product, package, version, released_at, size_bytes, reboot, cves, support_url, kind, download_urls)
+                    VALUES (@id, @pf, @kb, @t, @c, @s, @p, @pkg, @v, @rel, @size, @rb, @cves, @url, @kind, @dl)
                     ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, kind = EXCLUDED.kind, kb = COALESCE(EXCLUDED.kb, patches.kb), classification = EXCLUDED.classification,
+                        download_urls = CASE WHEN cardinality(EXCLUDED.download_urls) > 0 THEN EXCLUDED.download_urls ELSE patches.download_urls END,
                         severity = CASE WHEN EXCLUDED.severity = 'unspecified' THEN patches.severity ELSE EXCLUDED.severity END,
                         product = COALESCE(EXCLUDED.product, patches.product), released_at = COALESCE(EXCLUDED.released_at, patches.released_at),
                         size_bytes = COALESCE(EXCLUDED.size_bytes, patches.size_bytes), reboot = COALESCE(EXCLUDED.reboot, patches.reboot),
@@ -266,6 +278,7 @@ public static partial class PatchStore
                     up.Parameters.Add(new NpgsqlParameter("rb", NpgsqlDbType.Boolean) { Value = (object?)u.Reboot ?? DBNull.Value });
                     up.Parameters.AddWithValue("cves", (u.Cves ?? []).Select(c => c.Trim().ToUpperInvariant()).Where(c => c.StartsWith("CVE-", StringComparison.Ordinal) && c.Length <= 30).Distinct().Take(200).ToArray());
                     up.Parameters.Add(new NpgsqlParameter("url", NpgsqlDbType.Text) { Value = (object?)(u.Url is { } url && url.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? T(url, 500) : null) ?? DBNull.Value });
+                    up.Parameters.AddWithValue("dl", platform == "windows" && !winget ? DownloadUrls(u.Files) : Array.Empty<string>());
                     await up.ExecuteNonQueryAsync(ct);
                 }
                 results.TryGetValue(id, out var res);
@@ -294,12 +307,25 @@ public static partial class PatchStore
                 }
             }
 
+            // An installation that failed for an update the scan no longer lists (e.g. DISM: not applicable to this device,
+            // build 152) stays failed with its message instead of counting as installed.
+            var failedNow = results.Where(kv => !kv.Value.Ok && !seen.Contains(kv.Key)).Select(kv => kv.Key).ToArray();
+            foreach (var fid in failedNow)
+            {
+                await using var fx = new NpgsqlCommand("""
+                    UPDATE zentriq.asset_patches SET state = 'failed', message = @m, installed_at = NULL, updated_at = now() WHERE asset_id = @a AND patch_id = @p
+                    """, conn, tx);
+                fx.Parameters.AddWithValue("a", assetId);
+                fx.Parameters.AddWithValue("p", fid);
+                fx.Parameters.Add(new NpgsqlParameter("m", NpgsqlDbType.Text) { Value = (object?)T(results[fid].Message, 1000) ?? DBNull.Value });
+                if (await fx.ExecuteNonQueryAsync(ct) > 0) failed++;
+            }
             // No longer missing: installed (by Zentriq, by Windows Update itself or by hand) — unless still waiting for
             // the restart. A Linux package with a newer version reported replaces the row of the older version.
             await using (var gone = new NpgsqlCommand("""
                 WITH old AS (
                     SELECT ap.patch_id, ap.state, p.package FROM zentriq.asset_patches ap JOIN zentriq.patches p ON p.id = ap.patch_id
-                     WHERE ap.asset_id = @a AND p.platform = @pf AND ap.state <> 'installed' AND NOT (ap.patch_id = ANY(@seen))
+                     WHERE ap.asset_id = @a AND p.platform = @pf AND ap.state <> 'installed' AND NOT (ap.patch_id = ANY(@seen)) AND NOT (ap.patch_id = ANY(@failedNow))
                        AND (p.kind <> 'thirdparty' OR @apps)),
                 del AS (
                     DELETE FROM zentriq.asset_patches ap USING old WHERE ap.asset_id = @a AND ap.patch_id = old.patch_id AND old.package = ANY(@pkgs) RETURNING ap.patch_id)
@@ -315,6 +341,7 @@ public static partial class PatchStore
                 gone.Parameters.AddWithValue("pkgs", packages.ToArray());
                 gone.Parameters.AddWithValue("rp", rebootPending);
                 gone.Parameters.AddWithValue("apps", report.Apps is not null);
+                gone.Parameters.AddWithValue("failedNow", failedNow);
                 installed = await gone.ExecuteNonQueryAsync(ct);
             }
             // Installed by this deployment and waiting for the restart (Windows no longer lists them as missing).
@@ -434,11 +461,23 @@ public static partial class PatchStore
     /// Creates a deployment: for every device the updates of the request that it is missing (declined updates are only
     /// installed when chosen by name) and one device action that installs them and scans again.
     /// </summary>
-    public static async Task<PatchJobResult> CreateJobAsync(NpgsqlDataSource ds, PatchJobRequest req, Guid? userId, CancellationToken ct)
+    public static async Task<PatchJobResult> CreateJobAsync(NpgsqlDataSource ds, PatchJobRequest req, Guid? userId, CancellationToken ct,
+        Zentriq.Infrastructure.Secrets.CredentialProtector? protector = null)
     {
         var settings = await SettingsAsync(ds, ct);
         var targets = await DeviceTargets.ResolveAsync(ds, req.Targets, Capability, ct);
         if (targets.Count > 10000) throw new InvalidOperationException("Deploy to at most 10 000 devices at a time.");
+        var staged = req.Source == "staging";
+        var test = req.Purpose == "test";
+        StagingStore.Delivery? delivery = null;
+        var stagingCapable = new HashSet<Guid>();
+        if (staged)
+        {
+            if (protector is null) throw new InvalidOperationException("Deployments through the staging server need the server's key store.");
+            delivery = await StagingStore.DeliveryAsync(ds, protector, ct) ?? throw new InvalidOperationException(
+                "The staging server is not ready: set it up in Patch Management › Staging (it must have reported its address and certificate).");
+            stagingCapable = await StagingStore.CapableAssetsAsync(ds, targets.Select(t => t.AssetId).ToArray(), ct);
+        }
         var ids = (req.PatchIds ?? []).Select(NormId).Where(x => x.Length > 0).Distinct().ToArray();
         var f = req.Filter ?? new PatchFilter(null, null, false, 0);
         var jobId = Guid.NewGuid();
@@ -446,8 +485,8 @@ public static partial class PatchStore
         await using var conn = await ds.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         await using (var j = new NpgsqlCommand("""
-            INSERT INTO zentriq.patch_jobs (id, policy_id, name, patch_ids, all_missing, reboot, targets, note, created_by)
-            VALUES (@id, @pol, @n, @ids, @all, @rb, @t::jsonb, @note, @by)
+            INSERT INTO zentriq.patch_jobs (id, policy_id, name, patch_ids, all_missing, reboot, targets, note, created_by, source, purpose)
+            VALUES (@id, @pol, @n, @ids, @all, @rb, @t::jsonb, @note, @by, @src, @pur)
             """, conn, tx))
         {
             j.Parameters.AddWithValue("id", jobId);
@@ -459,18 +498,29 @@ public static partial class PatchStore
             j.Parameters.AddWithValue("t", req.Targets.ToJson());
             j.Parameters.Add(new NpgsqlParameter("note", NpgsqlDbType.Text) { Value = (object?)T(req.Note, 500) ?? DBNull.Value });
             j.Parameters.Add(new NpgsqlParameter("by", NpgsqlDbType.Uuid) { Value = (object?)userId ?? DBNull.Value });
+            j.Parameters.AddWithValue("src", staged ? "staging" : "direct");
+            j.Parameters.AddWithValue("pur", test ? "test" : "production");
             await j.ExecuteNonQueryAsync(ct);
         }
         foreach (var t in targets)
         {
             var why = DeviceTargets.WhyNot(t, req.Platform, "patch management");
+            if (why is null && staged && t.Family != "windows")
+                why = "Linux devices install from their own repositories; staging for Linux comes in a later build.";
+            if (why is null && staged && !stagingCapable.Contains(t.AssetId))
+                why = "The agent on this device is too old to install from the staging server (build 152 or later); update the agent first.";
             var chosen = new List<(string Id, string? Package, string? Kb, string Title)>();
             if (why is null)
             {
+                // Through the staging server: only updates that passed it (approved; for a test deployment, stored and clean),
+                // and Defender definition updates, which come from the device's own source (several a day, low risk).
                 await using var q = new NpgsqlCommand($"""
                     SELECT p.id, p.package, p.kb, p.title FROM zentriq.asset_patches ap JOIN zentriq.patches p ON p.id = ap.patch_id
                      WHERE ap.asset_id = @a AND ap.state IN ('missing','failed') AND p.platform = @pf
                        AND ((@all AND p.approval <> 'declined' AND {FilterSql}) OR (NOT @all AND p.id = ANY(@ids)))
+                       AND (NOT @staged OR p.classification = 'definition'
+                            OR EXISTS (SELECT 1 FROM zentriq.patch_stage s WHERE s.patch_id = p.id
+                                        AND (s.state = 'approved' OR (@test AND s.state IN ('ready','testing','untested','test_failed','soaking','passed')))))
                      ORDER BY CASE p.classification WHEN 'critical' THEN 0 WHEN 'security' THEN 1 ELSE 2 END, p.released_at NULLS LAST
                      LIMIT 500
                     """, conn, tx);
@@ -482,13 +532,23 @@ public static partial class PatchStore
                 q.Parameters.AddWithValue("sev", f.Severities ?? []);
                 q.Parameters.AddWithValue("appr", f.ApprovedOnly);
                 q.Parameters.AddWithValue("delay", f.DelayDays);
-                await using var r = await q.ExecuteReaderAsync(ct);
-                while (await r.ReadAsync(ct)) chosen.Add((r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetString(3)));
-                if (chosen.Count == 0) { why = "Nothing to install: the device is not missing these updates (as of its last scan)."; nothing++; }
+                q.Parameters.AddWithValue("staged", staged);
+                q.Parameters.AddWithValue("test", test);
+                await using (var r = await q.ExecuteReaderAsync(ct))
+                    while (await r.ReadAsync(ct)) chosen.Add((r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetString(3)));
+                if (chosen.Count == 0)
+                {
+                    why = staged && await MissingAnyAsync(conn, tx, t.AssetId, t.Family, req.AllMissing, ids, f, ct)
+                        ? "Nothing to install yet: the updates this device misses have not passed the staging server and testing (Patch Management › Staging)."
+                        : "Nothing to install: the device is not missing these updates (as of its last scan).";
+                    nothing++;
+                }
             }
             Guid? actionId = null;
             if (why is null)
             {
+                Dictionary<string, List<StagingStore.StagedFile>>? files = null;
+                if (staged) files = await StagingStore.FilesAsync(conn, tx, chosen.Select(c => c.Id).ToArray(), ct);
                 var argument = JsonSerializer.Serialize(new
                 {
                     job = jobId,
@@ -498,6 +558,9 @@ public static partial class PatchStore
                     reboot = req.Reboot == "never" ? "never" : "when-needed",
                     rebootDelayMinutes = settings.RebootDelayMinutes,
                     rebootMessage = settings.RebootMessage,
+                    // Build 152: the files to take from the staging server (by update id), its address, key pin and a ticket for this device.
+                    staging = delivery is null ? null : new { url = delivery.Url, pin = delivery.Pin, ticket = delivery.TicketFor(t.AssetId) },
+                    files,
                 }, Json);
                 await using var a = new NpgsqlCommand("""
                     INSERT INTO zentriq.asset_actions (asset_id, agent_id, channel, kind, target, operation, argument, requested_by, detail, automatic)
@@ -508,7 +571,7 @@ public static partial class PatchStore
                 a.Parameters.AddWithValue("t", jobId.ToString());
                 a.Parameters.AddWithValue("arg", argument);
                 a.Parameters.Add(new NpgsqlParameter("by", NpgsqlDbType.Uuid) { Value = (object?)userId ?? DBNull.Value });
-                a.Parameters.AddWithValue("d", chosen.Count == 1 ? $"Install {chosen[0].Title}" : $"Install {chosen.Count} updates");
+                a.Parameters.AddWithValue("d", (chosen.Count == 1 ? $"Install {chosen[0].Title}" : $"Install {chosen.Count} updates") + (test ? " (test)" : staged ? " from the staging server" : ""));
                 a.Parameters.AddWithValue("auto", req.PolicyId is not null);
                 actionId = (Guid)(await a.ExecuteScalarAsync(ct))!;
                 sent++;
@@ -524,6 +587,25 @@ public static partial class PatchStore
         }
         await tx.CommitAsync(ct);
         return new PatchJobResult(jobId, sent, skipped, nothing);
+    }
+
+    /// <summary>Whether the device misses any update of the request at all (staging or not).</summary>
+    private static async Task<bool> MissingAnyAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, string family, bool all, string[] ids, PatchFilter f, CancellationToken ct)
+    {
+        await using var q = new NpgsqlCommand($"""
+            SELECT EXISTS (SELECT 1 FROM zentriq.asset_patches ap JOIN zentriq.patches p ON p.id = ap.patch_id
+             WHERE ap.asset_id = @a AND ap.state IN ('missing','failed') AND p.platform = @pf
+               AND ((@all AND p.approval <> 'declined' AND {FilterSql}) OR (NOT @all AND p.id = ANY(@ids))))
+            """, conn, tx);
+        q.Parameters.AddWithValue("a", assetId);
+        q.Parameters.AddWithValue("pf", family);
+        q.Parameters.AddWithValue("all", all);
+        q.Parameters.AddWithValue("ids", ids);
+        q.Parameters.AddWithValue("cls", f.Classifications ?? []);
+        q.Parameters.AddWithValue("sev", f.Severities ?? []);
+        q.Parameters.AddWithValue("appr", f.ApprovedOnly);
+        q.Parameters.AddWithValue("delay", f.DelayDays);
+        return await q.ExecuteScalarAsync(ct) is true;
     }
 
     // ---- policies ---------------------------------------------------------------------------------------------------
@@ -545,14 +627,15 @@ public static partial class PatchStore
         return null;
     }
 
-    public sealed record DuePolicy(Guid Id, string Name, string Platform, string[] Classifications, string[] Severities, bool ApprovedOnly, int DelayDays, string Targets, string Reboot);
+    public sealed record DuePolicy(Guid Id, string Name, string Platform, string[] Classifications, string[] Severities, bool ApprovedOnly, int DelayDays, string Targets, string Reboot, string Source = "direct");
 
     /// <summary>Policies whose maintenance window is open and that have not run in it yet: one deployment each.</summary>
-    public static async Task<List<(DuePolicy Policy, PatchJobResult Result)>> RunDuePoliciesAsync(NpgsqlDataSource ds, DateTime localNow, CancellationToken ct)
+    public static async Task<List<(DuePolicy Policy, PatchJobResult Result)>> RunDuePoliciesAsync(NpgsqlDataSource ds, DateTime localNow, CancellationToken ct,
+        Zentriq.Infrastructure.Secrets.CredentialProtector? protector = null)
     {
         var due = new List<DuePolicy>();
         await using (var cmd = ds.CreateCommand("""
-            SELECT id, name, platform, classifications, severities, approved_only, delay_days, targets::text, reboot, days, start_time, window_hours, last_run_at
+            SELECT id, name, platform, classifications, severities, approved_only, delay_days, targets::text, reboot, days, start_time, window_hours, last_run_at, source
               FROM zentriq.patch_policies WHERE enabled
             """))
         await using (var r = await cmd.ExecuteReaderAsync(ct))
@@ -562,7 +645,7 @@ public static partial class PatchStore
                 if (ws is null) continue;
                 var last = r.IsDBNull(12) ? (DateTime?)null : r.GetFieldValue<DateTimeOffset>(12).LocalDateTime;
                 if (last is not null && last >= ws) continue;
-                due.Add(new DuePolicy(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetFieldValue<string[]>(3), r.GetFieldValue<string[]>(4), r.GetBoolean(5), r.GetInt32(6), r.GetString(7), r.GetString(8)));
+                due.Add(new DuePolicy(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetFieldValue<string[]>(3), r.GetFieldValue<string[]>(4), r.GetBoolean(5), r.GetInt32(6), r.GetString(7), r.GetString(8), r.GetString(13)));
             }
         var done = new List<(DuePolicy, PatchJobResult)>();
         foreach (var p in due)
@@ -572,8 +655,13 @@ public static partial class PatchStore
                 mark.Parameters.AddWithValue("id", p.Id);
                 await mark.ExecuteNonQueryAsync(ct);
             }
-            var res = await CreateJobAsync(ds, new PatchJobRequest($"Policy: {p.Name}", null, true, new PatchFilter(p.Classifications, p.Severities, p.ApprovedOnly, p.DelayDays),
-                p.Reboot, TargetSpec.FromJson(p.Targets), p.Platform, null, p.Id), null, ct);
+            PatchJobResult res;
+            try
+            {
+                res = await CreateJobAsync(ds, new PatchJobRequest($"Policy: {p.Name}", null, true, new PatchFilter(p.Classifications, p.Severities, p.ApprovedOnly, p.DelayDays),
+                    p.Reboot, TargetSpec.FromJson(p.Targets), p.Platform, null, p.Id, p.Source == "staging" && p.Platform == "windows" ? "staging" : "direct"), null, ct, protector);
+            }
+            catch (InvalidOperationException) when (p.Source == "staging") { continue; }   // staging server not ready: nothing is installed directly
             done.Add((p, res));
         }
         return done;

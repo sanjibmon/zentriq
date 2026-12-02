@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -1730,6 +1730,115 @@ if (-not $installed) {
             }
             $aud = Dep-Wait { $a = Api GET '/audit?action=agent.tamper&pageSize=50' -Session $s; if (($a | ConvertTo-Json -Depth 10 -Compress) -match 'detection rules was changed') { $a } } 240 'the change in the audit log'
             "data folder: $($who -join ', ') (protected, children too); edited policy restored and reported (agent.tamper)"
+        } | Out-Null
+
+        # ---- T106: patch staging (build 152) ----
+        Check 'T106' 'Patch staging: the agent becomes the staging server (certificate, HTTPS port, firewall rule), downloads a Windows update from the Microsoft Update Catalog and verifies Microsoft''s signature; the customer''s antivirus blocks it, Microsoft Defender passes it; downloads need a ticket; the test machine installs the stored file (SHA-256 checked, DISM); a health check runs; approval gates production' {
+            $s = Login
+            $port = 8445
+            $store = Join-Path $env:ProgramData 'Zentriq\PatchStore'
+            $log = Join-Path $env:ProgramData 'Zentriq\Agent\Logs\agent.log'
+            function Item106([string] $Id) { @(Api GET '/patches/staging/items' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $Id | Select-Object -First 1 }
+            function Log106 { if (Test-Path $log) { @(Get-Content $log -Tail 600 | Select-String 'staging|Patch management|DISM|health' | Select-Object -Last 14 | ForEach-Object { "$_" }) -join ' / ' } else { 'no agent log' } }
+            try {
+                # No automatic staging on the runner (it would download every update the runner misses); the runner is the test machine.
+                Api PUT '/patches/staging/settings' @{ autoStage = $false; classifications = @('security'); testAssetIds = @($script:agentAsset); testGroupIds = @(); soakDays = 0
+                    autoPromote = $false; services = @('EventLog'); maxCriticalEvents = 1000; defaultSource = 'direct' } -Session $s | Out-Null
+                $bad = Invoke-WebRequest "$base/api/v1/patches/staging/server" -Method Put -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' `
+                    -Body (@{ assetId = $script:agentAsset; port = 8444 } | ConvertTo-Json) -SkipHttpErrorCheck
+                Assert ($bad.StatusCode -eq 400 -and (Body $bad) -match 'port') "port 8444 accepted: $($bad.StatusCode)"
+                # "Our own antivirus" first: a scanner that reports every file (exit code 3).
+                $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+                Api PUT '/patches/staging/server' @{ assetId = $script:agentAsset; address = 'localhost'; port = $port; avMode = 'command'; avCommand = $ps
+                    avArguments = '-NoProfile -Command exit 3 # {file}'; avCleanCodes = '0' } -Session $s | Out-Null
+                Wake-Agent $s
+                try { $ov = Dep-Wait { $o = Api GET '/patches/staging' -Session $s; if ($o.server.state -eq 'ready' -and $o.server.pin) { $o } } 360 'the staging server to report ready' }
+                catch { throw "$($_.Exception.Message); server: $((Api GET '/patches/staging' -Session $s).server | ConvertTo-Json -Compress); agent: $(Log106)" }
+                Assert ($ov.server.url -eq "https://localhost:$port") "address: $($ov.server.url)"
+                $bind = (netsh http show sslcert ipport=0.0.0.0:$port) -join ' '
+                Assert ($bind -match 'Certificate Hash') "no certificate bound to port $port`: $bind"
+                Assert (Get-NetFirewallRule -DisplayName 'Zentriq Patch Staging' -ErrorAction SilentlyContinue) 'no firewall rule'
+                $acl = @((Get-Acl $store).Access | ForEach-Object { "$($_.IdentityReference)" })
+                Assert (-not ($acl -match 'BUILTIN\\Users|Authenticated Users|Everyone')) "store permissions: $($acl -join ', ')"
+                $hc = Invoke-WebRequest "https://localhost:$port/health" -SkipCertificateCheck
+                Assert ((Body $hc) -eq 'ok') "health: $(Body $hc)"
+                $anon = Invoke-WebRequest "https://localhost:$port/files/$('0' * 64)" -SkipCertificateCheck -SkipHttpErrorCheck
+                Assert ($anon.StatusCode -eq 401) "download without a ticket: $($anon.StatusCode)"
+
+                # A small update from the Microsoft Update Catalog: a servicing stack update for Windows Server 2016 (not applicable on this runner).
+                $page = Invoke-WebRequest 'https://www.catalog.update.microsoft.com/Search.aspx?q=Servicing%20Stack%20Update%20Windows%20Server%202016%20x64' -UseBasicParsing
+                $html = Body $page
+                $cands = @([regex]::Matches($html, 'goToDetails\("([0-9a-fA-F-]{36})"\)') | ForEach-Object { $_.Groups[1].Value.ToLower() } | Select-Object -Unique)
+                Assert ($cands.Count -gt 0) 'the catalog search returned no updates'
+                $sized = foreach ($c in $cands) {
+                    $m = [regex]::Match($html, "id=`"$c`_size`"[^>]*>\s*([0-9.,]+)\s*(KB|MB|GB)", 'IgnoreCase')
+                    $mb = if ($m.Success) { [double]($m.Groups[1].Value -replace ',', '') * @{ KB = 0.001; MB = 1; GB = 1000 }[$m.Groups[2].Value.ToUpper()] } else { 9999 }
+                    $tm = [regex]::Match($html, "id=`"$c`_link`"[^>]*>\s*([^<]+?)\s*</a>", 'IgnoreCase')
+                    [pscustomobject]@{ Id = $c; Mb = $mb; Title = $(if ($tm.Success) { [Net.WebUtility]::HtmlDecode($tm.Groups[1].Value.Trim()) } else { "Catalog update $c" }) }
+                }
+                $pick = $sized | Where-Object { $_.Title -notmatch 'ARM64|x86-based' } | Sort-Object Mb | Select-Object -First 1
+                if (-not $pick) { $pick = $sized | Sort-Object Mb | Select-Object -First 1 }
+                $uid = $pick.Id
+                Api POST '/patches/staging/catalog' @{ updateId = $uid; title = $pick.Title; classification = 'security'; product = 'Windows Server 2016' } -Session $s | Out-Null
+                try { $blocked = Dep-Wait { $i = Item106 $uid; if ($i.state -in 'blocked', 'failed') { $i } } 900 'the update to be downloaded and scanned' }
+                catch { throw "$($_.Exception.Message); item: $((Item106 $uid) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
+                Assert ($blocked.state -eq 'blocked' -and $blocked.message -match 'antivirus') "with the reporting scanner: $($blocked.state) - $($blocked.message); agent: $(Log106)"
+                Dep-Wait { (Api GET '/audit?action=patch.stage_blocked&pageSize=20' -Session $s | ConvertTo-Json -Depth 8 -Compress) -match [regex]::Escape($uid) } 120 'the block in the audit log' | Out-Null
+
+                # Microsoft Defender: the same update passes, is stored by its SHA-256 and verified as Microsoft's.
+                Api PUT '/patches/staging/server' @{ assetId = $script:agentAsset; address = 'localhost'; port = $port; avMode = 'defender' } -Session $s | Out-Null
+                Wake-Agent $s
+                Dep-Wait { (Api GET '/patches/staging' -Session $s).server.avEngine -match 'Defender' } 300 'the staging server to switch to Microsoft Defender' | Out-Null
+                Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'retry' } -Session $s | Out-Null
+                try { $stored = Dep-Wait { $i = Item106 $uid; if ($i.state -notin 'queued', 'downloading', 'scanning') { $i } } 900 'the update stored after the Defender scan' }
+                catch { throw "$($_.Exception.Message); item: $((Item106 $uid) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
+                Assert ($stored.state -notin 'blocked', 'failed') "with Defender: $($stored.state) - $($stored.message); agent: $(Log106)"
+                $f = @($stored.files)[0]
+                Assert ($f.sha256 -match '^[0-9a-f]{64}$' -and $f.signer -match 'Microsoft' -and $stored.avResult -match 'Defender') "stored: $($stored | ConvertTo-Json -Compress -Depth 4)"
+                Assert (Test-Path (Join-Path $store "files\$($f.sha256)")) 'the file is not in the store'
+                $noTicket = Invoke-WebRequest "https://localhost:$port/files/$($f.sha256)" -SkipCertificateCheck -SkipHttpErrorCheck
+                Assert ($noTicket.StatusCode -eq 401) "stored file without a ticket: $($noTicket.StatusCode)"
+
+                # The runner "misses" the update (as its Windows Update Agent would report it), so the test machine gets it.
+                $thumb = (Get-ItemProperty 'HKLM:\SOFTWARE\Zentriq\Agent').CertThumbprint
+                $cert = Get-Item "Cert:\LocalMachine\My\$thumb"
+                $scan = @{ ok = $true; source = 'Windows Update'; rebootPending = $false
+                    updates = @(@{ id = $uid; title = $pick.Title; classification = 'Security Updates'; severity = 'Important'; product = 'Windows Server 2016'; released = '2020-01-14'; size = 1000; reboot = $true; cves = @() }) }
+                Invoke-RestMethod 'https://localhost:8444/api/agent/v1/patches' -Method Post -Certificate $cert -SkipCertificateCheck -ContentType 'application/json' -Body ($scan | ConvertTo-Json -Depth 6) | Out-Null
+                $now = Item106 $uid
+                if ($now.state -eq 'untested') { Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'retry' } -Session $s | Out-Null }
+                Wake-Agent $s
+                try { $tested = Dep-Wait { $i = Item106 $uid; if ($i.state -in 'test_failed', 'soaking', 'passed', 'untested') { $i } } 1800 'the test on the test machine' }
+                catch { throw "$($_.Exception.Message); item: $((Item106 $uid) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
+                $tests = @(Api GET "/patches/staging/items/$uid/tests" -Session $s | ForEach-Object { $_ })
+                $agentLog = if (Test-Path $log) { (Get-Content $log -Tail 2000) -join "`n" } else { '' }
+                Assert ($agentLog -match 'downloaded from the staging server, SHA-256 verified') "the test machine did not take the file from the staging server: $($tested.state) - $($tested.message); agent: $(Log106)"
+                Assert ($agentLog -match 'DISM exit code') "DISM did not run: $(Log106)"
+                Assert ($tested.state -eq 'test_failed' -and $tested.message -match 'Not applicable|DISM|0x8') "test: $($tested.state) - $($tested.message); tests: $($tests | ConvertTo-Json -Compress -Depth 4)"
+
+                # A health check on the test machine.
+                Api POST '/patches/staging/health' @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
+                Wake-Agent $s
+                $hm = Dep-Wait { $m = @((Api GET '/patches/staging' -Session $s).testMachines) | Where-Object assetId -eq $script:agentAsset; if ($m.checkedAt) { $m } } 600 'the health check'
+                Assert ($hm.message -match '^(Healthy|Unhealthy)') "health check: $($hm.message)"
+
+                # Production through staging: nothing until it is approved, then the stored file.
+                $early = Api POST '/patches/jobs' @{ patchIds = @($uid); assetIds = @($script:agentAsset); reboot = 'never'; source = 'staging' } -Session $s
+                Assert ($early.sent -eq 0 -and $early.skipped -eq 1) "before approval: $($early | ConvertTo-Json -Compress)"
+                $ed = @(Api GET "/patches/jobs/$($early.id)" -Session $s | ForEach-Object { $_ }) | Select-Object -First 1
+                Assert ($ed.detail -match 'staging') "skip reason: $($ed.detail)"
+                Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'retry' } -Session $s | Out-Null
+                $ft = Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'approve'; fastTrack = $true } -Session $s
+                Assert ($ft.changed -eq 1) "fast-track approval: $($ft | ConvertTo-Json -Compress)"
+                $prod = Api POST '/patches/jobs' @{ patchIds = @($uid); assetIds = @($script:agentAsset); reboot = 'never'; source = 'staging' } -Session $s
+                Assert ($prod.sent -eq 1) "after approval: $($prod | ConvertTo-Json -Compress)"
+                Api POST "/patches/jobs/$($prod.id)/cancel" -Session $s | Out-Null
+                "staging server ready at $($ov.server.url) (pin $($ov.server.pin.Substring(0, 12))…, firewall rule, store SYSTEM/Administrators only); $($pick.Title) ($([math]::Round($pick.Mb, 1)) MB): blocked by the command-line scanner, stored after Microsoft Defender ($($f.signer)); download without a ticket 401; test machine: $($tested.message); health: $($hm.message); production: skipped before approval, sent after fast-track"
+            } finally {
+                try { Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'reject' } -Session $s | Out-Null } catch { }
+                try { Api DELETE '/patches/staging/server' -Session $s | Out-Null; Wake-Agent $s } catch { }
+                try { Dep-Wait { -not (Get-NetFirewallRule -DisplayName 'Zentriq Patch Staging' -ErrorAction SilentlyContinue) } 300 'the firewall rule removed with the role' | Out-Null } catch { }
+            }
         } | Out-Null
     }
 

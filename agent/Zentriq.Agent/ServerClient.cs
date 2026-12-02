@@ -58,6 +58,13 @@ internal sealed class CheckinResponse
     [JsonPropertyName("securityPack")] public SecurityPackInfo? SecurityPack { get; set; }
     /// <summary>Account and key detection rules: the current revision (the agent fetches the rules when it differs; build 147).</summary>
     [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
+    /// <summary>Patch staging: present when this device is the staging server (build 152).</summary>
+    [JsonPropertyName("staging")] public StagingInfo? Staging { get; set; }
+}
+
+internal sealed class StagingInfo
+{
+    [JsonPropertyName("revision")] public long Revision { get; set; }
 }
 
 internal sealed class DetectionInfo
@@ -197,7 +204,7 @@ internal sealed class ServerClient : IDisposable
         {
             ["agentVersion"] = Program.Version, ["hostname"] = hostname, ["osName"] = osName, ["lastError"] = lastError,
             ["capabilities"] = new[] { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection",
-                "app-control", "software-deploy", "patch-management", "scripts", "security-pack" },
+                "app-control", "software-deploy", "patch-management", "scripts", "security-pack", "patch-staging" },
             ["offlineSince"] = offlineSince?.ToString("o"), ["uninstallProtected"] = uninstallProtected,
             ["events"] = events is { Count: > 0 } ? events : null,
             ["tamperProtection"] = TamperGuard.ReportedState(),

@@ -12,6 +12,7 @@ import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Panel, Pill, type To
 import { errText } from '../deployment/types';
 import { describeTargets, emptyTargets, stateOf, TargetPicker, targetsEmpty, targetsOf, type TargetState, type Targets } from './Targets';
 import { HelpSteps, Step, UiBtn, UiPath } from '../../components/Help';
+import { StagingTab, type StagingOverview } from './StagingTab';
 
 // ---- types ----------------------------------------------------------------------------------------------------------
 
@@ -44,11 +45,13 @@ interface DeviceDetail {
 interface Job {
   id: string; createdAt: string; name: string; note: string | null; reboot: string; allMissing: boolean; chosen: number; policy: string | null; createdBy: string | null;
   devices: number; skipped: number; waiting: number; running: number; succeeded: number; failed: number; patches: number;
+  source?: 'direct' | 'staging'; purpose?: 'production' | 'test';
 }
 interface JobDevice { assetId: string; device: string | null; patches: number; status: string; detail: string | null; actionId: string | null; requestedAt: string | null; completedAt: string | null }
 interface Policy {
   id: string; name: string; enabled: boolean; platform: 'windows' | 'linux'; classifications: string[]; severities: string[]; approvedOnly: boolean; delayDays: number;
   targets: Targets; days: number[]; startTime: string; windowHours: number; reboot: 'never' | 'when-needed'; lastRunAt: string | null; lastJobId: string | null;
+  source?: 'direct' | 'staging';
 }
 
 export const CLASS_LABEL: Record<string, string> = {
@@ -63,11 +66,11 @@ const STATUS: Record<string, [Tone, string]> = {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const sev = (s: string) => <Pill tone={SEVERITY[s]?.[0] ?? ''}>{SEVERITY[s]?.[1] ?? fmt.label(s)}</Pill>;
 
-type Tab = 'overview' | 'updates' | 'devices' | 'deployments' | 'policies' | 'settings';
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['updates', 'Missing Updates'], ['devices', 'Devices'], ['deployments', 'Deployments'], ['policies', 'Automatic Deployment'], ['settings', 'Settings']];
+type Tab = 'overview' | 'updates' | 'staging' | 'devices' | 'deployments' | 'policies' | 'settings';
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['updates', 'Missing Updates'], ['staging', 'Staging'], ['devices', 'Devices'], ['deployments', 'Deployments'], ['policies', 'Automatic Deployment'], ['settings', 'Settings']];
 
 interface Ctx { tick: number; canApprove: boolean; canDeploy: boolean; changed: (t: string) => void; failed: (e: unknown) => void; deploy: (d: DeployPreset) => void }
-interface DeployPreset { patchIds?: string[]; titles?: string[]; allMissing?: boolean; assets?: { id: string; name: string }[]; classifications?: string[] }
+interface DeployPreset { patchIds?: string[]; titles?: string[]; allMissing?: boolean; assets?: { id: string; name: string }[]; classifications?: string[]; platform?: 'windows' | 'linux' }
 
 export function PatchPage() {
   const { can } = useAuth();
@@ -100,6 +103,7 @@ export function PatchPage() {
       <ErrorBox error={summary.error} />
       {tab === 'overview' && s && <OverviewTab s={s} {...ctx} />}
       {tab === 'updates' && <UpdatesTab {...ctx} counts={s?.missingByKind} />}
+      {tab === 'staging' && <StagingTab {...ctx} />}
       {tab === 'devices' && <DevicesTab {...ctx} openId={query.get('device')} />}
       {tab === 'deployments' && <DeploymentsTab {...ctx} />}
       {tab === 'policies' && <PoliciesTab {...ctx} />}
@@ -124,7 +128,8 @@ function OverviewTab({ s, canDeploy, changed, failed, deploy }: Ctx & { s: Summa
         <HelpSteps>
           <Step title="Scan">Every device with the Zentriq Agent looks for missing updates {s.settings.autoScan ? `every ${s.settings.scanHours} h` : 'when you ask (automatic scans are off)'}, from its own update source (Windows Update, WSUS or its repositories).</Step>
           <Step title="Review"><UiPath>Missing Updates</UiPath> lists each update with its classification, severity, CVEs and the devices that need it. <UiBtn>Approve</UiBtn> or <UiBtn>Decline</UiBtn>.</Step>
-          <Step title="Deploy">Install now on chosen devices, or let <UiPath>Automatic Deployment</UiPath> install them in a maintenance window, with or without a restart.</Step>
+          <Step title="Stage and test">Optional: the <UiPath>Staging</UiPath> server downloads each Windows update once, checks Microsoft's signature, scans it with your antivirus and installs it on test machines before you approve it.</Step>
+          <Step title="Deploy">Install now on chosen devices, or let <UiPath>Automatic Deployment</UiPath> install them in a maintenance window, with or without a restart — from each device's own source or from the staging server.</Step>
         </HelpSteps>
         {canDeploy && <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
           <button className="btn" disabled={busy} onClick={() => void scanAll()}><Icon name="retry" size={14} /> {busy ? 'Asking…' : 'Scan All Devices'}</button>
@@ -166,6 +171,10 @@ function UpdatesTab({ tick, canApprove, canDeploy, changed, failed, deploy, coun
   const list = useApi(() => api.get<Patch[]>('/patches', { q: search, platform, classification, severity, approval, state, kind }), [tick, search, platform, classification, severity, approval, state, kind]);
   const rows = list.data ?? [];
   const chosen = rows.filter((r) => sel.includes(r.id));
+  async function stage() {
+    try { const r = await api.post<{ queued: number; skipped: number }>('/patches/staging/items', { ids: sel }); setSel([]); changed(`${r.queued} update(s) sent to the staging server${r.skipped ? `; ${r.skipped} skipped (already there, Linux, definition updates or applications)` : ''}. Follow them in Staging.`); }
+    catch (e) { failed(e); }
+  }
   async function approve(a: 'approved' | 'declined' | 'none') {
     try { const r = await api.post<{ changed: number }>('/patches/approval', { ids: sel, approval: a }); setSel([]); changed(`${r.changed} update(s) ${a === 'none' ? 'reset' : a}.`); }
     catch (e) { failed(e); }
@@ -192,8 +201,9 @@ function UpdatesTab({ tick, canApprove, canDeploy, changed, failed, deploy, coun
       {sel.length > 0 && <div className="toolbar-row" style={{ marginBottom: 10 }}>
         <b>{sel.length} selected</b>
         {canApprove && <><button className="btn sm" onClick={() => void approve('approved')}>Approve</button><button className="btn sm" onClick={() => void approve('declined')}>Decline</button><button className="btn sm" onClick={() => void approve('none')}>Reset</button></>}
+        {canDeploy && chosen.some((c) => c.platform === 'windows' && c.kind !== 'thirdparty' && c.classification !== 'definition') && <button className="btn sm" title="Download, verify, scan and test on the staging server first" onClick={() => void stage()}>Send to Staging</button>}
         {canDeploy && <button className="btn sm primary" disabled={mixed} title={mixed ? 'Choose Windows or Linux updates, not both' : undefined}
-          onClick={() => deploy({ patchIds: sel, titles: chosen.map((c) => c.title) })}>Install</button>}
+          onClick={() => deploy({ patchIds: sel, titles: chosen.map((c) => c.title), platform: chosen[0]?.platform })}>Install</button>}
         <button className="btn sm" onClick={() => setSel([])}>Clear</button>
       </div>}
       <ErrorBox error={list.error} />
@@ -344,6 +354,10 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
+  const [source, setSource] = useState<'direct' | 'staging' | null>(null);
+  const src = source ?? staging.data?.settings.defaultSource ?? 'direct';
+  const windows = preset.platform !== 'linux';
   const confirm = useConfirm();
   async function go() {
     if (targets.to === 'all' && !(await confirm({ title: 'Install on all devices?', message: 'Every device with the Zentriq Agent that misses these updates installs them now' + (reboot === 'when-needed' ? ' and restarts when they need it.' : '.'), confirmLabel: 'Install' }))) return;
@@ -351,6 +365,7 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
     try {
       const r = await api.post<{ sent: number; skipped: number; nothing: number }>('/patches/jobs', {
         ...targetsOf(targets), patchIds: preset.patchIds ?? [], allMissing: preset.allMissing === true, classifications: preset.allMissing ? classes : null, reboot, note: note || null,
+        source: windows ? src : 'direct',
       });
       onDone(`Installing on ${r.sent} device(s)${r.skipped ? `; ${r.skipped} skipped (${r.nothing} already up to date; others without a capable agent)` : ''}. Follow it in Deployments.`);
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -371,6 +386,14 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
           <TargetPicker value={targets} onChange={setTargets} />
         </Section>
         <Section title="Options">
+          {windows && <Field label="Windows updates from" hint={src === 'staging'
+            ? 'Only updates approved on the Staging tab are installed, from the staging server (the scanned and tested file). Defender definition updates still come from the device\'s own source.'
+            : 'Each device downloads from its own Windows Update or WSUS.'}>
+            <select className="in" value={src} onChange={(e) => setSource(e.target.value as 'direct' | 'staging')}>
+              <option value="direct">Each device's own source (Windows Update / WSUS)</option>
+              <option value="staging" disabled={!staging.data?.server}>The staging server{staging.data?.server ? '' : ' (not set up)'}</option>
+            </select>
+          </Field>}
           <Fields>
             <Field label="Restart"><select className="in" value={reboot} onChange={(e) => setReboot(e.target.value as typeof reboot)}><option value="when-needed">When the updates need it (with a notice)</option><option value="never">Do not restart</option></select></Field>
             <Field label="Note" optional><input className="in" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. change 4711" /></Field>
@@ -400,7 +423,7 @@ function DeploymentsTab({ tick, canDeploy, changed, failed }: Ctx) {
       <Panel flush>
         <DataTable rows={rows} onRow={setOpen} rowTitle="Show the devices" empty={list.loading ? 'Loading…' : 'No deployments yet.'} columns={[
           { key: 't', label: 'Started', render: (j) => <span title={fmt.date(j.createdAt)}>{fmt.ago(j.createdAt)}</span> },
-          { key: 'n', label: 'Deployment', className: 'wrap', render: (j) => <><b>{j.name}</b><div className="faint" style={{ fontSize: 11.5 }}>{j.policy ? `Automatic (${j.policy})` : j.createdBy ?? ''}{j.note ? ` · ${j.note}` : ''} · {j.reboot === 'never' ? 'no restart' : 'restart when needed'}</div></> },
+          { key: 'n', label: 'Deployment', className: 'wrap', render: (j) => <><b>{j.name}</b><div className="faint" style={{ fontSize: 11.5 }}>{j.policy ? `Automatic (${j.policy})` : j.createdBy ?? ''}{j.note ? ` · ${j.note}` : ''} · {j.reboot === 'never' ? 'no restart' : 'restart when needed'}{j.purpose === 'test' ? ' · test machines' : j.source === 'staging' ? ' · from the staging server' : ''}</div></> },
           { key: 'd', label: 'Devices', render: (j) => <>{j.devices - j.skipped}{j.skipped > 0 && <span className="faint"> (+{j.skipped} skipped)</span>}<div className="faint" style={{ fontSize: 11.5 }}>{j.patches} update installation(s)</div></> },
           { key: 's', label: 'Progress', render: (j) => <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {j.waiting > 0 && <Pill tone="warn">{j.waiting} waiting</Pill>}{j.running > 0 && <Pill tone="warn">{j.running} installing</Pill>}
@@ -449,7 +472,7 @@ function PoliciesTab({ tick, canApprove, changed, failed }: Ctx) {
         <ErrorBox error={list.error} />
         <DataTable rows={list.data ?? []} empty={list.loading ? 'Loading…' : 'No policies yet.'} columns={[
           { key: 'n', label: 'Policy', className: 'wrap', render: (p) => <><b>{p.name}</b> {!p.enabled && <Pill>Off</Pill>}<div className="faint" style={{ fontSize: 11.5 }}>{p.platform === 'linux' ? 'Linux' : 'Windows'} · {describeTargets(p.targets)}</div></> },
-          { key: 'c', label: 'Updates', className: 'wrap', render: (p) => <span style={{ fontSize: 12.5 }}>{p.classifications.map((c) => CLASS_LABEL[c] ?? c).join(', ')}{p.severities.length ? ` · ${p.severities.map((s) => SEVERITY[s]?.[1]).join(', ')}` : ''}{p.approvedOnly ? ' · approved only' : ''}{p.delayDays ? ` · ${p.delayDays} days after release` : ''}</span> },
+          { key: 'c', label: 'Updates', className: 'wrap', render: (p) => <span style={{ fontSize: 12.5 }}>{p.classifications.map((c) => CLASS_LABEL[c] ?? c).join(', ')}{p.severities.length ? ` · ${p.severities.map((s) => SEVERITY[s]?.[1]).join(', ')}` : ''}{p.approvedOnly ? ' · approved only' : ''}{p.delayDays ? ` · ${p.delayDays} days after release` : ''}{p.source === 'staging' ? ' · through the staging server' : ''}</span> },
           { key: 'w', label: 'Window', render: (p) => <>{p.days.length === 7 ? 'Every day' : p.days.map((d) => DAYS[d]).join(', ')} {p.startTime}<div className="faint" style={{ fontSize: 11.5 }}>{p.windowHours} h · {p.reboot === 'never' ? 'no restart' : 'restart when needed'}</div></> },
           { key: 'l', label: 'Last Run', render: (p) => p.lastRunAt ? fmt.ago(p.lastRunAt) : <span className="faint">Not yet</span> },
           { key: 'x', label: '', render: (p) => canApprove ? <div className="row-actions">
@@ -467,8 +490,10 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
   const [f, setF] = useState({
     name: policy?.name ?? '', enabled: policy?.enabled ?? true, platform: policy?.platform ?? 'windows', classifications: policy?.classifications ?? ['critical', 'security'],
     severities: policy?.severities ?? [], approvedOnly: policy?.approvedOnly ?? false, delayDays: policy?.delayDays ?? 0, days: policy?.days ?? [3], startTime: policy?.startTime ?? '22:00',
-    windowHours: policy?.windowHours ?? 4, reboot: policy?.reboot ?? 'when-needed',
+    windowHours: policy?.windowHours ?? 4, reboot: policy?.reboot ?? 'when-needed', source: policy?.source ?? null as 'direct' | 'staging' | null,
   });
+  const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
+  const src = f.source ?? staging.data?.settings.defaultSource ?? 'direct';
   const [targets, setTargets] = useState<TargetState>(stateOf(policy?.targets));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -476,7 +501,7 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
   async function save() {
     setBusy(true); setError(null);
     try {
-      const body = { ...f, ...targetsOf(targets) };
+      const body = { ...f, source: f.platform === 'linux' ? 'direct' : src, ...targetsOf(targets) };
       if (policy) await api.put(`/patches/policies/${policy.id}`, body); else await api.post('/patches/policies', body);
       onSaved(`Policy "${f.name}" saved.`);
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -506,6 +531,12 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
             <Field label="Wait after the release" hint="Days after Microsoft or the distribution released the update."><input className="in" type="number" min={0} max={365} value={f.delayDays} onChange={(e) => setF({ ...f, delayDays: Number(e.target.value) })} /></Field>
             <div className="ff"><span className="ff-l">Approval</span><Check checked={f.approvedOnly} onChange={(v) => setF({ ...f, approvedOnly: v })} hint="Only updates approved in the Updates tab.">Only approved updates</Check></div>
           </Fields>
+          {f.platform === 'windows' && <Field label="Windows updates from" hint={src === 'staging' ? 'Only updates approved on the Staging tab, installed from the staging server. If the staging server is not ready, the policy installs nothing.' : 'Each device downloads from its own Windows Update or WSUS.'}>
+            <select className="in" value={src} onChange={(e) => setF({ ...f, source: e.target.value as 'direct' | 'staging' })}>
+              <option value="direct">Each device's own source (Windows Update / WSUS)</option>
+              <option value="staging">The staging server (scanned and tested updates only)</option>
+            </select>
+          </Field>}
         </Section>
         <Section title="Devices">
           <TargetPicker value={targets} onChange={setTargets} />
@@ -548,7 +579,7 @@ function SettingsTab({ settings, canApprove, changed, failed }: Ctx & { settings
       </Panel>
       <Panel title="Update Sources">
         <div style={{ fontSize: 13.5, display: 'grid', gap: 8 }}>
-          <div><b>Windows:</b> the device's own Windows Update configuration — Windows Update / Microsoft Update, or WSUS when a Group Policy sets a WSUS server. Zentriq does not change it.</div>
+          <div><b>Windows:</b> the device's own Windows Update configuration — Windows Update / Microsoft Update, or WSUS when a Group Policy sets a WSUS server. Zentriq does not change it. Deployments and policies can instead take updates from the <Link to="/modules/patch?tab=staging">staging server</Link>: downloaded once, signature-checked, scanned and tested first.</div>
           <div><b>Linux:</b> the repositories configured on the device (apt, dnf, yum or zypper). Security updates are recognised from the -security suites (Debian, Ubuntu) and from advisories (RHEL and its rebuilds, Fedora, Amazon Linux).</div>
           <div className="faint">Requires the Zentriq Agent of build 114 or later.</div>
         </div>

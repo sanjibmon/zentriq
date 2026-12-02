@@ -453,6 +453,9 @@ public static partial class AgentEndpoints
                 securityPack = caps.Contains("security-pack") ? new { revision = await SecurityPackRevisionAsync(ds, ct) } : null,
                 // Account and licence-key detection: the agent fetches the rules (/detection-rules) when the revision differs (build 147).
                 detection = new { revision = await Zentriq.Infrastructure.Licenses.DetectionStore.RevisionAsync(ds, ct) },
+                // Patch staging: this device is the staging server; the agent fetches its configuration (/staging/config) when the revision differs (build 152).
+                staging = caps.Contains(Zentriq.Infrastructure.Patches.StagingStore.Capability) && agent.AssetId is { } stagingAsset
+                    && await Zentriq.Infrastructure.Patches.StagingStore.RevisionAsync(ds, stagingAsset, ct) is { } stagingRev ? new { revision = stagingRev } : null,
             });
         }).AllowAnonymous();
 

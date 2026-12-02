@@ -223,6 +223,7 @@ api.MapExperienceEndpoints();
 api.MapSecurityPackEndpoints();
 api.MapWebAppEndpoints();
 api.MapPatchEndpoints();
+api.MapPatchStagingEndpoints();
 api.MapScriptEndpoints();
 api.MapSelfServiceEndpoints();
 app.MapAgentEndpoints();

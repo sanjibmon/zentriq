@@ -13,7 +13,8 @@ ones you choose, on Windows and Linux. Console: *Secure & remediate › Patch Ma
 | RHEL and its rebuilds, Fedora, Amazon Linux | The device's dnf / yum repositories | `check-update`; `updateinfo` marks security advisories and their severity |
 | SUSE | The device's zypper repositories | `list-updates` (classified as *Updates*) |
 
-Zentriq does not change where devices get their updates; it does not download updates itself.
+Zentriq does not change where devices get their updates. With **patch staging** (build 152, below), deployments
+and policies can instead install Windows updates that a staging server downloaded once, verified, scanned and tested.
 
 * **Scans**: automatic every 24 hours (*Settings*: 1–168 hours, or off), and on demand (*Scan Now* on a device,
   *Scan All Devices* on the overview). A scan runs beside the agent's check-in, so the device stays reachable.
@@ -79,6 +80,60 @@ A policy installs the missing updates it covers on its devices in a **maintenanc
 
 Declined updates are never installed by a policy. Offline devices install when they next connect.
 
+## Patch staging (build 152)
+
+*Patch Management › Staging*. Installing updates straight from the internet on every device means a faulty update
+reaches production at once. With staging, each Windows update goes through a separate path first:
+
+```
+Microsoft (catalog / Windows Update) ──once──▶ STAGING SERVER: download → verify Microsoft's signature → antivirus → store (SHA-256)
+                                                   │ HTTPS 8445, ticket per device
+                    ┌──────────────────────────────┼──────────────────────────────┐
+                    ▼                              ▼                              ▼
+               TEST MACHINES  ──healthy──▶  soak period  ──approve──▶  PRODUCTION (same file, same SHA-256)
+```
+
+| Stage | What happens | If it fails |
+|---|---|---|
+| Waiting / Downloading | The staging server takes the update (new Windows updates that devices miss, automatically; or sent from *Missing Updates* › *Send to Staging*; or *From the Catalog* by update id) and downloads its files from the Microsoft Update Catalog (or the address a device's Windows Update Agent reported) over HTTPS | *Download Failed* (retry) |
+| Verified | Authenticode signature of Microsoft Corporation, or the SHA-1 the catalog publishes in the file name | *Blocked* |
+| Scanned | Microsoft Defender (`MpCmdRun -Scan -ScanType 3`), or the customer's antivirus: a **command-line scanner** (program, arguments with `{file}`, exit codes that mean clean) or a **watched folder** (a copy is placed there; removed or changed within the wait time = detection) | *Blocked* (and `patch.stage_blocked` in the audit log) |
+| Stored | By SHA-256 in the store (default `%ProgramData%\Zentriq\PatchStore`, SYSTEM and Administrators only) | — |
+| Testing | Installed on the **Windows test machines** that miss it (devices and device groups chosen in *Settings*), from the staging server; after the restart a **health check**: no crash or unexpected shutdown (Kernel-Power 41, EventLog 6008, BugCheck 1001), at most *N* critical events in the System log, chosen services running | *Test Failed* (the reason and the machine) |
+| Watching | The soak period (default 3 days); at its end every test machine is checked again | *Test Failed* |
+| Passed → Approved | Someone approves it (or automatically, when *Approve automatically* is on) | — |
+
+* **Not Tested**: no test machine misses the update (another Windows version or product). Add a test machine like the
+  devices that need it, or approve with **fast-track** (signature and antivirus done; testing or soak skipped — for
+  urgent security fixes). *Retry* tests again (without downloading again) or downloads again after a block.
+* **Deployments and policies** choose where Windows updates come from: *each device's own source* (Windows Update /
+  WSUS, as before) or *the staging server* (only approved updates; Defender definition updates still come from the
+  device's own source, several a day). The default is set in *Staging › Settings*. A policy through the staging server
+  installs nothing while the staging server is not ready.
+* Devices download from the staging server over **HTTPS** with its own certificate (self-signed RSA 3072, key pin sent
+  by the Zentriq server) and a **ticket** the Zentriq server issues for that device (HMAC-SHA256, 8 days). The device
+  checks the file's **SHA-256** against the tested file, then installs it with **DISM** (`/Online /Add-Package`; several
+  files of one update from one folder, in order). Exit codes are explained (3010 restart, 0x800F081E not applicable,
+  0x800F0823 newer servicing stack needed …).
+* Linux staging and winget applications through the staging server follow in later builds.
+
+### The staging server
+
+A Windows device with the Zentriq Agent of build 152 or later, chosen in *Staging* › *Set Up the Staging Server*. The
+agent creates the certificate (*Local Computer › Personal*, "Zentriq Patch Staging"), binds the port (default 8445) in
+HTTP.sys, adds the firewall rule "Zentriq Patch Staging", and reports its address, key pin, antivirus and free space.
+Removing the role removes the binding and the rule; stored files stay.
+
+| | Minimum | Recommended |
+|---|---|---|
+| OS | Windows Server 2022 Standard | Windows Server 2025 Standard |
+| CPU / memory | 4 vCPU, 8 GB | 8 vCPU, 16 GB |
+| Disks | 80 GB system, 200 GB for updates | 120 GB, 500 GB |
+| Network | 1 Gbps; outbound HTTPS to Microsoft (`*.windowsupdate.com`, `catalog.update.microsoft.com`, `*.delivery.mp.microsoft.com`), outbound to the Zentriq agent port (8444); inbound 8445 from managed devices |
+
+About 5 GB per Windows version per month kept (default: files kept 90 days after they are no longer needed). One server
+covers about 2,000 devices on one site. Not on the Zentriq server, a domain controller or a test machine.
+
 ## Permissions
 
 | Permission | |
@@ -97,19 +152,30 @@ Declined updates are never installed by a policy. Offline devices install when t
 ## Audit
 
 `patch.scan`, `patch.deploy`, `patch.deploy_cancel`, `patch.approve`, `patch.decline`, `patch.approval_reset`,
-`patch.policy_create`, `patch.policy_update`, `patch.policy_delete`, `patch.settings`. Device actions (scan,
-install) appear in the *Activity Log*.
+`patch.policy_create`, `patch.policy_update`, `patch.policy_delete`, `patch.settings`; staging (build 152):
+`patch.staging_server`, `patch.staging_server_remove`, `patch.staging_settings`, `patch.stage`, `patch.stage_approve`,
+`patch.stage_fasttrack`, `patch.stage_reject`, `patch.stage_retry`, `patch.stage_blocked` (by the staging server),
+`patch.health_check`. Device actions (scan, install, health) appear in the *Activity Log*.
 
 ## API
 
 `GET /api/v1/patches/summary`, `GET /patches` (filters `q`, `platform`, `classification`, `severity`, `approval`,
 `state`), `GET /patches/{id}/devices`, `POST /patches/approval`, `GET /patches/devices`, `GET /patches/devices/{id}`,
 `POST /patches/scan`, `POST /patches/jobs`, `GET /patches/jobs`, `GET /patches/jobs/{id}`, `POST /patches/jobs/{id}/cancel`,
-`GET|POST /patches/policies`, `PUT|DELETE /patches/policies/{id}`, `PUT /patches/settings`. Agent port:
-`POST /api/agent/v1/patches`.
+`GET|POST /patches/policies`, `PUT|DELETE /patches/policies/{id}`, `PUT /patches/settings`; jobs and policies take
+`source` (`direct` or `staging`). Staging: `GET /patches/staging`, `PUT|DELETE /patches/staging/server`,
+`PUT /patches/staging/settings`, `GET|POST /patches/staging/items`, `GET /patches/staging/items/{id}/tests`,
+`POST /patches/staging/catalog`, `POST /patches/staging/decide` (`approve`, `reject`, `retry`, `fastTrack`),
+`POST /patches/staging/health`. Agent port: `POST /api/agent/v1/patches`, `POST /api/agent/v1/patches/health`,
+`GET /api/agent/v1/staging/config`, `GET /api/agent/v1/staging/work`, `POST /api/agent/v1/staging/report`,
+`POST /api/agent/v1/staging/status`.
 
 ## Tests
 
 Unit tests (classification and severity mapping, update ids, maintenance windows, apt / dnf / dnf 5 / zypper output),
 PostgreSQL tests (scans, failed installations and restarts, deployments send only what is missing, declined and
 delayed updates, Linux versions, policies once per window, automatic scans) and the Windows acceptance test T92.
+Staging (build 152): download tickets, catalog answers, antivirus and DISM helpers, validation, the pipeline from
+download to approval and deployments of the stored file (PostgreSQL), and acceptance test T106 (the runner as staging
+server and test machine: a real catalog download, a customer scanner that blocks, Defender, tickets, DISM, health
+check, approval).

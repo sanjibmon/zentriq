@@ -53,8 +53,14 @@ internal static class PatchAgent
             $kb = $null; foreach ($k in $u.KBArticleIDs) { $kb = [string]$k; break }
             $cves = @(); foreach ($c in $u.CveIDs) { $cves += [string]$c }
             $released = $null; try { $released = $u.LastDeploymentChangeTime.ToString('yyyy-MM-dd') } catch { }
+            $files = @()
+            try {
+              foreach ($dc in $u.DownloadContents) { if ($dc.DownloadUrl) { $files += [string]$dc.DownloadUrl } }
+              foreach ($b in $u.BundledUpdates) { foreach ($dc in $b.DownloadContents) { if ($dc.DownloadUrl) { $files += [string]$dc.DownloadUrl } } }
+            } catch { }
             $list += [pscustomobject]@{ id = [string]$u.Identity.UpdateID; kb = $kb; title = [string]$u.Title; classification = $cls; severity = [string]$u.MsrcSeverity
-              product = $prod; released = $released; size = [int64]$u.MaxDownloadSize; reboot = ($u.InstallationBehavior.RebootBehavior -ne 0); cves = $cves; url = [string]$u.SupportUrl }
+              product = $prod; released = $released; size = [int64]$u.MaxDownloadSize; reboot = ($u.InstallationBehavior.RebootBehavior -ne 0); cves = $cves; url = [string]$u.SupportUrl
+              files = @($files | Where-Object { $_ -match '\.(msu|cab)$' } | Select-Object -Unique -First 20) }
           }
           ,$list
         }
@@ -120,6 +126,7 @@ internal static class PatchAgent
 
     public static (bool Ok, string? State, string Message) Run(ServerClient client, AgentAction a, CancellationToken ct)
     {
+        if (a.Operation == "health") return Health(client, a, ct);
         if (a.Operation == "scan")
         {
             var (report, error) = Execute(ScanScript, null, ScanTimeout, ct);
@@ -148,8 +155,22 @@ internal static class PatchAgent
         var delay = p.TryGetValue("rebootDelayMinutes", out var dv) && dv.ValueKind == JsonValueKind.Number ? Math.Max(1, Math.Min(240, dv.GetInt32())) : 10;
         var message = p.TryGetValue("rebootMessage", out var mv) && mv.ValueKind == JsonValueKind.String ? mv.GetString() : null;
 
+        // Build 152: updates taken from the staging server (the stored, scanned and tested files, checked by SHA-256) are
+        // installed with DISM; the rest (definition updates, deployments without staging) through the Windows Update Agent.
+        var stagedResults = new List<Dictionary<string, object?>>();
+        var stagedReboot = false;
+        if (p.TryGetValue("staging", out var stv) && stv.ValueKind == JsonValueKind.Object && p.TryGetValue("files", out var fv) && fv.ValueKind == JsonValueKind.Object)
+        {
+            var staged = ids.Where(i => fv.TryGetProperty(i, out var arr) && arr.ValueKind == JsonValueKind.Array && arr.GetArrayLength() > 0).ToList();
+            if (staged.Count > 0)
+            {
+                (stagedResults, stagedReboot) = Staged.Install(stv, fv, staged, a.Id, ct);
+                ids = ids.Except(staged).ToList();
+            }
+        }
+
         // Applications first (winget), then the Windows updates; the Windows Update run ends with the new scan.
-        var appResults = new List<Dictionary<string, object?>>();
+        var appResults = new List<Dictionary<string, object?>>(stagedResults);
         foreach (var app in apps)
         {
             var pkg = app.Substring(7, app.LastIndexOf(':') > 7 ? app.LastIndexOf(':') - 7 : app.Length - 7);
@@ -198,7 +219,7 @@ internal static class PatchAgent
             if (ok) installed++;
             else { failed++; firstError ??= m; }
         }
-        var needsRestart = rep.TryGetValue("installRebootRequired", out var irr) && irr is JsonElement { ValueKind: JsonValueKind.True };
+        var needsRestart = stagedReboot || rep.TryGetValue("installRebootRequired", out var irr) && irr is JsonElement { ValueKind: JsonValueKind.True };
         var text = $"{installed} of {installed + failed} update(s) installed" + (failed > 0 ? $"; {failed} failed ({firstError})" : "") + ".";
         if (needsRestart)
         {
@@ -214,6 +235,73 @@ internal static class PatchAgent
     }
 
     private static Dictionary<string, object?> Failure(string message) => new() { ["ok"] = false, ["message"] = message };
+
+    // ---- health check (build 152) -----------------------------------------------------------------------------------
+
+    private const string HealthScript = """
+        param([string]$ArgsFile)
+        $ErrorActionPreference = 'Stop'
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        try {
+          $a = Get-Content -LiteralPath $ArgsFile -Raw | ConvertFrom-Json
+          $since = [DateTime]::Parse([string]$a.since, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AdjustToUniversal,AssumeUniversal').ToLocalTime()
+          $max = [int]$a.maxCriticalEvents
+          # Crashes and unexpected shutdowns: Kernel-Power 41, EventLog 6008, BugCheck 1001.
+          $crash = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 41, 6008, 1001; StartTime = $since } -ErrorAction SilentlyContinue |
+            Where-Object { ($_.Id -eq 41 -and $_.ProviderName -eq 'Microsoft-Windows-Kernel-Power') -or ($_.Id -eq 6008 -and $_.ProviderName -eq 'EventLog') -or ($_.Id -eq 1001 -and $_.ProviderName -eq 'Microsoft-Windows-WER-SystemErrorReporting') })
+          $critical = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1; StartTime = $since } -ErrorAction SilentlyContinue)
+          $services = @()
+          foreach ($n in @($a.services)) {
+            if (-not $n) { continue }
+            $svc = Get-Service -Name $n -ErrorAction SilentlyContinue
+            $services += [pscustomobject]@{ name = [string]$n; status = $(if ($svc) { [string]$svc.Status } else { 'NotFound' }) }
+          }
+          $reboot = $false; try { $reboot = (New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired } catch { }
+          $boot = $null; try { $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o') } catch { }
+          $down = @($services | Where-Object { $_.status -ne 'Running' })
+          $problems = @()
+          if ($crash.Count -gt 0) { $problems += "$($crash.Count) crash(es) or unexpected shutdown(s) (last: event $($crash[0].Id) at $($crash[0].TimeCreated.ToString('yyyy-MM-dd HH:mm')))" }
+          if ($critical.Count -gt $max) { $problems += "$($critical.Count) critical event(s) in the System log (allowed: $max; last: $($critical[0].ProviderName) $($critical[0].Id))" }
+          foreach ($d in $down) { $problems += "service $($d.name) is $($d.status)" }
+          $ok = $problems.Count -eq 0
+          $msg = if ($ok) { "Healthy: no crash or unexpected shutdown, $($critical.Count) critical event(s), $($services.Count) service(s) running" + $(if ($reboot) { '; a restart is still pending' } else { '' }) + '.' }
+                 else { 'Unhealthy: ' + ($problems -join '; ') + '.' }
+          [Console]::Out.Write(([pscustomobject]@{ ok = $ok; message = $msg; crashes = $crash.Count; critical = $critical.Count; services = $services; rebootPending = [bool]$reboot; lastBoot = $boot; since = $since.ToUniversalTime().ToString('o') } | ConvertTo-Json -Depth 4 -Compress))
+        } catch {
+          [Console]::Out.Write(([pscustomobject]@{ ok = $false; message = 'The health check could not run: ' + $_.Exception.Message } | ConvertTo-Json -Compress))
+        }
+        """;
+
+    /// <summary>Checks the device after an update: crashes or unexpected shutdowns, critical events in the System log,
+    /// chosen services running, restart pending. The result goes to the server (/patches/health).</summary>
+    private static (bool Ok, string? State, string Message) Health(ServerClient client, AgentAction a, CancellationToken ct)
+    {
+        AgentUpdater.PrepareFolder(Root);
+        var argsFile = Path.Combine(Root, "health-" + a.Id + ".json");
+        var script = Path.Combine(Root, "health-" + Guid.NewGuid().ToString("N") + ".ps1");
+        File.WriteAllText(argsFile, string.IsNullOrWhiteSpace(a.Argument) ? "{\"since\":\"" + DateTime.UtcNow.AddHours(-24).ToString("o") + "\",\"services\":[],\"maxCriticalEvents\":0}" : a.Argument!, new UTF8Encoding(false));
+        File.WriteAllText(script, HealthScript, new UTF8Encoding(true));
+        try
+        {
+            var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            var r = ScriptRunner.Start(ps, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\" -ArgsFile \"{argsFile}\"", Root, TimeSpan.FromMinutes(10), Encoding.UTF8, ct);
+            var json = r.Stdout.Trim();
+            var start = json.IndexOf('{');
+            if (r.TimedOut || start < 0) return (false, null, r.TimedOut ? "The health check did not finish within 10 minutes." : "The health check gave no answer: " + Last(r.Stderr, "no output"));
+            using var doc = JsonDocument.Parse(json.Substring(start));
+            var root = doc.RootElement;
+            var ok = root.TryGetProperty("ok", out var o) && o.ValueKind == JsonValueKind.True;
+            var msg = root.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString()! : (ok ? "Healthy." : "Unhealthy.");
+            client.SendJsonAsync(System.Net.Http.HttpMethod.Post, "patches/health", new Dictionary<string, object?> { ["ok"] = ok, ["message"] = msg, ["details"] = root.Clone() }, ct).GetAwaiter().GetResult();
+            Log.Info("Patch management: health check: " + msg);
+            return (true, ok ? "healthy" : "unhealthy", msg);
+        }
+        finally
+        {
+            try { File.Delete(argsFile); } catch (IOException) { }
+            try { File.Delete(script); } catch (IOException) { }
+        }
+    }
 
     /// <summary>Adds the third-party applications winget can update (or why it cannot tell) to a scan report.</summary>
     private static void AddApps(Dictionary<string, object?> report, CancellationToken ct)

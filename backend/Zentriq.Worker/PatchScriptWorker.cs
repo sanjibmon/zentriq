@@ -8,9 +8,10 @@ namespace Zentriq.Worker;
 /// Patch management and scripts in the background, every minute:
 /// automatic scans for missing updates (devices whose last scan is older than the scan interval, 300 per round),
 /// automatic deployment policies whose maintenance window is open (once per window), scheduled scripts and
-/// remediations that are due, and the deletion of script output after its retention period (daily).
+/// remediations that are due, the deletion of script output after its retention period (daily), and the patch
+/// staging pipeline (build 152): new updates to the staging server, tests on the test machines, soak periods.
 /// </summary>
-public sealed class PatchScriptWorker(NpgsqlDataSource ds, ILogger<PatchScriptWorker> logger) : BackgroundService
+public sealed class PatchScriptWorker(NpgsqlDataSource ds, Zentriq.Infrastructure.Secrets.CredentialProtector protector, ILogger<PatchScriptWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -33,7 +34,11 @@ public sealed class PatchScriptWorker(NpgsqlDataSource ds, ILogger<PatchScriptWo
                     }
                     nextScans = DateTimeOffset.UtcNow.AddMinutes(5);
                 }
-                foreach (var (policy, res) in await PatchStore.RunDuePoliciesAsync(ds, DateTime.Now, stoppingToken))
+                if (await StagingStore.RunAsync(ds, protector, DateTimeOffset.UtcNow, stoppingToken) is { } st
+                    && st.Queued + st.TestsStarted + st.Failed + st.Soaking + st.Passed + st.Approved > 0)
+                    logger.LogInformation("Patch staging: {Queued} queued, {Tests} test(s) started, {Failed} failed, {Soaking} soaking, {Passed} passed, {Approved} approved.",
+                        st.Queued, st.TestsStarted, st.Failed, st.Soaking, st.Passed, st.Approved);
+                foreach (var (policy, res) in await PatchStore.RunDuePoliciesAsync(ds, DateTime.Now, stoppingToken, protector))
                     logger.LogInformation("Patch policy {Policy}: updates sent to {Sent} device(s), {Skipped} skipped ({Nothing} up to date).", policy.Name, res.Sent, res.Skipped, res.Nothing);
                 // Started on a device that restarted (or whose agent stopped) before the end: no result will come.
                 await using (var stale = ds.CreateCommand("""

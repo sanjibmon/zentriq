@@ -17,9 +17,9 @@ public static class PatchEndpoints
     public sealed record ApprovalBody(string[]? Ids, string? Approval);
     public sealed record ScanBody(Guid[]? AssetIds, bool? All);
     public sealed record JobBody(string? Name, string[]? PatchIds, bool? AllMissing, string[]? Classifications, string? Reboot, Guid[]? AssetIds, Guid[]? GroupIds,
-        Guid[]? DepartmentIds, bool? All, string? Platform, string? Note);
+        Guid[]? DepartmentIds, bool? All, string? Platform, string? Note, string? Source);
     public sealed record PolicyBody(string? Name, bool? Enabled, string? Platform, string[]? Classifications, string[]? Severities, bool? ApprovedOnly, int? DelayDays,
-        Guid[]? AssetIds, Guid[]? GroupIds, Guid[]? DepartmentIds, bool? All, int[]? Days, string? StartTime, int? WindowHours, string? Reboot);
+        Guid[]? AssetIds, Guid[]? GroupIds, Guid[]? DepartmentIds, bool? All, int[]? Days, string? StartTime, int? WindowHours, string? Reboot, string? Source);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static string? S(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
@@ -245,7 +245,7 @@ public static class PatchEndpoints
         }).RequireAuthorization(Permissions.PatchDeploy);
 
         // ---- deployments --------------------------------------------------------------------------------------------
-        g.MapPost("/jobs", async (JobBody body, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        g.MapPost("/jobs", async (JobBody body, NpgsqlDataSource ds, RequestContext rc, Zentriq.Infrastructure.Secrets.CredentialProtector protector, CancellationToken ct) =>
         {
             var targets = new TargetSpec(body.AssetIds, body.GroupIds, body.DepartmentIds, body.All);
             if (targets.IsEmpty) return Validation.Problem("assetIds", "Choose the devices (or groups, departments, all devices).");
@@ -262,17 +262,20 @@ public static class PatchEndpoints
                 if (pfs.Count > 1) return Validation.Problem("patchIds", "Choose Windows or Linux updates, not both, for one deployment.");
                 platform = pfs.FirstOrDefault();
             }
+            // Windows updates: from the device's own source or from the staging server (default: Staging settings).
+            var source = body.Source is "direct" or "staging" ? body.Source : (await StagingStore.SettingsAsync(ds, ct)).DefaultSource;
+            if (platform == "linux") source = "direct";
             PatchJobResult res;
             try
             {
                 res = await PatchStore.CreateJobAsync(ds, new PatchJobRequest(
                     string.IsNullOrWhiteSpace(body.Name) ? (body.AllMissing == true ? "Install missing updates" : ids.Length == 1 ? "Install 1 update" : $"Install {ids.Length} updates") : body.Name.Trim(),
                     ids, body.AllMissing == true, body.AllMissing == true ? new PatchFilter(body.Classifications, null, false, 0) : null,
-                    body.Reboot == "never" ? "never" : "when-needed", targets, platform, body.Note, null), rc.UserId, ct);
+                    body.Reboot == "never" ? "never" : "when-needed", targets, platform, body.Note, null, source), rc.UserId, ct, protector);
             }
-            catch (InvalidOperationException ex) { return Validation.Problem("assetIds", ex.Message); }
+            catch (InvalidOperationException ex) { return Validation.Problem(source == "staging" ? "source" : "assetIds", ex.Message); }
             AgentPresence.Instance.Nudge();
-            await rc.AuditAsync("patch.deploy", body.Name ?? $"{ids.Length} update(s)", detail: new { jobId = res.Id, res.Sent, res.Skipped, allMissing = body.AllMissing == true, reboot = body.Reboot }, ct: ct);
+            await rc.AuditAsync("patch.deploy", body.Name ?? $"{ids.Length} update(s)", detail: new { jobId = res.Id, res.Sent, res.Skipped, allMissing = body.AllMissing == true, reboot = body.Reboot, source }, ct: ct);
             return Results.Created($"/api/v1/patches/jobs/{res.Id}", new { id = res.Id, sent = res.Sent, skipped = res.Skipped, nothing = res.Nothing });
         }).RequireAuthorization(Permissions.PatchDeploy);
 
@@ -282,7 +285,7 @@ public static class PatchEndpoints
                 SELECT j.id, j.created_at, j.name, j.note, j.reboot, j.all_missing, cardinality(j.patch_ids), pol.name, u.email,
                        count(d.asset_id), count(*) FILTER (WHERE d.skipped IS NOT NULL),
                        count(*) FILTER (WHERE x.status IN ('queued','sent')), count(*) FILTER (WHERE x.status = 'running'),
-                       count(*) FILTER (WHERE x.status = 'succeeded'), count(*) FILTER (WHERE x.status IN ('failed','expired')), COALESCE(sum(d.patches), 0)
+                       count(*) FILTER (WHERE x.status = 'succeeded'), count(*) FILTER (WHERE x.status IN ('failed','expired')), COALESCE(sum(d.patches), 0), j.source, j.purpose
                   FROM zentriq.patch_jobs j
                   LEFT JOIN zentriq.patch_policies pol ON pol.id = j.policy_id
                   LEFT JOIN zentriq.users u ON u.id = j.created_by
@@ -297,7 +300,7 @@ public static class PatchEndpoints
                 {
                     id = r.GetGuid(0), createdAt = r.GetFieldValue<DateTimeOffset>(1), name = r.GetString(2), note = S(r, 3), reboot = r.GetString(4), allMissing = r.GetBoolean(5),
                     chosen = r.GetInt32(6), policy = S(r, 7), createdBy = S(r, 8), devices = r.GetInt64(9), skipped = r.GetInt64(10), waiting = r.GetInt64(11), running = r.GetInt64(12),
-                    succeeded = r.GetInt64(13), failed = r.GetInt64(14), patches = r.GetInt64(15),
+                    succeeded = r.GetInt64(13), failed = r.GetInt64(14), patches = r.GetInt64(15), source = r.GetString(16), purpose = r.GetString(17),
                 });
             return Results.Ok(list);
         });
@@ -343,7 +346,7 @@ public static class PatchEndpoints
             await using var cmd = ds.CreateCommand("""
                 SELECT p.id, p.name, p.enabled, p.platform, p.classifications, p.severities, p.approved_only, p.delay_days, p.targets::text, p.days, p.start_time,
                        p.window_hours, p.reboot, p.last_run_at, p.created_at, p.updated_at,
-                       (SELECT j.id FROM zentriq.patch_jobs j WHERE j.policy_id = p.id ORDER BY j.created_at DESC LIMIT 1)
+                       (SELECT j.id FROM zentriq.patch_jobs j WHERE j.policy_id = p.id ORDER BY j.created_at DESC LIMIT 1), p.source
                   FROM zentriq.patch_policies p ORDER BY lower(p.name)
                 """);
             var list = new List<object>();
@@ -354,7 +357,7 @@ public static class PatchEndpoints
                     id = r.GetGuid(0), name = r.GetString(1), enabled = r.GetBoolean(2), platform = r.GetString(3), classifications = r.GetFieldValue<string[]>(4),
                     severities = r.GetFieldValue<string[]>(5), approvedOnly = r.GetBoolean(6), delayDays = r.GetInt32(7), targets = JsonDocument.Parse(r.GetString(8)).RootElement,
                     days = r.GetFieldValue<int[]>(9), startTime = r.GetFieldValue<TimeOnly>(10).ToString("HH:mm"), windowHours = r.GetInt32(11), reboot = r.GetString(12),
-                    lastRunAt = T(r, 13), createdAt = T(r, 14), updatedAt = T(r, 15), lastJobId = G(r, 16),
+                    lastRunAt = T(r, 13), createdAt = T(r, 14), updatedAt = T(r, 15), lastJobId = G(r, 16), source = r.GetString(17),
                 });
             return Results.Ok(list);
         });
@@ -399,14 +402,16 @@ public static class PatchEndpoints
         if (b.DelayDays is < 0 or > 365) return Validation.Problem("delayDays", "Wait 0 to 365 days after the release.");
         var targets = new TargetSpec(b.AssetIds, b.GroupIds, b.DepartmentIds, b.All);
         if (targets.IsEmpty) return Validation.Problem("assetIds", "Choose the devices (or groups, departments, all devices).");
+        if (b.Source is not (null or "direct" or "staging")) return Validation.Problem("source", "Choose direct or the staging server.");
+        var source = b.Platform == "linux" ? "direct" : b.Source ?? (await StagingStore.SettingsAsync(ds, ct)).DefaultSource;
         await using var cmd = ds.CreateCommand(id is null
             ? """
-              INSERT INTO zentriq.patch_policies (name, enabled, platform, classifications, severities, approved_only, delay_days, targets, days, start_time, window_hours, reboot, created_by)
-              VALUES (@n, @en, @pf, @cls, @sev, @ap, @dl, @t::jsonb, @days, @st, @wh, @rb, @by) RETURNING id
+              INSERT INTO zentriq.patch_policies (name, enabled, platform, classifications, severities, approved_only, delay_days, targets, days, start_time, window_hours, reboot, created_by, source)
+              VALUES (@n, @en, @pf, @cls, @sev, @ap, @dl, @t::jsonb, @days, @st, @wh, @rb, @by, @src) RETURNING id
               """
             : """
               UPDATE zentriq.patch_policies SET name = @n, enabled = @en, platform = @pf, classifications = @cls, severities = @sev, approved_only = @ap, delay_days = @dl,
-                     targets = @t::jsonb, days = @days, start_time = @st, window_hours = @wh, reboot = @rb, updated_at = now()
+                     targets = @t::jsonb, days = @days, start_time = @st, window_hours = @wh, reboot = @rb, source = @src, updated_at = now()
                WHERE id = @id RETURNING id
               """);
         if (id is not null) cmd.Parameters.AddWithValue("id", id.Value);
@@ -423,10 +428,11 @@ public static class PatchEndpoints
         cmd.Parameters.AddWithValue("wh", b.WindowHours!.Value);
         cmd.Parameters.AddWithValue("rb", b.Reboot == "never" ? "never" : "when-needed");
         cmd.Parameters.Add(new NpgsqlParameter("by", NpgsqlDbType.Uuid) { Value = (object?)rc.UserId ?? DBNull.Value });
+        cmd.Parameters.AddWithValue("src", source);
         try
         {
             if (await cmd.ExecuteScalarAsync(ct) is not Guid saved) return Results.NotFound();
-            await rc.AuditAsync(id is null ? "patch.policy_create" : "patch.policy_update", name, detail: new { b.Platform, classifications = cls, days, startTime = b.StartTime, b.WindowHours, b.Reboot, enabled = b.Enabled != false }, ct: ct);
+            await rc.AuditAsync(id is null ? "patch.policy_create" : "patch.policy_update", name, detail: new { b.Platform, classifications = cls, days, startTime = b.StartTime, b.WindowHours, b.Reboot, enabled = b.Enabled != false, source }, ct: ct);
             return Results.Ok(new { id = saved });
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation) { return Validation.Problem("name", "A policy with this name exists."); }
