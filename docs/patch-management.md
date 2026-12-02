@@ -161,7 +161,9 @@ Linux devices' scans ──name the files──▶ LINUX STAGING SERVER: downloa
 
 * **Not supported:** SUSE (zypper cannot name the files of an upgrade); SUSE devices are skipped by deployments through
   the staging server and keep installing from their own repositories. yum devices need `yum-utils` (repoquery).
-* Packages no device has named files for fail at the staging server with that reason (*Retry* after the next scan).
+* A package no device has named files for yet waits in the queue (*Waiting for a device's scan…*) and the devices that miss it
+  are asked to scan; once a scan names its files it is downloaded. After a day without such a scan it fails with that reason
+  (send it to staging again after the next scan).
 * Test machines should cover each distribution, version and architecture in production: a package passes for the
   architectures of the test machines that installed it.
 

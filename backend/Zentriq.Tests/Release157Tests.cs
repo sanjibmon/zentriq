@@ -195,7 +195,12 @@ public sealed class Release157Tests : IAsyncLifetime
         Assert.Equal("openssl", item.GetProperty("package").GetString());
         Assert.Equal(3, item.GetProperty("files").GetArrayLength());
         Assert.StartsWith("sha256:", item.GetProperty("files")[0].GetProperty("hash").GetString());
-        // A package no device reported files for fails with the reason.
+        // A package no device reported files for waits for a scan (the devices that miss it are asked to scan) ...
+        Assert.Equal("queued", State(await Scalar(ds, "SELECT state FROM zentriq.patch_stage WHERE patch_id = @id", ("id", none))));
+        Assert.Equal(StagingStore.WaitingForScan, State(await Scalar(ds, "SELECT message FROM zentriq.patch_stage WHERE patch_id = @id", ("id", none))));
+        // ... and fails with the reason after a day without one.
+        await Scalar(ds, "UPDATE zentriq.patch_stage SET queued_at = now() - interval '25 hours' WHERE patch_id = @id", ("id", none));
+        Assert.Equal(0, JsonSerializer.SerializeToElement(await StagingStore.WorkAsync(ds, linStage, default)).GetProperty("items").GetArrayLength());
         Assert.Equal("failed", State(await Scalar(ds, "SELECT state FROM zentriq.patch_stage WHERE patch_id = @id", ("id", none))));
         Assert.Contains("zypper", State(await Scalar(ds, "SELECT message FROM zentriq.patch_stage WHERE patch_id = @id", ("id", none))));
 

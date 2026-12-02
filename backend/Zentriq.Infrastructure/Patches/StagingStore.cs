@@ -377,18 +377,39 @@ public static partial class StagingStore
             await giveUp.ExecuteNonQueryAsync(ct);
         }
         if (platform == "linux")
+        {
+            // A Linux package can only be fetched once a device's scan has said where its file is. Until then it waits (and the
+            // devices that miss it are asked to scan once); after a day without such a scan it fails.
             await using (var none = ds.CreateCommand("""
                 UPDATE zentriq.patch_stage s SET state = 'failed', updated_at = now(),
-                       message = 'No device reported where to download this package yet (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 157 on, at their next scan). Retry after the next scan.'
+                       message = 'No device reported where to download this package within a day (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 157 on, when they scan). Send it to staging again after the next scan.'
                   FROM zentriq.patches p
                  WHERE p.id = s.patch_id AND p.platform = 'linux' AND s.state = 'queued' AND jsonb_array_length(p.linux_files) = 0
+                   AND s.queued_at < now() - interval '24 hours'
                 """))
                 await none.ExecuteNonQueryAsync(ct);
+            var ask = new List<Guid>();
+            await using (var wait = ds.CreateCommand("""
+                WITH w AS (
+                    UPDATE zentriq.patch_stage s SET message = @wm, updated_at = now()
+                      FROM zentriq.patches p
+                     WHERE p.id = s.patch_id AND p.platform = 'linux' AND s.state = 'queued' AND jsonb_array_length(p.linux_files) = 0
+                       AND s.message IS DISTINCT FROM @wm
+                    RETURNING s.patch_id)
+                SELECT DISTINCT ap.asset_id FROM zentriq.asset_patches ap JOIN w ON w.patch_id = ap.patch_id WHERE ap.state <> 'installed'
+                """))
+            {
+                wait.Parameters.AddWithValue("wm", WaitingForScan);
+                await using var r = await wait.ExecuteReaderAsync(ct);
+                while (await r.ReadAsync(ct)) ask.Add(r.GetGuid(0));
+            }
+            if (ask.Count > 0) await PatchStore.RequestScanAsync(ds, [.. ask], null, ct);
+        }
         var items = new List<object>();
         await using (var cmd = ds.CreateCommand("""
             WITH next AS (
                 SELECT s.patch_id FROM zentriq.patch_stage s JOIN zentriq.patches p ON p.id = s.patch_id
-                 WHERE p.platform = @pf AND (s.state = 'queued' OR (s.state IN ('downloading','scanning') AND s.updated_at < now() - interval '3 hours' AND s.attempts < 5))
+                 WHERE p.platform = @pf AND (p.platform <> 'linux' OR jsonb_array_length(p.linux_files) > 0) AND (s.state = 'queued' OR (s.state IN ('downloading','scanning') AND s.updated_at < now() - interval '3 hours' AND s.attempts < 5))
                  ORDER BY s.fast_track DESC, s.queued_at LIMIT 3 FOR UPDATE OF s SKIP LOCKED)
             UPDATE zentriq.patch_stage s SET state = 'downloading', attempts = s.attempts + 1, updated_at = now(),
                    message = CASE WHEN @pf = 'linux' THEN 'Downloading from the repositories.' ELSE 'Downloading from Microsoft.' END
@@ -485,6 +506,9 @@ public static partial class StagingStore
 
     /// <summary>Puts updates on the staging server's list (Windows updates that are not definition updates; Linux packages
     /// when a Linux staging server is set up).</summary>
+    /// <summary>The message of a queued Linux package until a device's scan has said where its file is (build 157).</summary>
+    public const string WaitingForScan = "Waiting for a device's scan to say where to download this package; the devices that miss it were asked to scan.";
+
     public static async Task<int> QueueAsync(NpgsqlDataSource ds, string[] ids, Guid? userId, CancellationToken ct)
     {
         await using var cmd = ds.CreateCommand("""

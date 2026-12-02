@@ -34,6 +34,7 @@ internal static class StagedLinux
     {
         var map = new Dictionary<string, List<Dictionary<string, object?>>>(StringComparer.Ordinal);
         var sw = Stopwatch.StartNew();
+        string? firstProblem = null;
         try
         {
             if (source == "apt")
@@ -45,9 +46,9 @@ internal static class StagedLinux
                 {
                     if (sw.Elapsed > DownloadBudget) { Log.Warn($"Patch management: listing the files of {updates.Count} upgrades took too long; the rest are listed at the next scan."); break; }
                     var r = Shell.Run("apt-get", ["install", "--only-upgrade", "--print-uris", "-qq", "-y", "-o", "Dir::Cache::Archives=" + empty + "/", u.Package], TimeSpan.FromMinutes(1));
-                    if (!r.Ok) continue;
-                    var files = LinuxStaging.ParseAptPrintUris(r.Output);
+                    var files = r.Ok ? LinuxStaging.ParseAptPrintUris(r.Output) : new List<LinuxPackageFile>();
                     if (files.Count > 0) map[u.Package] = files.Select(ToDict).ToList();
+                    else if (firstProblem is null) firstProblem = $"{u.Package}: " + (r.Ok ? "apt named no file with a SHA-256 or SHA-512 checksum (" + ServiceActions.Last(r.Output) + ")" : ServiceActions.Last(r.Text));
                 }
             }
             else
@@ -76,6 +77,8 @@ internal static class StagedLinux
             }
         }
         catch (Exception ex) { Log.Warn("Patch management: could not list the package files for the staging server: " + ex.Message); }
+        Log.Info($"Patch management: listed the package files of {map.Count} of {updates.Count} upgrade(s) for the staging server"
+            + (firstProblem is null ? "." : $"; not for {firstProblem}"));
         return map;
     }
 
