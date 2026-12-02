@@ -1,6 +1,40 @@
 # Test report
 
-Latest: GitHub Actions run 46164488838, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 46878077770, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.152` (pre-release, **unsigned**), package version **1.1.1.152**, commit `1d9fcbc`.
+Results: unit + PostgreSQL integration tests **561 PASS** (563, 2 skipped); installer acceptance **97 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 50);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.570.0) **clean**.
+
+New in build 152: patch staging for Windows updates (Patch Management › Staging). A Windows device with the Zentriq
+Agent becomes the staging server: it downloads each update from the Microsoft Update Catalog, checks Microsoft's
+signature, scans it with Microsoft Defender or the customer's own antivirus (command line or watched folder) and
+keeps it in a store for SYSTEM and Administrators only. Test machines install the stored file first, a health check
+follows after a watch period, and production devices receive the update from the staging server only after approval
+(manual by default, optional auto-promote), over HTTPS with a pinned certificate, a per-device download ticket and a
+SHA-256 check. Each deployment and policy chooses direct or staging for Windows updates (T106).
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `95ff9552c8c484ed389206f3306771d7f6d48b6d7641655f36f781dbdbab0644` |
+| Zentriq.msi | `fe01f9eafde7a004fb0d1a60c31e9205e16fcac70d11ae129e53cb7fb57a7a06` |
+| ZentriqAgent-x64.msi | `af263dda8ee0bca9ba8ea3d287672ffdb117c7198c8c79f9a4f239455968e3ba` |
+| zentriq-agent-macos-arm64.pkg | `290d2a0c4d73e6aef057b913701a1ff4230162e6c4c033b8607e61312064af36` |
+| zentriq-agent-macos-x64.pkg | `1caf44e96c1d1bac49b2df7cb84b33ac592b3bbe1b0c98ff31382cf837099bd4` |
+| zentriq-agent-linux-x64.deb | `d96d0bae9b55cadca4b4e5d978362185a5f83f08d4a5df8067c1945616eec553` |
+| zentriq-agent-linux-x64.rpm | `e164237934ae2cc147f24fb620e55a6ed0df4524bbaed2553ee703f72d93c109` |
+| zentriq-agent-linux-x64.tar.gz | `a34b33770435d133bf7b9a4e5abf724a004b12ae108b7f93e1ad0d30ec1b3314` |
+| zentriq-agent-linux-arm64.deb | `6265e9088db7590925fad318567ce79010d7e1917304297b47513f540a74f3e0` |
+| zentriq-agent-linux-arm64.rpm | `adaaa2883082c4020edb933341b0e55c05177f1e76e67ecb6ad7d00ebdd4bdc9` |
+| zentriq-agent-linux-arm64.tar.gz | `80f76341c1f8b58b5bb87458a6ba4719f2fca9e5221b002d0f456e3efea300ed` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `fa0df858d0b5c14795e0d089647092715c79eef890e181035ecb975f17f1a5df` |
+| Zentriq-1.1.1-docs.zip | `d44539b86c34eb19b72882b5b68263ceccb471ac359b8d1f8a93578d59c42a1e` |
+
+## Build 151
+
+GitHub Actions run 46164488838, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.151` (pre-release, **unsigned**), package version **1.1.1.151**, commit `e97a589`.
 Results: unit + PostgreSQL integration tests **556 PASS** (558, 2 skipped); installer acceptance **96 passed, 0
