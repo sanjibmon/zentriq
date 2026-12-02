@@ -115,7 +115,8 @@ Microsoft (catalog / Windows Update) ──once──▶ STAGING SERVER: downloa
   checks the file's **SHA-256** against the tested file, then installs it with **DISM** (`/Online /Add-Package`; several
   files of one update from one folder, in order). Exit codes are explained (3010 restart, 0x800F081E not applicable,
   0x800F0823 newer servicing stack needed …).
-* Linux staging and winget applications through the staging server follow in later builds.
+* Linux packages go through their own staging server from build 153 (below). winget applications through the staging
+  server follow in a later build.
 
 ### The staging server
 
@@ -134,6 +135,50 @@ Removing the role removes the binding and the rule; stored files stay.
 About 5 GB per Windows version per month kept (default: files kept 90 days after they are no longer needed). One server
 covers about 2,000 devices on one site. Not on the Zentriq server, a domain controller or a test machine.
 
+## Patch staging for Linux (build 153)
+
+Linux packages have their own staging server, a **separate Linux machine** (virtual or physical) next to the Windows
+one, and their own test machines. The pipeline, states, approval, fast-track and the choice per deployment and policy
+(*Linux packages from*: each device's own repositories, or the Linux staging server; default in *Staging › Settings*)
+are the same as for Windows.
+
+```
+Linux devices' scans ──name the files──▶ LINUX STAGING SERVER: download from the repositories → checksum from the signed index → antivirus → store (SHA-256)
+                                              │ HTTPS 8445, ticket per device
+                        ┌─────────────────────┼──────────────────────┐
+                        ▼                     ▼                      ▼
+              LINUX TEST MACHINES ─healthy─▶ soak ─approve─▶ PRODUCTION: each device checks the file against its own repository data, then installs it
+```
+
+| Step | Linux |
+|---|---|
+| Which files | While a Linux staging server is set up, each Linux agent's scan names the package files every upgrade downloads: apt `--print-uris` (the package and the new dependencies it pulls in, each with the **SHA-256 / SHA-512 from the repository's signed index**); dnf / yum `repoquery --location`. Reports of all devices are merged (other architectures, other dependencies). No extra downloads on the devices. |
+| Download and verify | The Linux staging server downloads each file once from the address the devices named (HTTP or HTTPS) and checks it against the index checksum (.deb). An .rpm carries the vendor's signature itself; its digests are checked when `rpm` is installed on the staging server. Devices that report different checksums for the same file block the package. |
+| Antivirus | **Microsoft Defender for Endpoint** (`mdatp scan custom --path`; default), **ClamAV** (`clamscan`), a command-line scanner (`{file}` in the arguments, clean exit codes) or a watched folder. |
+| Store | By SHA-256, default `/var/lib/zentriq-agent/patch-store` (root only, 0700). |
+| Test | On the **Linux test machines** (chosen with the Windows ones in *Settings*; Windows updates are tested on the Windows machines only). Health check: the systemd units that must be active (*Linux units that must be active*), journal entries of priority critical or higher since the installation (at most *N*), new crash reports in `/var/crash`; failed units are reported. |
+| Install | The device downloads the files it needs (HTTPS, key pin, ticket, SHA-256 of the tested file), then checks each against **its own repository data**: a .deb must have exactly the SHA-256 that its own signed apt index lists for that version (`apt-cache show`); an .rpm must carry a valid signature from a key the device trusts (`rpm -K`). Anything else is refused. apt: the files apt itself names for the upgrade must all be on the staging server (otherwise the package is refused with the missing file names; it is stored after the next scan of such a device). Installed with `apt-get install` / `dnf install` / `yum install` of the local files. |
+
+* **Not supported:** SUSE (zypper cannot name the files of an upgrade); SUSE devices are skipped by deployments through
+  the staging server and keep installing from their own repositories. yum devices need `yum-utils` (repoquery).
+* Packages no device has named files for fail at the staging server with that reason (*Retry* after the next scan).
+* Test machines should cover each distribution, version and architecture in production: a package passes for the
+  architectures of the test machines that installed it.
+
+### The Linux staging server
+
+A Linux device with the Zentriq Agent for Linux of build 153 or later (apt or dnf / yum), not the Windows staging
+server, chosen in *Staging* › *Linux Staging Server* › *Set Up*. The agent creates a self-signed ECDSA P-256 certificate
+(root-only in its data folder, 5 years), listens on the port (default 8445), opens it in ufw or firewalld when one of
+them is active (otherwise allow it in your firewall) and reports its address, key pin, antivirus and free space.
+
+| | Minimum | Recommended |
+|---|---|---|
+| OS | Ubuntu 22.04, Debian 12 or RHEL 9 compatible, 64-bit | Ubuntu 24.04 LTS or RHEL 9 |
+| CPU / memory | 2 vCPU, 4 GB (ClamAV: 4 GB more) | 4 vCPU, 8 GB |
+| Disks | 40 GB system, 100 GB for packages | 60 GB, 300 GB |
+| Network | outbound to the repositories the devices use (mirrors, internal repositories), outbound to the Zentriq agent port (8444); inbound 8445 from managed Linux devices |
+
 ## Permissions
 
 | Permission | |
@@ -147,7 +192,8 @@ covers about 2,000 devices on one site. Not on the Zentriq server, a domain cont
 * The Zentriq Agent of build 1.1.1.114 or later (older agents are listed and skipped; update them in *Agents*).
 * Windows: the Windows Update service must not be disabled. Third-party application updates need winget and the
   Zentriq Agent of build 1.1.1.136 or later.
-* Linux: zypper updates are not classified as security updates yet.
+* Linux: zypper updates are not classified as security updates yet, and SUSE devices cannot install through the staging
+  server (build 153).
 
 ## Audit
 
@@ -155,7 +201,7 @@ covers about 2,000 devices on one site. Not on the Zentriq server, a domain cont
 `patch.policy_create`, `patch.policy_update`, `patch.policy_delete`, `patch.settings`; staging (build 152):
 `patch.staging_server`, `patch.staging_server_remove`, `patch.staging_settings`, `patch.stage`, `patch.stage_approve`,
 `patch.stage_fasttrack`, `patch.stage_reject`, `patch.stage_retry`, `patch.stage_blocked` (by the staging server),
-`patch.health_check`. Device actions (scan, install, health) appear in the *Activity Log*.
+`patch.health_check`; the Linux staging server (build 153) uses the same entries with its platform. Device actions (scan, install, health) appear in the *Activity Log*.
 
 ## API
 
@@ -166,7 +212,9 @@ covers about 2,000 devices on one site. Not on the Zentriq server, a domain cont
 `source` (`direct` or `staging`). Staging: `GET /patches/staging`, `PUT|DELETE /patches/staging/server`,
 `PUT /patches/staging/settings`, `GET|POST /patches/staging/items`, `GET /patches/staging/items/{id}/tests`,
 `POST /patches/staging/catalog`, `POST /patches/staging/decide` (`approve`, `reject`, `retry`, `fastTrack`),
-`POST /patches/staging/health`. Agent port: `POST /api/agent/v1/patches`, `POST /api/agent/v1/patches/health`,
+`POST /patches/staging/health`; build 153: `PUT /patches/staging/server` takes `platform` (`windows` or `linux`),
+`DELETE /patches/staging/server?platform=linux`, `GET /patches/staging/items?platform=linux`, and the overview returns
+`linuxServer` and `linuxCounts`; scans of Linux agents carry `downloads` per update. Agent port: `POST /api/agent/v1/patches`, `POST /api/agent/v1/patches/health`,
 `GET /api/agent/v1/staging/config`, `GET /api/agent/v1/staging/work`, `POST /api/agent/v1/staging/report`,
 `POST /api/agent/v1/staging/status`.
 
@@ -178,4 +226,8 @@ delayed updates, Linux versions, policies once per window, automatic scans) and 
 Staging (build 152): download tickets, catalog answers, antivirus and DISM helpers, validation, the pipeline from
 download to approval and deployments of the stored file (PostgreSQL), and acceptance test T106 (the runner as staging
 server and test machine: a real catalog download, a customer scanner that blocks, Defender, tickets, DISM, health
-check, approval).
+check, approval). Linux staging (build 153): apt `--print-uris` and dnf `repoquery --location` output, apt index and
+`rpm -K` checks, Defender for Endpoint and ClamAV output, validation, the Linux pipeline next to the Windows one
+(PostgreSQL), and acceptance test T107 (Ubuntu in WSL as Linux staging server and test machine with a local apt
+repository: the scan names the file and its index checksum, a blocking scanner, a clean scan, tickets, the apt index
+check on the device, the Linux health check, approval and the production installation of the same file).

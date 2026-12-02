@@ -25,7 +25,11 @@
   customer's antivirus, and installed on test machines before approval. Devices then download them only from the
   staging server (pinned HTTPS certificate, a per-device ticket signed with a key the Zentriq server shares with the
   staging server only) and install a file only if its SHA-256 is the one that was scanned and tested. The store is
-  SYSTEM and Administrators only. See patch-management.md.
+  SYSTEM and Administrators only. Linux packages (build 153) have their own Linux staging server: it accepts a .deb
+  only with the checksum from the repository's signed index, and every device installs a stored file only after
+  checking it against its own repository data (the SHA-256 in its signed apt index, or a valid vendor GPG signature for
+  .rpm), so a staging server or a device that reports a wrong file cannot push it to other devices. Its store is
+  root-only. See patch-management.md.
 * **Antivirus check of every release (build 145)** – the release build unpacks Setup and every MSI and scans each
   file with Microsoft Defender with current signatures; any detection fails the build and nothing is published. The
   newest release is re-scanned every Monday. The 32-bit MeshCentral agent that Defender flagged is no longer shipped.
