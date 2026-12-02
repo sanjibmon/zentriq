@@ -82,6 +82,11 @@ CREATE TABLE patch_health (
     details     jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 
+-- Health checks after an update are device actions too (patch/health).
+ALTER TABLE asset_actions DROP CONSTRAINT IF EXISTS asset_actions_operation_check;
+ALTER TABLE asset_actions ADD CONSTRAINT asset_actions_operation_check
+    CHECK (operation IN ('start','stop','restart','uninstall','update','install','pause','resume','disable','protect','unprotect','scan','run','health'));
+
 -- Where a deployment's Windows updates come from: the device's own source (Windows Update / WSUS) or the staging server.
 ALTER TABLE patch_jobs ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'direct' CHECK (source IN ('direct','staging'));
 ALTER TABLE patch_jobs ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'production' CHECK (purpose IN ('production','test'));
