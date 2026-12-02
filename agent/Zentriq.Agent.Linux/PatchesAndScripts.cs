@@ -16,9 +16,11 @@ namespace Zentriq.AgentLinux;
 internal static class Patches
 {
     private static readonly TimeSpan ScanTimeout = TimeSpan.FromMinutes(15);
+    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (from the check-in, build 153).</summary>
+    public static volatile bool StagingScan;
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
 
-    private static Dictionary<string, string> Env()
+    internal static Dictionary<string, string> Env()
     {
         // The package managers the agent runs itself are not checked by application control.
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
@@ -27,7 +29,7 @@ internal static class Patches
         return new Dictionary<string, string> { ["ZENTRIQ_DEPLOY_TOKEN"] = token };
     }
 
-    private static void EndEnv() { try { File.Delete(AppControlAgent.DeployToken); } catch (IOException) { } }
+    internal static void EndEnv() { try { File.Delete(AppControlAgent.DeployToken); } catch (IOException) { } }
 
     public static (bool Ok, string? State, string Message) Run(ServerClient client, AgentAction a, CancellationToken ct)
     {
@@ -38,6 +40,7 @@ internal static class Patches
             Post(client, report, ct);
             return report["ok"] is true ? (true, "scanned", Count(report) == 0 ? "No missing updates." : $"{Count(report)} missing update(s) found.") : (false, null, (string)report["message"]!);
         }
+        if (a.Operation == "health") return Health.Run(client, a, ct);
         if (a.Operation != "install") return (false, null, "Unknown patch operation " + a.Operation + ".");
 
         Dictionary<string, JsonElement> p;
@@ -52,11 +55,17 @@ internal static class Patches
         var delay = p.TryGetValue("rebootDelayMinutes", out var dv) && dv.ValueKind == JsonValueKind.Number ? Math.Clamp(dv.GetInt32(), 1, 240) : 10;
         var message = p.TryGetValue("rebootMessage", out var mv) && mv.ValueKind == JsonValueKind.String ? mv.GetString() : null;
 
-        Log.Info($"Patch management: upgrading {packages.Count} package(s): {string.Join(" ", packages.Take(20))}{(packages.Count > 20 ? " …" : "")}.");
+        // Through the staging server (build 153): the stored, scanned package files, checked against this device's own
+        // repository data before they are installed.
+        var staged = p.TryGetValue("staging", out var sv) && sv.ValueKind == JsonValueKind.Object;
+        Log.Info($"Patch management: upgrading {packages.Count} package(s){(staged ? " from the staging server" : "")}: {string.Join(" ", packages.Take(20))}{(packages.Count > 20 ? " …" : "")}.");
         Shell.Result r;
+        Dictionary<string, string> refused = new(StringComparer.Ordinal);
         var env = Env();
         try
         {
+            if (staged) (r, refused) = StagedLinux.Install(sv, p.TryGetValue("files", out var fv) ? fv : default, ids, a.Id, env, ct);
+            else
             r = Shell.Exists("apt-get")
                 ? Shell.Run("apt-get", ["install", "-y", "-q", "--only-upgrade", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", .. packages], InstallTimeout, env)
                 : Shell.Exists("dnf") ? Shell.Run("dnf", ["upgrade", "-y", "-q", .. packages], InstallTimeout, env)
@@ -74,15 +83,21 @@ internal static class Patches
         int ok = 0, failed = 0;
         foreach (var (id, pkg) in byPackage)
         {
+            if (refused.TryGetValue(id, out var why))
+            {
+                failed++;
+                results.Add(new() { ["id"] = id, ["ok"] = false, ["reboot"] = false, ["message"] = why });
+                continue;
+            }
             var good = still is not null ? !still.Contains(pkg) : r.Ok;
             if (good) ok++; else failed++;
-            results.Add(new() { ["id"] = id, ["ok"] = good, ["reboot"] = good && rebootNeeded, ["message"] = good ? "Upgraded." : err ?? "The package was not upgraded." });
+            results.Add(new() { ["id"] = id, ["ok"] = good, ["reboot"] = good && rebootNeeded, ["message"] = good ? (staged ? "Upgraded from the staging server." : "Upgraded.") : err ?? "The package was not upgraded." });
         }
         after["results"] = results;
         if (after["ok"] is not true) after["rebootPending"] = rebootNeeded;
         Post(client, after, ct);
         if (r.Code == -1) return (false, null, "The package manager did not finish within 2 hours.");
-        var text = $"{ok} of {ok + failed} package(s) upgraded" + (failed > 0 ? $"; {failed} not upgraded ({err ?? "see the agent log"})" : "") + ".";
+        var text = $"{ok} of {ok + failed} package(s) upgraded" + (staged ? " from the staging server" : "") + (failed > 0 ? $"; {failed} not upgraded ({(refused.Count > 0 ? refused.Values.First() : err ?? "see the agent log")})" : "") + ".";
         if (rebootNeeded && ok > 0)
         {
             if (reboot == "never") text += " The system asks for a restart (not restarted: the deployment says not to).";
@@ -154,11 +169,14 @@ internal static class Patches
         }
         else return Fail("No supported package manager (apt, dnf, yum, zypper) was found.");
 
-        var list = updates.GroupBy(u => u.Package, StringComparer.Ordinal).Select(g => g.First()).Select(u => new Dictionary<string, object?>
+        var unique = updates.GroupBy(u => u.Package, StringComparer.Ordinal).Select(g => g.First()).ToList();
+        var downloads = StagingScan && source is "apt" or "dnf" or "yum" ? StagedLinux.Downloads(source, unique) : null;
+        var list = unique.Select(u => new Dictionary<string, object?>
         {
             ["package"] = u.Package, ["version"] = u.Version, ["title"] = $"{u.Package} {u.Version}", ["product"] = u.Repository,
             ["classification"] = u.Security ? "security" : "updates", ["severity"] = u.Severity, ["kb"] = null, ["url"] = null,
             ["reboot"] = u.Package.StartsWith("kernel", StringComparison.Ordinal) || u.Package.StartsWith("linux-image", StringComparison.Ordinal) || u.Package is "glibc" or "libc6" or "systemd",
+            ["downloads"] = downloads is not null && downloads.TryGetValue(u.Package, out var files) ? files : null,
         }).ToList();
         return new Dictionary<string, object?> { ["ok"] = true, ["source"] = source, ["rebootPending"] = RebootPending(), ["updates"] = list };
     }

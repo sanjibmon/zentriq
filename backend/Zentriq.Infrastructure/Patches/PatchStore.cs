@@ -34,7 +34,8 @@ public sealed record ScanUpdate(
     [property: JsonPropertyName("reboot")] bool? Reboot,
     [property: JsonPropertyName("cves")] string[]? Cves,
     [property: JsonPropertyName("url")] string? Url,
-    [property: JsonPropertyName("files")] string[]? Files = null);
+    [property: JsonPropertyName("files")] string[]? Files = null,
+    [property: JsonPropertyName("downloads")] List<Zentriq.Inventory.LinuxPackageFile>? Downloads = null);
 
 /// <summary>The outcome of installing one update.</summary>
 public sealed record InstallResult(
@@ -219,6 +220,18 @@ public static partial class PatchStore
                     && Zentriq.Inventory.PatchStaging.IsMicrosoftDownloadHost(u) && Zentriq.Inventory.PatchStaging.IsUpdateFile(u.AbsolutePath))
         .Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToArray();
 
+    /// <summary>Package files a Linux device's package manager named for an upgrade (http/https .deb / .rpm; .deb with the
+    /// index checksum), for the Linux staging server (build 153).</summary>
+    public static List<Zentriq.Inventory.LinuxPackageFile> LinuxDownloads(List<Zentriq.Inventory.LinuxPackageFile>? files) => (files ?? [])
+        .Where(f => f is not null && Zentriq.Inventory.LinuxStaging.IsPackageUrl(f.Url))
+        .Select(f => new Zentriq.Inventory.LinuxPackageFile
+        {
+            Url = f.Url.Trim(), Name = Zentriq.Inventory.LinuxStaging.SafeName(string.IsNullOrWhiteSpace(f.Name) ? f.Url[(f.Url.LastIndexOf('/') + 1)..] : f.Name),
+            Size = f.Size is > 0 and < 50L * 1024 * 1024 * 1024 ? f.Size : null, Hash = Zentriq.Inventory.LinuxStaging.NormalizeHash(f.Hash),
+        })
+        .Where(f => Zentriq.Inventory.LinuxStaging.FormatOf(f.Name) is { } fmt && (fmt == "rpm" || f.Hash is not null))
+        .DistinctBy(f => f.Url + "|" + f.Hash).Take(30).ToList();
+
     private static string? T(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length > max ? s.Trim()[..max] : s.Trim();
 
     // ---- scans ------------------------------------------------------------------------------------------------------
@@ -252,10 +265,13 @@ public static partial class PatchStore
                 var title = T(u.Title, 500) ?? (platform == "linux" ? $"{u.Package} {u.Version}" : id);
                 DateOnly? released = DateTime.TryParse(u.Released, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var rd) ? DateOnly.FromDateTime(rd) : null;
                 await using (var up = new NpgsqlCommand("""
-                    INSERT INTO zentriq.patches (id, platform, kb, title, classification, severity, product, package, version, released_at, size_bytes, reboot, cves, support_url, kind, download_urls)
-                    VALUES (@id, @pf, @kb, @t, @c, @s, @p, @pkg, @v, @rel, @size, @rb, @cves, @url, @kind, @dl)
+                    INSERT INTO zentriq.patches (id, platform, kb, title, classification, severity, product, package, version, released_at, size_bytes, reboot, cves, support_url, kind, download_urls, linux_files)
+                    VALUES (@id, @pf, @kb, @t, @c, @s, @p, @pkg, @v, @rel, @size, @rb, @cves, @url, @kind, @dl, @lf::jsonb)
                     ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, kind = EXCLUDED.kind, kb = COALESCE(EXCLUDED.kb, patches.kb), classification = EXCLUDED.classification,
                         download_urls = CASE WHEN cardinality(EXCLUDED.download_urls) > 0 THEN EXCLUDED.download_urls ELSE patches.download_urls END,
+                        -- Linux: the files every device reported (other architectures, dependencies), at most 40.
+                        linux_files = CASE WHEN jsonb_array_length(EXCLUDED.linux_files) = 0 THEN patches.linux_files
+                                           ELSE (SELECT COALESCE(jsonb_agg(e), '[]'::jsonb) FROM (SELECT DISTINCT e FROM jsonb_array_elements(patches.linux_files || EXCLUDED.linux_files) e LIMIT 40) x) END,
                         severity = CASE WHEN EXCLUDED.severity = 'unspecified' THEN patches.severity ELSE EXCLUDED.severity END,
                         product = COALESCE(EXCLUDED.product, patches.product), released_at = COALESCE(EXCLUDED.released_at, patches.released_at),
                         size_bytes = COALESCE(EXCLUDED.size_bytes, patches.size_bytes), reboot = COALESCE(EXCLUDED.reboot, patches.reboot),
@@ -279,6 +295,7 @@ public static partial class PatchStore
                     up.Parameters.AddWithValue("cves", (u.Cves ?? []).Select(c => c.Trim().ToUpperInvariant()).Where(c => c.StartsWith("CVE-", StringComparison.Ordinal) && c.Length <= 30).Distinct().Take(200).ToArray());
                     up.Parameters.Add(new NpgsqlParameter("url", NpgsqlDbType.Text) { Value = (object?)(u.Url is { } url && url.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? T(url, 500) : null) ?? DBNull.Value });
                     up.Parameters.AddWithValue("dl", platform == "windows" && !winget ? DownloadUrls(u.Files) : Array.Empty<string>());
+                    up.Parameters.AddWithValue("lf", JsonSerializer.Serialize(platform == "linux" ? LinuxDownloads(u.Downloads) : new List<Zentriq.Inventory.LinuxPackageFile>(), Json));
                     await up.ExecuteNonQueryAsync(ct);
                 }
                 results.TryGetValue(id, out var res);
@@ -469,13 +486,19 @@ public static partial class PatchStore
         if (targets.Count > 10000) throw new InvalidOperationException("Deploy to at most 10 000 devices at a time.");
         var staged = req.Source == "staging";
         var test = req.Purpose == "test";
-        StagingStore.Delivery? delivery = null;
+        // Through the staging server: the ready staging server of each platform (Windows; Linux from build 153).
+        var deliveries = new Dictionary<string, StagingStore.Delivery?>();
         var stagingCapable = new HashSet<Guid>();
         if (staged)
         {
             if (protector is null) throw new InvalidOperationException("Deployments through the staging server need the server's key store.");
-            delivery = await StagingStore.DeliveryAsync(ds, protector, ct) ?? throw new InvalidOperationException(
-                "The staging server is not ready: set it up in Patch Management › Staging (it must have reported its address and certificate).");
+            foreach (var family in targets.Select(t => t.Family).Append(req.Platform ?? "windows").Distinct())
+                if ((family == "windows" || family == "linux") && (req.Platform is null || req.Platform == family))
+                    deliveries[family] = await StagingStore.DeliveryAsync(ds, protector, family, ct);
+            if (!deliveries.Values.Any(d => d is not null))
+                throw new InvalidOperationException(req.Platform == "linux"
+                    ? "The Linux staging server is not ready: set it up in Patch Management › Staging (it must have reported its address and certificate)."
+                    : "The staging server is not ready: set it up in Patch Management › Staging (it must have reported its address and certificate).");
             stagingCapable = await StagingStore.CapableAssetsAsync(ds, targets.Select(t => t.AssetId).ToArray(), ct);
         }
         var ids = (req.PatchIds ?? []).Select(NormId).Where(x => x.Length > 0).Distinct().ToArray();
@@ -505,10 +528,13 @@ public static partial class PatchStore
         foreach (var t in targets)
         {
             var why = DeviceTargets.WhyNot(t, req.Platform, "patch management");
-            if (why is null && staged && t.Family != "windows")
-                why = "Linux devices install from their own repositories; staging for Linux comes in a later build.";
+            var delivery = staged && deliveries.TryGetValue(t.Family, out var dv) ? dv : null;
+            if (why is null && staged && delivery is null)
+                why = t.Family == "linux" ? "No Linux staging server is ready (Patch Management › Staging)." : "No Windows staging server is ready (Patch Management › Staging).";
             if (why is null && staged && !stagingCapable.Contains(t.AssetId))
-                why = "The agent on this device is too old to install from the staging server (build 152 or later); update the agent first.";
+                why = t.Family == "linux"
+                    ? "The agent on this device is too old to install from the staging server (build 153 or later), or it uses zypper (SUSE), which installs from its own repositories only; update the agent first."
+                    : "The agent on this device is too old to install from the staging server (build 152 or later); update the agent first.";
             var chosen = new List<(string Id, string? Package, string? Kb, string Title)>();
             if (why is null)
             {
@@ -558,7 +584,8 @@ public static partial class PatchStore
                     reboot = req.Reboot == "never" ? "never" : "when-needed",
                     rebootDelayMinutes = settings.RebootDelayMinutes,
                     rebootMessage = settings.RebootMessage,
-                    // Build 152: the files to take from the staging server (by update id), its address, key pin and a ticket for this device.
+                    // Build 152: the files to take from the staging server (by update id), its address, key pin and a ticket for this device
+                    // (Linux from build 153: the .deb / .rpm files of each package; the device takes those for its format and architecture).
                     staging = delivery is null ? null : new { url = delivery.Url, pin = delivery.Pin, ticket = delivery.TicketFor(t.AssetId) },
                     files,
                 }, Json);
@@ -659,7 +686,7 @@ public static partial class PatchStore
             try
             {
                 res = await CreateJobAsync(ds, new PatchJobRequest($"Policy: {p.Name}", null, true, new PatchFilter(p.Classifications, p.Severities, p.ApprovedOnly, p.DelayDays),
-                    p.Reboot, TargetSpec.FromJson(p.Targets), p.Platform, null, p.Id, p.Source == "staging" && p.Platform == "windows" ? "staging" : "direct"), null, ct, protector);
+                    p.Reboot, TargetSpec.FromJson(p.Targets), p.Platform, null, p.Id, p.Source == "staging" ? "staging" : "direct"), null, ct, protector);
             }
             catch (InvalidOperationException) when (p.Source == "staging") { continue; }   // staging server not ready: nothing is installed directly
             done.Add((p, res));

@@ -160,9 +160,9 @@ public sealed class Release152Tests : IAsyncLifetime
         var key = Convert.FromBase64String(cfg.GetProperty("ticketKey").GetString()!);
         Assert.Equal(32, key.Length);
         Assert.Null(await StagingStore.ConfigForAgentAsync(ds, protector, prod, default));
-        Assert.Null(await StagingStore.DeliveryAsync(ds, protector, default));                    // not ready yet
+        Assert.Null(await StagingStore.DeliveryAsync(ds, protector, "windows", default));                    // not ready yet
         Assert.True(await StagingStore.StatusAsync(ds, stage, new("ready", "Ready.", "pin-of-the-staging-certificate-0123456789=", "patchstage.corp.example", "Microsoft Defender 4.18", 500_000_000_000, 0, 0), default));
-        var delivery = await StagingStore.DeliveryAsync(ds, protector, default);
+        var delivery = await StagingStore.DeliveryAsync(ds, protector, "windows", default);
         Assert.Equal("https://patchstage.corp.example:8445", delivery!.Url);
 
         // The round queues the security update (not the definition update) for the staging server.

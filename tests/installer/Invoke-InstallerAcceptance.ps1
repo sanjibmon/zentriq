@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -3647,6 +3647,118 @@ dpkg-deb --build /tmp/zqdummy /tmp/zq-ci-dummy.deb >/dev/null && dpkg -i /tmp/zq
                 do { Start-Sleep 5; $act = (Api GET "/activity?kind=uninstall&assetId=$($a.assetId)" -Session $s).items | Select-Object -First 1 } while ($act.status -notin 'succeeded', 'failed' -and (Get-Date) -lt $deadline)
                 Assert ($act.status -eq 'succeeded') "package uninstall $($act.status): $($act.detail)"
                 Assert ((Wsl "dpkg-query -W -f='`${Status}' zq-ci-dummy 2>/dev/null || echo gone") -notmatch 'install ok installed') 'package still installed'
+                # ---- Linux patch staging (build 153): this WSL device is the Linux staging server and the Linux test machine ----
+                Check 'T107' 'Linux patch staging: the Linux agent becomes the Linux staging server (certificate, HTTPS port, root-only store); the device''s scan names the package file and its checksum from the repository index; the customer''s antivirus blocks it, a clean scan stores it after the checksum check; downloads need a ticket; the test machine installs the stored .deb after checking it against its own apt index; a Linux health check runs; approval gates production, which then installs the same file' {
+                    $lport = 8446
+                    $id = 'linux:zq-ci-staged:1.1'
+                    $asset = $a.assetId
+                    function W107([scriptblock] $Cond, [int] $Seconds, [string] $What) {
+                        $deadline = (Get-Date).AddSeconds($Seconds)
+                        do { $v = & $Cond; if ($v) { return $v }; Start-Sleep 5 } while ((Get-Date) -lt $deadline)
+                        throw "timed out after $Seconds s: $What"
+                    }
+                    function Item107 { @(Api GET '/patches/staging/items?platform=linux' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $id | Select-Object -First 1 }
+                    function Log107 { ((Wsl "grep -E 'staging|Patch management|health' /var/log/zentriq-agent/agent.log | tail -16 || true") -split "`n" | Where-Object { $_ }) -join ' / ' }
+                    try {
+                        # A local apt repository with version 1.1 of a package that has 1.0 installed; only this repository is used during the test.
+                        Wsl @'
+mkdir -p /srv/zqrepo /tmp/zqs1/DEBIAN /tmp/zqs2/DEBIAN /tmp/zq-apt-saved /tmp/zqs1/usr/share/zq-ci-staged /tmp/zqs2/usr/share/zq-ci-staged
+printf 'Package: zq-ci-staged\nVersion: 1.0\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nDescription: Zentriq CI staging test package\n' > /tmp/zqs1/DEBIAN/control
+printf 'Package: zq-ci-staged\nVersion: 1.1\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nDescription: Zentriq CI staging test package\n' > /tmp/zqs2/DEBIAN/control
+echo 1.0 > /tmp/zqs1/usr/share/zq-ci-staged/version
+echo 1.1 > /tmp/zqs2/usr/share/zq-ci-staged/version
+dpkg-deb --build /tmp/zqs1 /tmp/zq-ci-staged_1.0_all.deb >/dev/null
+dpkg-deb --build /tmp/zqs2 /srv/zqrepo/zq-ci-staged_1.1_all.deb >/dev/null
+dpkg -i /tmp/zq-ci-staged_1.0_all.deb >/dev/null
+cd /srv/zqrepo
+f=zq-ci-staged_1.1_all.deb
+printf 'Package: zq-ci-staged\nVersion: 1.1\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nFilename: %s\nSize: %s\nSHA256: %s\nDescription: Zentriq CI staging test package\n\n' "$f" "$(stat -c %s $f)" "$(sha256sum $f | cut -d' ' -f1)" > Packages
+if [ -f /etc/apt/sources.list ]; then mv /etc/apt/sources.list /tmp/zq-apt-saved/; fi
+for x in /etc/apt/sources.list.d/*; do if [ -f "$x" ]; then mv "$x" /tmp/zq-apt-saved/; fi; done
+echo 'deb [trusted=yes] http://127.0.0.1:8099/ ./' > /etc/apt/sources.list.d/zq-ci.list
+setsid nohup python3 -m http.server 8099 --bind 127.0.0.1 --directory /srv/zqrepo >/tmp/zqrepo.log 2>&1 < /dev/null &
+echo $! > /tmp/zqrepo.pid
+sleep 2
+apt-get update -q >/dev/null 2>&1
+apt list --upgradable 2>/dev/null | grep -q 'zq-ci-staged'
+'@ | Out-Null
+                        Api PUT '/patches/staging/settings' @{ autoStage = $false; classifications = @('security', 'updates'); testAssetIds = @($asset); testGroupIds = @(); soakDays = 0
+                            autoPromote = $false; services = @(); linuxServices = @(); maxCriticalEvents = 1000; defaultSource = 'direct'; linuxDefaultSource = 'direct' } -Session $s | Out-Null
+                        # "Our own antivirus" first: a command that reports every file (exit code 3).
+                        Api PUT '/patches/staging/server' @{ platform = 'linux'; assetId = $asset; address = '127.0.0.1'; port = $lport; avMode = 'command'; avCommand = '/bin/sh'
+                            avArguments = '-c "exit 3" {file}'; avCleanCodes = '0' } -Session $s | Out-Null
+                        try { $ov = W107 { $o = Api GET '/patches/staging' -Session $s; if ($o.linuxServer.state -eq 'ready' -and $o.linuxServer.pin) { $o } } 420 'the Linux staging server to report ready' }
+                        catch { throw "$($_.Exception.Message); server: $((Api GET '/patches/staging' -Session $s).linuxServer | ConvertTo-Json -Compress); agent: $(Log107)" }
+                        Assert ($ov.linuxServer.url -eq "https://127.0.0.1:$lport" -and -not $ov.server) "servers: $($ov | ConvertTo-Json -Compress -Depth 3)"
+                        Assert ((Wsl 'stat -c %a /var/lib/zentriq-agent/patch-store /var/lib/zentriq-agent/patch-store/files').Trim() -match '^700\s+700$') 'the store is not root-only'
+                        $hc = Invoke-WebRequest "https://127.0.0.1:$lport/health" -SkipCertificateCheck
+                        Assert ((Body $hc) -eq 'ok') "health: $(Body $hc)"
+                        $anon = Invoke-WebRequest "https://127.0.0.1:$lport/files/$('0' * 64)" -SkipCertificateCheck -SkipHttpErrorCheck
+                        Assert ($anon.StatusCode -eq 401) "download without a ticket: $($anon.StatusCode)"
+
+                        # The device's scan (after the staging server exists) names the file and its checksum; production through staging installs nothing yet.
+                        Api POST '/patches/scan' @{ assetIds = @($asset) } -Session $s | Out-Null
+                        try { W107 { @(Api GET '/patches?platform=linux&q=zq-ci-staged' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $id } 420 'the scan to report zq-ci-staged 1.1' | Out-Null }
+                        catch { throw "$($_.Exception.Message); agent: $(Log107)" }
+                        $early = Api POST '/patches/jobs' @{ patchIds = @($id); assetIds = @($asset); reboot = 'never'; source = 'staging' } -Session $s
+                        Assert ($early.sent -eq 0 -and $early.skipped -eq 1) "before staging: $($early | ConvertTo-Json -Compress)"
+                        $q = Api POST '/patches/staging/items' @{ ids = @($id) } -Session $s
+                        Assert ($q.queued -eq 1) "queued: $($q | ConvertTo-Json -Compress)"
+                        try { $blocked = W107 { $i = Item107; if ($i.state -in 'blocked', 'failed') { $i } } 600 'the package to be downloaded and scanned' }
+                        catch { throw "$($_.Exception.Message); item: $(Item107 | ConvertTo-Json -Compress -Depth 4); agent: $(Log107)" }
+                        Assert ($blocked.state -eq 'blocked' -and $blocked.message -match 'antivirus') "with the reporting scanner: $($blocked.state) - $($blocked.message); agent: $(Log107)"
+                        W107 { (Api GET '/audit?action=patch.stage_blocked&pageSize=20' -Session $s | ConvertTo-Json -Depth 8 -Compress) -match 'zq-ci-staged' } 120 'the block in the audit log' | Out-Null
+
+                        # A scanner that finds nothing: stored after the checksum check.
+                        Api PUT '/patches/staging/server' @{ platform = 'linux'; assetId = $asset; address = '127.0.0.1'; port = $lport; avMode = 'command'; avCommand = '/bin/true'
+                            avArguments = '{file}'; avCleanCodes = '0' } -Session $s | Out-Null
+                        W107 { (Api GET '/patches/staging' -Session $s).linuxServer.avEngine -eq '/bin/true' } 300 'the staging server to switch scanners' | Out-Null
+                        Api POST '/patches/staging/decide' @{ ids = @($id); action = 'retry' } -Session $s | Out-Null
+                        try { $stored = W107 { $i = Item107; if ($i.state -notin 'queued', 'downloading', 'scanning') { $i } } 600 'the package stored' }
+                        catch { throw "$($_.Exception.Message); item: $(Item107 | ConvertTo-Json -Compress -Depth 4); agent: $(Log107)" }
+                        Assert ($stored.state -notin 'blocked', 'failed') "stored: $($stored.state) - $($stored.message); agent: $(Log107)"
+                        $f = @($stored.files)[0]
+                        $expected = (Wsl 'sha256sum /srv/zqrepo/zq-ci-staged_1.1_all.deb | cut -d" " -f1').Trim()
+                        Assert ($f.sha256 -eq $expected -and $f.name -eq 'zq-ci-staged_1.1_all.deb' -and $f.signer -match 'checksum') "stored file: $($f | ConvertTo-Json -Compress)"
+                        Assert ((Wsl "test -f /var/lib/zentriq-agent/patch-store/files/$expected && echo yes").Trim() -eq 'yes') 'the file is not in the store'
+                        $noTicket = Invoke-WebRequest "https://127.0.0.1:$lport/files/$expected" -SkipCertificateCheck -SkipHttpErrorCheck
+                        Assert ($noTicket.StatusCode -eq 401) "stored file without a ticket: $($noTicket.StatusCode)"
+
+                        # The test machine (this device) installs it from the staging server, is checked, and the package passes.
+                        try { $tested = W107 { $i = Item107; if ($i.state -in 'test_failed', 'passed', 'untested') { $i } } 900 'the test on the Linux test machine' }
+                        catch { throw "$($_.Exception.Message); item: $(Item107 | ConvertTo-Json -Compress -Depth 4); agent: $(Log107)" }
+                        $tests = @(Api GET "/patches/staging/items/$([uri]::EscapeDataString($id))/tests" -Session $s | ForEach-Object { $_ })
+                        Assert ($tested.state -eq 'passed') "test: $($tested.state) - $($tested.message); tests: $($tests | ConvertTo-Json -Compress -Depth 4); agent: $(Log107)"
+                        $agentLog = Wsl 'cat /var/log/zentriq-agent/agent.log'
+                        Assert ($agentLog -match "zq-ci-staged_1.1_all.deb from the staging server: SHA-256 verified, matches this device's apt index") "the test machine did not check the file: $(Log107)"
+                        Assert ((Wsl "dpkg-query -W -f='`${Version}' zq-ci-staged").Trim() -eq '1.1') 'version 1.1 not installed on the test machine'
+                        $hm = @((Api GET '/patches/staging' -Session $s).testMachines) | Where-Object assetId -eq $asset
+                        Assert ($hm.platform -eq 'linux' -and $hm.ok -eq $true -and $hm.message -match '^Healthy') "health: $($hm | ConvertTo-Json -Compress)"
+
+                        # Production: approved, then a device that misses it (1.0 again) installs the same file from the staging server.
+                        $ap = Api POST '/patches/staging/decide' @{ ids = @($id); action = 'approve' } -Session $s
+                        Assert ($ap.changed -eq 1) "approval: $($ap | ConvertTo-Json -Compress)"
+                        Wsl 'dpkg -i /tmp/zq-ci-staged_1.0_all.deb >/dev/null' | Out-Null
+                        Api POST '/patches/scan' @{ assetIds = @($asset) } -Session $s | Out-Null
+                        W107 { $d = Api GET "/patches/devices/$asset" -Session $s; @($d.patches | Where-Object { $_.id -eq $id -and $_.state -eq 'missing' }).Count -gt 0 } 300 'the device to miss 1.1 again' | Out-Null
+                        $prod = Api POST '/patches/jobs' @{ patchIds = @($id); assetIds = @($asset); reboot = 'never'; source = 'staging' } -Session $s
+                        Assert ($prod.sent -eq 1) "after approval: $($prod | ConvertTo-Json -Compress)"
+                        W107 { (Wsl "dpkg-query -W -f='`${Version}' zq-ci-staged").Trim() -eq '1.1' } 420 'the production installation from the staging server' | Out-Null
+                        "Linux staging server ready at $($ov.linuxServer.url) (pin $($ov.linuxServer.pin.Substring(0, 12))…, store root-only); zq-ci-staged 1.1 from the scan: blocked by the command scanner, stored after a clean scan ($($f.signer)); download without a ticket 401; test machine: $($tests[0].state) ($($hm.message)); production: skipped before staging, installed from the staging server after approval"
+                    } finally {
+                        try { Api POST '/patches/staging/decide' @{ ids = @($id); action = 'reject' } -Session $s | Out-Null } catch { }
+                        try { Api DELETE '/patches/staging/server?platform=linux' -Session $s | Out-Null } catch { }
+                        try {
+                            Wsl @'
+if [ -f /tmp/zqrepo.pid ]; then kill "$(cat /tmp/zqrepo.pid)" 2>/dev/null || true; rm -f /tmp/zqrepo.pid; fi
+rm -f /etc/apt/sources.list.d/zq-ci.list
+if [ -f /tmp/zq-apt-saved/sources.list ]; then mv /tmp/zq-apt-saved/sources.list /etc/apt/sources.list; fi
+for x in /tmp/zq-apt-saved/*; do if [ -f "$x" ]; then mv "$x" /etc/apt/sources.list.d/; fi; done
+dpkg -r zq-ci-staged >/dev/null 2>&1 || true
+'@ | Out-Null
+                        } catch { }
+                    }
+                } | Out-Null
                 # Tamper protection: removal needs a code.
                 $deadline = (Get-Date).AddMinutes(2)
                 do { Start-Sleep 5; $p = Wsl 'zentriq-agent --protection' } while ($p -notmatch 'Tamper protection: on' -and (Get-Date) -lt $deadline)

@@ -9,8 +9,9 @@ using Zentriq.Inventory;
 namespace Zentriq.Api.Endpoints;
 
 /// <summary>
-/// Patch staging (build 152), Patch Management › Staging: the staging server, the test machines and the way of each
-/// Windows update through download, signature check, antivirus scan, testing and approval.
+/// Patch staging (build 152), Patch Management › Staging: the staging servers (Windows; Linux from build 153), the test
+/// machines and the way of each Windows update or Linux package through download, signature or checksum check,
+/// antivirus scan, testing and approval.
 /// </summary>
 public static class PatchStagingEndpoints
 {
@@ -30,11 +31,17 @@ public static class PatchStagingEndpoints
             await using (var cmd = ds.CreateCommand("SELECT state, count(*) FROM zentriq.patch_stage GROUP BY state"))
             await using (var r = await cmd.ExecuteReaderAsync(ct))
                 while (await r.ReadAsync(ct)) counts[r.GetString(0)] = r.GetInt64(1);
+            var linuxCounts = new Dictionary<string, long>();
+            await using (var lc = ds.CreateCommand("SELECT s.state, count(*) FROM zentriq.patch_stage s JOIN zentriq.patches p ON p.id = s.patch_id AND p.platform = 'linux' GROUP BY s.state"))
+            await using (var r = await lc.ExecuteReaderAsync(ct))
+                while (await r.ReadAsync(ct)) linuxCounts[r.GetString(0)] = r.GetInt64(1);
             return Results.Ok(new
             {
-                server = await StagingStore.ServerAsync(ds, ct),
+                server = await StagingStore.ServerAsync(ds, "windows", ct),
+                linuxServer = await StagingStore.ServerAsync(ds, "linux", ct),
                 settings,
                 counts,
+                linuxCounts,
                 testMachines = await StagingStore.TestMachinesAsync(ds, settings, ct),
             });
         });
@@ -53,20 +60,31 @@ public static class PatchStagingEndpoints
                 chk.Parameters.AddWithValue("a", body.AssetId);
                 await using var r = await chk.ExecuteReaderAsync(ct);
                 if (!await r.ReadAsync(ct)) return Validation.Problem("assetId", "The device was not found.");
-                if (Zentriq.Infrastructure.Deployment.AppControlStore.Family(r.IsDBNull(0) ? null : r.GetString(0)) != "windows") return Validation.Problem("assetId", "The staging server must be a Windows device (Windows Server 2022 or later recommended).");
-                if (!r.GetBoolean(1)) return Validation.Problem("assetId", "The device needs the Zentriq Agent of build 152 or later. Install or update the agent first.");
+                var os = r.IsDBNull(0) ? null : r.GetString(0);
+                var family = Zentriq.Infrastructure.Deployment.AppControlStore.Family(os);
+                if (body.Family == "linux")
+                {
+                    if (family != "linux") return Validation.Problem("assetId", "The Linux staging server must be a Linux device (a separate machine from the Windows staging server).");
+                    if (!r.GetBoolean(1)) return Validation.Problem("assetId", "The device needs the Zentriq Agent for Linux of build 153 or later. Install or update the agent first.");
+                }
+                else
+                {
+                    if (family != "windows" || (os ?? "").StartsWith("mac", StringComparison.OrdinalIgnoreCase)) return Validation.Problem("assetId", "The staging server must be a Windows device (Windows Server 2022 or later recommended).");
+                    if (!r.GetBoolean(1)) return Validation.Problem("assetId", "The device needs the Zentriq Agent of build 152 or later. Install or update the agent first.");
+                }
             }
             var id = await StagingStore.SaveServerAsync(ds, protector, body, rc.UserId, ct);
             AgentPresence.Instance.Nudge();
-            await rc.AuditAsync("patch.staging_server", body.AssetId.ToString(), detail: new { body.Address, body.Port, body.StorePath, body.RetentionDays, body.AvMode, body.AvCommand, body.AvFolder }, ct: ct);
-            return Results.Ok(new { id, server = await StagingStore.ServerAsync(ds, ct) });
+            await rc.AuditAsync("patch.staging_server", body.AssetId.ToString(), detail: new { platform = body.Family, body.Address, body.Port, body.StorePath, body.RetentionDays, body.AvMode, body.AvCommand, body.AvFolder }, ct: ct);
+            return Results.Ok(new { id, server = await StagingStore.ServerAsync(ds, body.Family, ct) });
         }).RequireAuthorization(Permissions.PatchApprove);
 
-        g.MapDelete("/server", async (NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        g.MapDelete("/server", async (string? platform, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
         {
-            if (!await StagingStore.RemoveServerAsync(ds, ct)) return Results.NotFound();
+            var pf = platform == "linux" ? "linux" : "windows";
+            if (!await StagingStore.RemoveServerAsync(ds, pf, ct)) return Results.NotFound();
             AgentPresence.Instance.Nudge();
-            await rc.AuditAsync("patch.staging_server_remove", null, ct: ct);
+            await rc.AuditAsync("patch.staging_server_remove", pf, ct: ct);
             return Results.NoContent();
         }).RequireAuthorization(Permissions.PatchApprove);
 
@@ -78,16 +96,17 @@ public static class PatchStagingEndpoints
                     "classifications" => "Choose Windows update classifications (definition updates always come from the device's own source).",
                     "soakDays" => "Watch the update 0 to 60 days.",
                     "maxCriticalEvents" => "Allow 0 to 1000 critical events.",
-                    "defaultSource" => "Choose direct or the staging server.",
+                    "defaultSource" or "linuxDefaultSource" => "Choose direct or the staging server.",
                     "services" => "Enter Windows service names (letters, digits, . _ - $).",
+                    "linuxServices" => "Enter systemd unit names (letters, digits, . _ - @ :), such as nginx.service.",
                     _ => "Not valid.",
                 });
             await StagingStore.SaveSettingsAsync(ds, body, ct);
-            await rc.AuditAsync("patch.staging_settings", null, detail: new { body.AutoStage, body.Classifications, tests = body.TestAssetIds.Length + body.TestGroupIds.Length, body.SoakDays, body.AutoPromote, body.Services, body.MaxCriticalEvents, body.DefaultSource }, ct: ct);
+            await rc.AuditAsync("patch.staging_settings", null, detail: new { body.AutoStage, body.Classifications, tests = body.TestAssetIds.Length + body.TestGroupIds.Length, body.SoakDays, body.AutoPromote, body.Services, body.LinuxServices, body.MaxCriticalEvents, body.DefaultSource, body.LinuxDefaultSource }, ct: ct);
             return Results.Ok(await StagingStore.SettingsAsync(ds, ct));
         }).RequireAuthorization(Permissions.PatchApprove);
 
-        g.MapGet("/items", async (NpgsqlDataSource ds, string? state, string? q, CancellationToken ct) => Results.Ok(await StagingStore.ListAsync(ds, state, q, ct)));
+        g.MapGet("/items", async (NpgsqlDataSource ds, string? state, string? q, string? platform, CancellationToken ct) => Results.Ok(await StagingStore.ListAsync(ds, state, q, ct, platform)));
 
         g.MapGet("/items/{id}/tests", async (string id, NpgsqlDataSource ds, CancellationToken ct) => Results.Ok(await StagingStore.TestsAsync(ds, PatchStore.NormId(id), ct)));
 

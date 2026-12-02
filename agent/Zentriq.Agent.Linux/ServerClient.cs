@@ -54,6 +54,15 @@ internal sealed class CheckinResponse
     [JsonPropertyName("metering")] public bool? Metering { get; set; }
     /// <summary>Account and key detection rules: the current revision (build 147).</summary>
     [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
+    /// <summary>Patch staging: this device is a staging server; its configuration revision (build 153 on Linux).</summary>
+    [JsonPropertyName("staging")] public StagingInfo? Staging { get; set; }
+    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (build 153).</summary>
+    [JsonPropertyName("stagingScan")] public bool? StagingScan { get; set; }
+}
+
+internal sealed class StagingInfo
+{
+    [JsonPropertyName("revision")] public long Revision { get; set; }
 }
 
 internal sealed class AppControlInfo
@@ -185,13 +194,31 @@ internal sealed class ServerClient : IDisposable
         PostJsonAsync<CheckinResponse>("api/agent/v1/checkin", new Dictionary<string, object?>
         {
             ["agentVersion"] = AgentVersion.Current, ["hostname"] = hostname, ["osName"] = osName, ["lastError"] = lastError, ["platform"] = Platform.Id,
-            ["capabilities"] = Os.Mac ? Os.MacCapabilities : new[] { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection", "linux", "app-control", "software-deploy", "patch-management", "scripts" },
+            ["capabilities"] = Os.Mac ? Os.MacCapabilities : LinuxCapabilities(),
             ["offlineSince"] = offlineSince?.ToString("o"), ["uninstallProtected"] = uninstallProtected,
             ["events"] = events is { Count: > 0 } ? events : null,
             ["tamperProtection"] = Protection.Reported(),
             ["appControl"] = Os.Mac ? null : AppControlAgent.Report(),
             ["runningActions"] = LongActions.Running(),
         }, ct);
+
+    private static string[] LinuxCapabilities()
+    {
+        var caps = new List<string> { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection", "linux", "app-control", "software-deploy", "patch-management", "scripts" };
+        // Patch staging (build 153): apt and dnf / yum devices (zypper cannot name the files of an upgrade).
+        if (StagedLinux.Format is not null) caps.Add("patch-staging");
+        return caps.ToArray();
+    }
+
+    /// <summary>A JSON request on the agent port (patch staging); returns the response body.</summary>
+    public async Task<string> SendJsonAsync(HttpMethod method, string path, object? body, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(method, new Uri(_base, "api/agent/v1/" + path));
+        if (body is not null) req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        await EnsureAsync(resp).ConfigureAwait(false);
+        return await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
 
     /// <summary>The account and key detection rules (build 147).</summary>
     public async Task<string> GetDetectionPolicyAsync(CancellationToken ct)

@@ -262,9 +262,10 @@ public static class PatchEndpoints
                 if (pfs.Count > 1) return Validation.Problem("patchIds", "Choose Windows or Linux updates, not both, for one deployment.");
                 platform = pfs.FirstOrDefault();
             }
-            // Windows updates: from the device's own source or from the staging server (default: Staging settings).
-            var source = body.Source is "direct" or "staging" ? body.Source : (await StagingStore.SettingsAsync(ds, ct)).DefaultSource;
-            if (platform == "linux") source = "direct";
+            // Windows updates and Linux packages (build 153): from the device's own source or from the staging server of the
+            // platform (default: Staging settings).
+            var stagingSettings = await StagingStore.SettingsAsync(ds, ct);
+            var source = body.Source is "direct" or "staging" ? body.Source : platform == "linux" ? stagingSettings.LinuxDefaultSource : stagingSettings.DefaultSource;
             PatchJobResult res;
             try
             {
@@ -403,7 +404,8 @@ public static class PatchEndpoints
         var targets = new TargetSpec(b.AssetIds, b.GroupIds, b.DepartmentIds, b.All);
         if (targets.IsEmpty) return Validation.Problem("assetIds", "Choose the devices (or groups, departments, all devices).");
         if (b.Source is not (null or "direct" or "staging")) return Validation.Problem("source", "Choose direct or the staging server.");
-        var source = b.Platform == "linux" ? "direct" : b.Source ?? (await StagingStore.SettingsAsync(ds, ct)).DefaultSource;
+        var stagingDefaults = await StagingStore.SettingsAsync(ds, ct);
+        var source = b.Source ?? (b.Platform == "linux" ? stagingDefaults.LinuxDefaultSource : stagingDefaults.DefaultSource);
         await using var cmd = ds.CreateCommand(id is null
             ? """
               INSERT INTO zentriq.patch_policies (name, enabled, platform, classifications, severities, approved_only, delay_days, targets, days, start_time, window_hours, reboot, created_by, source)

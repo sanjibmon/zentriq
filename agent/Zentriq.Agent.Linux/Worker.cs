@@ -81,6 +81,11 @@ internal sealed class AgentWorker
                     Experience.SetMetering(resp.Metering);
                 }
                 Detection.Sync(client, resp.Detection, ct);
+                if (!Os.Mac && Shell.IsRoot)
+                {
+                    StagingRole.Sync(client, resp.Staging, ct);
+                    Patches.StagingScan = resp.StagingScan == true;
+                }
 
                 state.LastError = null;
                 var due = forceInventory || resp.InventoryDue || state.LastInventoryUtc is null || state.LastInventoryUtc < DateTime.UtcNow.AddMinutes(-state.InventoryMinutes);

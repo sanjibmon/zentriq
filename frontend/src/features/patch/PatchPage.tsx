@@ -172,7 +172,7 @@ function UpdatesTab({ tick, canApprove, canDeploy, changed, failed, deploy, coun
   const rows = list.data ?? [];
   const chosen = rows.filter((r) => sel.includes(r.id));
   async function stage() {
-    try { const r = await api.post<{ queued: number; skipped: number }>('/patches/staging/items', { ids: sel }); setSel([]); changed(`${r.queued} update(s) sent to the staging server${r.skipped ? `; ${r.skipped} skipped (already there, Linux, definition updates or applications)` : ''}. Follow them in Staging.`); }
+    try { const r = await api.post<{ queued: number; skipped: number }>('/patches/staging/items', { ids: sel }); setSel([]); changed(`${r.queued} update(s) sent to the staging server${r.skipped ? `; ${r.skipped} skipped (already there, Linux without a Linux staging server, definition updates or applications)` : ''}. Follow them in Staging.`); }
     catch (e) { failed(e); }
   }
   async function approve(a: 'approved' | 'declined' | 'none') {
@@ -201,7 +201,7 @@ function UpdatesTab({ tick, canApprove, canDeploy, changed, failed, deploy, coun
       {sel.length > 0 && <div className="toolbar-row" style={{ marginBottom: 10 }}>
         <b>{sel.length} selected</b>
         {canApprove && <><button className="btn sm" onClick={() => void approve('approved')}>Approve</button><button className="btn sm" onClick={() => void approve('declined')}>Decline</button><button className="btn sm" onClick={() => void approve('none')}>Reset</button></>}
-        {canDeploy && chosen.some((c) => c.platform === 'windows' && c.kind !== 'thirdparty' && c.classification !== 'definition') && <button className="btn sm" title="Download, verify, scan and test on the staging server first" onClick={() => void stage()}>Send to Staging</button>}
+        {canDeploy && chosen.some((c) => c.platform === 'linux' || (c.platform === 'windows' && c.kind !== 'thirdparty' && c.classification !== 'definition')) && <button className="btn sm" title="Download, verify, scan and test on the staging server first" onClick={() => void stage()}>Send to Staging</button>}
         {canDeploy && <button className="btn sm primary" disabled={mixed} title={mixed ? 'Choose Windows or Linux updates, not both' : undefined}
           onClick={() => deploy({ patchIds: sel, titles: chosen.map((c) => c.title), platform: chosen[0]?.platform })}>Install</button>}
         <button className="btn sm" onClick={() => setSel([])}>Clear</button>
@@ -356,8 +356,9 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
   const [error, setError] = useState<string | null>(null);
   const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
   const [source, setSource] = useState<'direct' | 'staging' | null>(null);
-  const src = source ?? staging.data?.settings?.defaultSource ?? 'direct';
-  const windows = preset.platform !== 'linux';
+  const linux = preset.platform === 'linux';
+  const src = source ?? (linux ? staging.data?.settings?.linuxDefaultSource : staging.data?.settings?.defaultSource) ?? 'direct';
+  const server = linux ? staging.data?.linuxServer : staging.data?.server;
   const confirm = useConfirm();
   async function go() {
     if (targets.to === 'all' && !(await confirm({ title: 'Install on all devices?', message: 'Every device with the Zentriq Agent that misses these updates installs them now' + (reboot === 'when-needed' ? ' and restarts when they need it.' : '.'), confirmLabel: 'Install' }))) return;
@@ -365,7 +366,7 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
     try {
       const r = await api.post<{ sent: number; skipped: number; nothing: number }>('/patches/jobs', {
         ...targetsOf(targets), patchIds: preset.patchIds ?? [], allMissing: preset.allMissing === true, classifications: preset.allMissing ? classes : null, reboot, note: note || null,
-        source: windows ? src : 'direct',
+        source: src,
       });
       onDone(`Installing on ${r.sent} device(s)${r.skipped ? `; ${r.skipped} skipped (${r.nothing} already up to date; others without a capable agent)` : ''}. Follow it in Deployments.`);
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -386,14 +387,15 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
           <TargetPicker value={targets} onChange={setTargets} />
         </Section>
         <Section title="Options">
-          {windows && <Field label="Windows updates from" hint={src === 'staging'
-            ? 'Only updates approved on the Staging tab are installed, from the staging server (the scanned and tested file). Defender definition updates still come from the device\'s own source.'
-            : 'Each device downloads from its own Windows Update or WSUS.'}>
+          <Field label={linux ? 'Linux packages from' : 'Windows updates from'} hint={src === 'staging'
+            ? (linux ? 'Only packages approved on the Staging tab are installed, from the Linux staging server (the scanned and tested files, checked against each device\'s own repository data). SUSE devices (zypper) are skipped.'
+              : 'Only updates approved on the Staging tab are installed, from the staging server (the scanned and tested file). Defender definition updates still come from the device\'s own source.')
+            : linux ? 'Each device downloads from its own repositories.' : 'Each device downloads from its own Windows Update or WSUS.'}>
             <select className="in" value={src} onChange={(e) => setSource(e.target.value as 'direct' | 'staging')}>
-              <option value="direct">Each device's own source (Windows Update / WSUS)</option>
-              <option value="staging" disabled={!staging.data?.server}>The staging server{staging.data?.server ? '' : ' (not set up)'}</option>
+              <option value="direct">{linux ? 'Each device\'s own repositories' : 'Each device\'s own source (Windows Update / WSUS)'}</option>
+              <option value="staging" disabled={!server}>The {linux ? 'Linux ' : ''}staging server{server ? '' : ' (not set up)'}</option>
             </select>
-          </Field>}
+          </Field>
           <Fields>
             <Field label="Restart"><select className="in" value={reboot} onChange={(e) => setReboot(e.target.value as typeof reboot)}><option value="when-needed">When the updates need it (with a notice)</option><option value="never">Do not restart</option></select></Field>
             <Field label="Note" optional><input className="in" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. change 4711" /></Field>
@@ -493,7 +495,7 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
     windowHours: policy?.windowHours ?? 4, reboot: policy?.reboot ?? 'when-needed', source: policy?.source ?? null as 'direct' | 'staging' | null,
   });
   const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
-  const src = f.source ?? staging.data?.settings?.defaultSource ?? 'direct';
+  const src = f.source ?? (f.platform === 'linux' ? staging.data?.settings?.linuxDefaultSource : staging.data?.settings?.defaultSource) ?? 'direct';
   const [targets, setTargets] = useState<TargetState>(stateOf(policy?.targets));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -501,7 +503,7 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
   async function save() {
     setBusy(true); setError(null);
     try {
-      const body = { ...f, source: f.platform === 'linux' ? 'direct' : src, ...targetsOf(targets) };
+      const body = { ...f, source: src, ...targetsOf(targets) };
       if (policy) await api.put(`/patches/policies/${policy.id}`, body); else await api.post('/patches/policies', body);
       onSaved(`Policy "${f.name}" saved.`);
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -531,12 +533,14 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
             <Field label="Wait after the release" hint="Days after Microsoft or the distribution released the update."><input className="in" type="number" min={0} max={365} value={f.delayDays} onChange={(e) => setF({ ...f, delayDays: Number(e.target.value) })} /></Field>
             <div className="ff"><span className="ff-l">Approval</span><Check checked={f.approvedOnly} onChange={(v) => setF({ ...f, approvedOnly: v })} hint="Only updates approved in the Updates tab.">Only approved updates</Check></div>
           </Fields>
-          {f.platform === 'windows' && <Field label="Windows updates from" hint={src === 'staging' ? 'Only updates approved on the Staging tab, installed from the staging server. If the staging server is not ready, the policy installs nothing.' : 'Each device downloads from its own Windows Update or WSUS.'}>
+          <Field label={f.platform === 'linux' ? 'Linux packages from' : 'Windows updates from'} hint={src === 'staging'
+            ? `Only ${f.platform === 'linux' ? 'packages' : 'updates'} approved on the Staging tab, installed from the ${f.platform === 'linux' ? 'Linux ' : ''}staging server. If it is not ready, the policy installs nothing.`
+            : f.platform === 'linux' ? 'Each device downloads from its own repositories.' : 'Each device downloads from its own Windows Update or WSUS.'}>
             <select className="in" value={src} onChange={(e) => setF({ ...f, source: e.target.value as 'direct' | 'staging' })}>
-              <option value="direct">Each device's own source (Windows Update / WSUS)</option>
-              <option value="staging">The staging server (scanned and tested updates only)</option>
+              <option value="direct">{f.platform === 'linux' ? 'Each device\'s own repositories' : 'Each device\'s own source (Windows Update / WSUS)'}</option>
+              <option value="staging">The {f.platform === 'linux' ? 'Linux ' : ''}staging server (scanned and tested {f.platform === 'linux' ? 'packages' : 'updates'} only)</option>
             </select>
-          </Field>}
+          </Field>
         </Section>
         <Section title="Devices">
           <TargetPicker value={targets} onChange={setTargets} />
