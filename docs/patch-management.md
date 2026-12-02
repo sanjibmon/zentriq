@@ -115,7 +115,7 @@ Microsoft (catalog / Windows Update) ──once──▶ STAGING SERVER: downloa
   checks the file's **SHA-256** against the tested file, then installs it with **DISM** (`/Online /Add-Package`; several
   files of one update from one folder, in order). Exit codes are explained (3010 restart, 0x800F081E not applicable,
   0x800F0823 newer servicing stack needed …).
-* Linux packages go through their own staging server from build 157 (below). winget applications through the staging
+* Linux packages go through their own staging server from build 158 (below). winget applications through the staging
   server follow in a later build.
 
 ### The staging server
@@ -135,7 +135,7 @@ Removing the role removes the binding and the rule; stored files stay.
 About 5 GB per Windows version per month kept (default: files kept 90 days after they are no longer needed). One server
 covers about 2,000 devices on one site. Not on the Zentriq server, a domain controller or a test machine.
 
-## Patch staging for Linux (build 157)
+## Patch staging for Linux (build 158)
 
 Linux packages have their own staging server, a **separate Linux machine** (virtual or physical) next to the Windows
 one, and their own test machines. The pipeline, states, approval, fast-track and the choice per deployment and policy
@@ -169,7 +169,7 @@ Linux devices' scans ──name the files──▶ LINUX STAGING SERVER: downloa
 
 ### The Linux staging server
 
-A Linux device with the Zentriq Agent for Linux of build 157 or later (apt or dnf / yum), not the Windows staging
+A Linux device with the Zentriq Agent for Linux of build 158 or later (apt or dnf / yum), not the Windows staging
 server, chosen in *Staging* › *Linux Staging Server* › *Set Up*. The agent creates a self-signed ECDSA P-256 certificate
 (root-only in its data folder, 5 years), listens on the port (default 8445), opens it in ufw or firewalld when one of
 them is active (otherwise allow it in your firewall) and reports its address, key pin, antivirus and free space.
@@ -195,7 +195,7 @@ them is active (otherwise allow it in your firewall) and reports its address, ke
 * Windows: the Windows Update service must not be disabled. Third-party application updates need winget and the
   Zentriq Agent of build 1.1.1.136 or later.
 * Linux: zypper updates are not classified as security updates yet, and SUSE devices cannot install through the staging
-  server (build 157).
+  server (build 158).
 
 ## Audit
 
@@ -203,7 +203,7 @@ them is active (otherwise allow it in your firewall) and reports its address, ke
 `patch.policy_create`, `patch.policy_update`, `patch.policy_delete`, `patch.settings`; staging (build 152):
 `patch.staging_server`, `patch.staging_server_remove`, `patch.staging_settings`, `patch.stage`, `patch.stage_approve`,
 `patch.stage_fasttrack`, `patch.stage_reject`, `patch.stage_retry`, `patch.stage_blocked` (by the staging server),
-`patch.health_check`; the Linux staging server (build 157) uses the same entries with its platform. Device actions (scan, install, health) appear in the *Activity Log*.
+`patch.health_check`; the Linux staging server (build 158) uses the same entries with its platform. Device actions (scan, install, health) appear in the *Activity Log*.
 
 ## API
 
@@ -214,7 +214,7 @@ them is active (otherwise allow it in your firewall) and reports its address, ke
 `source` (`direct` or `staging`). Staging: `GET /patches/staging`, `PUT|DELETE /patches/staging/server`,
 `PUT /patches/staging/settings`, `GET|POST /patches/staging/items`, `GET /patches/staging/items/{id}/tests`,
 `POST /patches/staging/catalog`, `POST /patches/staging/decide` (`approve`, `reject`, `retry`, `fastTrack`),
-`POST /patches/staging/health`; build 157: `PUT /patches/staging/server` takes `platform` (`windows` or `linux`),
+`POST /patches/staging/health`; build 158: `PUT /patches/staging/server` takes `platform` (`windows` or `linux`),
 `DELETE /patches/staging/server?platform=linux`, `GET /patches/staging/items?platform=linux`, and the overview returns
 `linuxServer` and `linuxCounts`; scans of Linux agents carry `downloads` per update. Agent port: `POST /api/agent/v1/patches`, `POST /api/agent/v1/patches/health`,
 `GET /api/agent/v1/staging/config`, `GET /api/agent/v1/staging/work`, `POST /api/agent/v1/staging/report`,
@@ -228,7 +228,7 @@ delayed updates, Linux versions, policies once per window, automatic scans) and 
 Staging (build 152): download tickets, catalog answers, antivirus and DISM helpers, validation, the pipeline from
 download to approval and deployments of the stored file (PostgreSQL), and acceptance test T106 (the runner as staging
 server and test machine: a real catalog download, a customer scanner that blocks, Defender, tickets, DISM, health
-check, approval). Linux staging (build 157): apt `--print-uris` and dnf `repoquery --location` output, apt index and
+check, approval). Linux staging (build 158): apt `--print-uris` and dnf `repoquery --location` output, apt index and
 `rpm -K` checks, Defender for Endpoint and ClamAV output, validation, the Linux pipeline next to the Windows one
 (PostgreSQL), and acceptance test T107 (Ubuntu in WSL as Linux staging server and test machine with a local apt
 repository: the scan names the file and its index checksum, a blocking scanner, a clean scan, tickets, the apt index

@@ -3647,7 +3647,7 @@ dpkg-deb --build /tmp/zqdummy /tmp/zq-ci-dummy.deb >/dev/null && dpkg -i /tmp/zq
                 do { Start-Sleep 5; $act = (Api GET "/activity?kind=uninstall&assetId=$($a.assetId)" -Session $s).items | Select-Object -First 1 } while ($act.status -notin 'succeeded', 'failed' -and (Get-Date) -lt $deadline)
                 Assert ($act.status -eq 'succeeded') "package uninstall $($act.status): $($act.detail)"
                 Assert ((Wsl "dpkg-query -W -f='`${Status}' zq-ci-dummy 2>/dev/null || echo gone") -notmatch 'install ok installed') 'package still installed'
-                # ---- Linux patch staging (build 157): this WSL device is the Linux staging server and the Linux test machine ----
+                # ---- Linux patch staging (build 158): this WSL device is the Linux staging server and the Linux test machine ----
                 Check 'T107' 'Linux patch staging: the Linux agent becomes the Linux staging server (certificate, HTTPS port, root-only store); the device''s scan names the package file and its checksum from the repository index; the customer''s antivirus blocks it, a clean scan stores it after the checksum check; downloads need a ticket; the test machine installs the stored .deb after checking it against its own apt index; a Linux health check runs; approval gates production, which then installs the same file' {
                     $lport = 8447   # 8446 is the console's remote-support port on this machine
                     $id = 'linux:zq-ci-staged:1.1'
