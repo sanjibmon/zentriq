@@ -138,7 +138,7 @@ function ServerPanel({ s, platform, canApprove, onEdit, onRemove }: { s: Server;
   ];
   return (
     <Panel title={`${OS[platform]} Staging Server`} right={<Pill tone={state[0]}>{state[1]}</Pill>}>
-      {!s.agentCapable && <Callout tone="warn" icon="alert">The agent on {s.device} is older than build {platform === 'linux' ? 153 : 152}{platform === 'linux' ? ' or the device has no apt or dnf / yum' : ''}. Update it in <Link to="/agents">Agents</Link>.</Callout>}
+      {!s.agentCapable && <Callout tone="warn" icon="alert">The agent on {s.device} is older than build {platform === 'linux' ? 155 : 152}{platform === 'linux' ? ' or the device has no apt or dnf / yum' : ''}. Update it in <Link to="/agents">Agents</Link>.</Callout>}
       {s.message && s.state !== 'ready' && <Callout tone={s.state === 'error' ? 'crit' : 'info'} icon={s.state === 'error' ? 'alert' : 'info'}>{s.message}</Callout>}
       {s.state === 'pending' && !s.message && <Callout tone="info">Waiting for the agent on {s.device} to set up the role (certificate, port {s.port}, firewall rule). This takes a minute after its next check-in.</Callout>}
       {s.state === 'ready' && s.message && s.message !== 'Ready.' && <Callout tone="info" icon="info">{s.message}</Callout>}
@@ -161,7 +161,7 @@ function TestsPanel({ d, canApprove, canDeploy, onEdit, onHealth }: { d: Staging
       {d.testMachines.length === 0
         ? <Callout tone="warn" icon="alert">No test machines yet. Choose devices (or a device group) like the ones in production — one per Windows version and role, and for Linux one per distribution, version and architecture, on separate machines. Without them, updates stop at <b>Not Tested</b> and need a fast-track approval.</Callout>
         : <DataTable rows={d.testMachines.map((m) => ({ ...m, id: m.assetId }))} columns={[
-          { key: 'd', label: 'Test Machine', render: (m) => <><Link to={`/assets/${m.assetId}`}><b>{m.device}</b></Link> <Pill tone="">{m.platform === 'linux' ? 'Linux' : m.windows ? 'Windows' : fmt.label(m.platform ?? 'other')}</Pill>{!m.capable && <div className="faint" style={{ fontSize: 11.5 }}>Agent too old (Windows: build 152, Linux: build 153)</div>}</> },
+          { key: 'd', label: 'Test Machine', render: (m) => <><Link to={`/assets/${m.assetId}`}><b>{m.device}</b></Link> <Pill tone="">{m.platform === 'linux' ? 'Linux' : m.windows ? 'Windows' : fmt.label(m.platform ?? 'other')}</Pill>{!m.capable && <div className="faint" style={{ fontSize: 11.5 }}>Agent too old (Windows: build 152, Linux: build 155)</div>}</> },
           { key: 'h', label: 'Last Health Check', className: 'wrap', render: (m) => m.checkedAt ? <><Pill tone={m.ok ? 'ok' : 'crit'}>{m.ok ? 'Healthy' : 'Unhealthy'}</Pill> <span className="faint" style={{ fontSize: 11.5 }}>{fmt.ago(m.checkedAt)}</span>
             <div className="faint" style={{ fontSize: 11.5 }}>{m.message}</div></> : <span className="faint">Not yet</span> },
         ]} />}
@@ -300,7 +300,7 @@ function ServerDialog({ platform, server, onClose, onSaved }: { platform: Platfo
       <div className="form-v">
         {error && <Callout tone="crit" icon="alert">{error}</Callout>}
         <Section title="Device" sub={linux
-          ? 'A Linux device with the Zentriq Agent of build 153 or later, not the Windows staging server. It needs outbound access to the repositories the devices use and must be reachable by the devices on the port below (the agent opens it in ufw or firewalld when one is active).'
+          ? 'A Linux device with the Zentriq Agent of build 155 or later, not the Windows staging server. It needs outbound access to the repositories the devices use and must be reachable by the devices on the port below (the agent opens it in ufw or firewalld when one is active).'
           : 'A Windows device with the Zentriq Agent of build 152 or later. It needs outbound HTTPS to Microsoft and must be reachable by the devices on the port below.'}>
           {device ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b>{device.name}</b><button type="button" className="btn sm" onClick={() => setDevice(null)}>Change</button></div>
             : <DevicePicker onPick={setDevice} />}

@@ -24,18 +24,18 @@ public sealed class StagingSettings
     public bool AutoPromote { get; set; }
     /// <summary>Windows services that must be running on a test machine after the update.</summary>
     public string[] Services { get; set; } = [];
-    /// <summary>systemd units that must be active on a Linux test machine after the update (build 153).</summary>
+    /// <summary>systemd units that must be active on a Linux test machine after the update (build 155).</summary>
     public string[] LinuxServices { get; set; } = [];
     /// <summary>Critical events (System log) allowed after the installation; crashes and unexpected shutdowns always fail.</summary>
     public int MaxCriticalEvents { get; set; }
     /// <summary>Where Windows updates and Linux packages come from by default for new deployments and policies: direct or staging.</summary>
     public string DefaultSource { get; set; } = "direct";
-    /// <summary>The same for Linux packages (build 153).</summary>
+    /// <summary>The same for Linux packages (build 155).</summary>
     public string LinuxDefaultSource { get; set; } = "direct";
 }
 
 /// <summary>
-/// Patch staging (build 152; Linux packages from build 153): the staging server (an enrolled Windows device) downloads each Windows update once from
+/// Patch staging (build 152; Linux packages from build 155): the staging server (an enrolled Windows device) downloads each Windows update once from
 /// Microsoft, verifies Microsoft's signature, scans it with the antivirus and stores it; the update is installed on the
 /// test machines, checked and watched for some days, then approved for production. Devices install the stored file
 /// (same SHA-256) from the staging server instead of the internet.
@@ -102,7 +102,7 @@ public static partial class StagingStore
 
     // ---- the staging server -----------------------------------------------------------------------------------------
 
-    /// <param name="Platform">windows (default) or linux: one staging server each (build 153).</param>
+    /// <param name="Platform">windows (default) or linux: one staging server each (build 155).</param>
     public sealed record ServerBody(Guid AssetId, string? Address, int? Port, string? StorePath, int? RetentionDays, string? AvMode, string? AvCommand,
         string? AvArguments, string? AvCleanCodes, string? AvFolder, int? AvWaitSeconds, string? Platform = null)
     {
@@ -379,7 +379,7 @@ public static partial class StagingStore
         if (platform == "linux")
             await using (var none = ds.CreateCommand("""
                 UPDATE zentriq.patch_stage s SET state = 'failed', updated_at = now(),
-                       message = 'No device reported where to download this package yet (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 153 on, at their next scan). Retry after the next scan.'
+                       message = 'No device reported where to download this package yet (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 155 on, at their next scan). Retry after the next scan.'
                   FROM zentriq.patches p
                  WHERE p.id = s.patch_id AND p.platform = 'linux' AND s.state = 'queued' AND jsonb_array_length(p.linux_files) = 0
                 """))

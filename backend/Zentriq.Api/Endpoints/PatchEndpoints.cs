@@ -262,7 +262,7 @@ public static class PatchEndpoints
                 if (pfs.Count > 1) return Validation.Problem("patchIds", "Choose Windows or Linux updates, not both, for one deployment.");
                 platform = pfs.FirstOrDefault();
             }
-            // Windows updates and Linux packages (build 153): from the device's own source or from the staging server of the
+            // Windows updates and Linux packages (build 155): from the device's own source or from the staging server of the
             // platform (default: Staging settings).
             var stagingSettings = await StagingStore.SettingsAsync(ds, ct);
             var source = body.Source is "direct" or "staging" ? body.Source : platform == "linux" ? stagingSettings.LinuxDefaultSource : stagingSettings.DefaultSource;
