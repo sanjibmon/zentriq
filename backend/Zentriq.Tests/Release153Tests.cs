@@ -189,7 +189,7 @@ public sealed class Release153Tests : IAsyncLifetime
         var r1 = await StagingStore.RunAsync(ds, protector, DateTimeOffset.UtcNow, default);
         Assert.Equal(2, r1!.Queued);
         Assert.Equal(0, JsonSerializer.SerializeToElement(await StagingStore.WorkAsync(ds, winStage, default)).GetProperty("items").GetArrayLength());
-        var work = JsonSerializer.SerializeToElement(await StagingStore.WorkAsync(ds, linStage, default));
+        var work = JsonSerializer.SerializeToElement(await StagingStore.WorkAsync(ds, linStage, default), new JsonSerializerOptions(JsonSerializerDefaults.Web));   // as the API sends it
         var item = Assert.Single(work.GetProperty("items").EnumerateArray());
         Assert.Equal(id, item.GetProperty("patchId").GetString());
         Assert.Equal("openssl", item.GetProperty("package").GetString());
