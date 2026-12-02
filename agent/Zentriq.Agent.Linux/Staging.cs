@@ -13,7 +13,7 @@ using Zentriq.Inventory;
 namespace Zentriq.AgentLinux;
 
 /// <summary>
-/// Linux devices and the patch staging server (build 155): the package files of each upgrade for the scan, and the
+/// Linux devices and the patch staging server (build 157): the package files of each upgrade for the scan, and the
 /// installation of package files stored on the staging server. A stored file is installed only when it is the one this
 /// device's own repository data names: for .deb the SHA-256 in the signed apt index (apt-cache show), for .rpm a valid
 /// GPG signature from a key the device trusts (rpm -K).
@@ -275,7 +275,7 @@ internal static class StagedLinux
 }
 
 /// <summary>
-/// The health check after an update on a Linux test machine (patch/health, build 155): the systemd units that must be
+/// The health check after an update on a Linux test machine (patch/health, build 157): the systemd units that must be
 /// active, failed units, and critical journal entries (priority 0–2) since the installation. Sent to the server.
 /// </summary>
 internal static class Health
@@ -342,7 +342,7 @@ internal static class Health
 }
 
 /// <summary>
-/// The Linux patch staging server role (build 155). When the console makes this device the Linux staging server, the
+/// The Linux patch staging server role (build 157). When the console makes this device the Linux staging server, the
 /// agent downloads each package file the Linux devices named once from the repositories, checks it against the checksum
 /// from the repository's signed index (.deb) or the package's own digests (.rpm), scans it with the antivirus
 /// (Microsoft Defender for Endpoint, ClamAV, a command or a watched folder), stores it by its SHA-256 (root only) and
