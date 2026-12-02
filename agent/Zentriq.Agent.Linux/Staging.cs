@@ -452,7 +452,15 @@ internal static class StagingRole
             if (old is null || old.Port != cfg.Port || _listener is null)
             {
                 StopListener(old?.Port ?? _listenPort, removeFirewall: old is not null && old.Port != cfg.Port);
-                StartListener(cfg.Port);
+                try { StartListener(cfg.Port); }
+                catch (SocketException ex)
+                {
+                    // Reported to the console by the status loop (state "error") instead of leaving the server "pending".
+                    _error = ex.SocketErrorCode == SocketError.AddressAlreadyInUse
+                        ? $"Port {cfg.Port} is already in use on this device by another program; choose another port for the staging server."
+                        : $"Port {cfg.Port} could not be opened: {ex.Message}";
+                    Log.Warn("Patch staging: " + _error);
+                }
             }
             Paths.WriteSecret(RoleFile, JsonSerializer.SerializeToUtf8Bytes(new { port = cfg.Port, firewall = _firewall }));
             Log.Info($"Patch staging: this device is the Linux staging server (port {cfg.Port}, store {Store}, antivirus {cfg.AvMode}).");
