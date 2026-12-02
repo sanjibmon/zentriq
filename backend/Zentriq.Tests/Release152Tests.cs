@@ -132,7 +132,8 @@ public sealed class Release152Tests : IAsyncLifetime
     {
         await new SqlMigrator(NullLogger<SqlMigrator>.Instance).MigrateAsync(_db.OwnerConnection, _db.App, "1.1.0-test");
         await using var ds = NpgsqlDataSource.Create(_db.AppConnection);
-        var protector = new CredentialProtector(() => new AppSecrets { CredentialKey = SecretStore.NewKey() });
+        var keys = new AppSecrets { CredentialKey = SecretStore.NewKey() };
+        var protector = new CredentialProtector(() => keys);
         string[] all = [PatchStore.Capability, StagingStore.Capability];
         var stage = await Device(ds, "PATCHSTAGE", all);
         var test = await Device(ds, "TEST-2022", all);
@@ -291,7 +292,8 @@ public sealed class Release152Tests : IAsyncLifetime
     {
         await new SqlMigrator(NullLogger<SqlMigrator>.Instance).MigrateAsync(_db.OwnerConnection, _db.App, "1.1.0-test");
         await using var ds = NpgsqlDataSource.Create(_db.AppConnection);
-        var protector = new CredentialProtector(() => new AppSecrets { CredentialKey = SecretStore.NewKey() });
+        var keys = new AppSecrets { CredentialKey = SecretStore.NewKey() };
+        var protector = new CredentialProtector(() => keys);
         string[] all = [PatchStore.Capability, StagingStore.Capability];
         var stage = await Device(ds, "PATCHSTAGE", all);
         var test = await Device(ds, "TEST-2016", all);

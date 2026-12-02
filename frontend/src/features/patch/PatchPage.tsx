@@ -356,7 +356,7 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
   const [error, setError] = useState<string | null>(null);
   const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
   const [source, setSource] = useState<'direct' | 'staging' | null>(null);
-  const src = source ?? staging.data?.settings.defaultSource ?? 'direct';
+  const src = source ?? staging.data?.settings?.defaultSource ?? 'direct';
   const windows = preset.platform !== 'linux';
   const confirm = useConfirm();
   async function go() {
@@ -493,7 +493,7 @@ export function PolicyDialog({ policy, onClose, onSaved }: { policy: Policy | nu
     windowHours: policy?.windowHours ?? 4, reboot: policy?.reboot ?? 'when-needed', source: policy?.source ?? null as 'direct' | 'staging' | null,
   });
   const staging = useApi(() => api.get<StagingOverview>('/patches/staging').catch(() => null), []);
-  const src = f.source ?? staging.data?.settings.defaultSource ?? 'direct';
+  const src = f.source ?? staging.data?.settings?.defaultSource ?? 'direct';
   const [targets, setTargets] = useState<TargetState>(stateOf(policy?.targets));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
