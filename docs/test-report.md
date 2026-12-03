@@ -1,6 +1,44 @@
 # Test report
 
-Latest: GitHub Actions run 46878077770, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 47042684657, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.160` (pre-release, **unsigned**), package version **1.1.1.160**, commit `0ad20b3`.
+Results: unit + PostgreSQL integration tests **565 PASS** (567, 2 skipped); installer acceptance **98 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 51);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.581.0) **clean**.
+
+New in build 160: patch staging for Linux updates (Phase 2). A Linux device with the Zentriq Agent becomes the Linux
+staging server (self-signed certificate with a pinned key, HTTPS port of your choice, a store for root only). The
+devices' own scans name each package file and its checksum: apt for .deb (the SHA-256 from the repository index,
+also for unsigned `[trusted=yes]` repositories), dnf or yum for .rpm; zypper (SUSE) is not supported yet. The
+staging server downloads each file, checks it, scans it with the customer's antivirus command and stores it. Test
+machines install it first, a Linux health check follows, and production devices receive it only after approval,
+each with a download ticket; every device checks a .deb against its own apt index and an .rpm with `rpm -K` before
+installing. A package no device has described yet waits for a scan (the devices that miss it are asked to scan)
+and fails after 24 hours (T107). `zentriq-agent --protection` now also says when the device has received a code for
+all agents (T81). Runs 46976413838 (build 158; T107: apt printed no checksum for the unsigned test repository) and
+47026372940 (build 159; T81: removal tried before the code for all agents arrived) were not used.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `fd122591671171cb201d3d905c5b2b3126a8eb8886002e9a430f5f850512657c` |
+| Zentriq.msi | `b9bf3bbbbdfa70db08110c22bd4508a84bb58496aabd4b97dff246e0e1e79dc2` |
+| ZentriqAgent-x64.msi | `3d7a543ac8fdabc66bce0f38a4584a4a58b6c419014418c0b00210905044a191` |
+| zentriq-agent-macos-arm64.pkg | `e9bd46fe7c228e878a445373d8386ed8e0660e8e764932c10e4c34a4d64880ee` |
+| zentriq-agent-macos-x64.pkg | `706137ce9fdc36d3e07e228b4fed703a438ea1aed56c8b0c43edbac09ec297c4` |
+| zentriq-agent-linux-x64.deb | `0ce9fb5a3f1e7200414b03ff1d275a9e92eb89ad010533cfca38f9c273e36898` |
+| zentriq-agent-linux-x64.rpm | `6a3532d8ea846709b858945f0e526898bde6c32732465f7ca8200dbe7028c136` |
+| zentriq-agent-linux-x64.tar.gz | `6335425857d8c889757366f9849ac9cf8e01d1af9e8705dfa5d0e6dbfdb7dd15` |
+| zentriq-agent-linux-arm64.deb | `2d6e2f1f3448e3a2dcb496709051edc774437f6c712c7d50024b0ea05e28dda7` |
+| zentriq-agent-linux-arm64.rpm | `26434f9cf862a135ed80bfc19404412f04db37dc08224e06fb1c29dffd0371a4` |
+| zentriq-agent-linux-arm64.tar.gz | `e1b6f08ca838cc1fce7ecbc3b226e3cf0d1adbca5538edc70be62f906e16c8cc` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `de40c0f2a29652dbf2dce44fd8c2003662f1ef7411ea2a8004c2fda11e8b1f09` |
+| Zentriq-1.1.1-docs.zip | `d1f9ce71ece8d0c39cbbb7a8abc414d1f46693f9692569597957438f57dfd189` |
+
+## Build 152
+
+GitHub Actions run 46878077770, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.152` (pre-release, **unsigned**), package version **1.1.1.152**, commit `1d9fcbc`.
 Results: unit + PostgreSQL integration tests **561 PASS** (563, 2 skipped); installer acceptance **97 passed, 0
