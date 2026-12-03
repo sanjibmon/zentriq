@@ -25,7 +25,7 @@
   customer's antivirus, and installed on test machines before approval. Devices then download them only from the
   staging server (pinned HTTPS certificate, a per-device ticket signed with a key the Zentriq server shares with the
   staging server only) and install a file only if its SHA-256 is the one that was scanned and tested. The store is
-  SYSTEM and Administrators only. Linux packages (build 159) have their own Linux staging server: it accepts a .deb
+  SYSTEM and Administrators only. Linux packages (build 160) have their own Linux staging server: it accepts a .deb
   only with the checksum from the repository's signed index, and every device installs a stored file only after
   checking it against its own repository data (the SHA-256 in its signed apt index, or a valid vendor GPG signature for
   .rpm), so a staging server or a device that reports a wrong file cannot push it to other devices. Its store is

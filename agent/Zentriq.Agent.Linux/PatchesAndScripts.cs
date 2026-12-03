@@ -16,7 +16,7 @@ namespace Zentriq.AgentLinux;
 internal static class Patches
 {
     private static readonly TimeSpan ScanTimeout = TimeSpan.FromMinutes(15);
-    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (from the check-in, build 159).</summary>
+    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (from the check-in, build 160).</summary>
     public static volatile bool StagingScan;
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
 
@@ -55,7 +55,7 @@ internal static class Patches
         var delay = p.TryGetValue("rebootDelayMinutes", out var dv) && dv.ValueKind == JsonValueKind.Number ? Math.Clamp(dv.GetInt32(), 1, 240) : 10;
         var message = p.TryGetValue("rebootMessage", out var mv) && mv.ValueKind == JsonValueKind.String ? mv.GetString() : null;
 
-        // Through the staging server (build 159): the stored, scanned package files, checked against this device's own
+        // Through the staging server (build 160): the stored, scanned package files, checked against this device's own
         // repository data before they are installed.
         var staged = p.TryGetValue("staging", out var sv) && sv.ValueKind == JsonValueKind.Object;
         Log.Info($"Patch management: upgrading {packages.Count} package(s){(staged ? " from the staging server" : "")}: {string.Join(" ", packages.Take(20))}{(packages.Count > 20 ? " …" : "")}.");

@@ -3647,7 +3647,7 @@ dpkg-deb --build /tmp/zqdummy /tmp/zq-ci-dummy.deb >/dev/null && dpkg -i /tmp/zq
                 do { Start-Sleep 5; $act = (Api GET "/activity?kind=uninstall&assetId=$($a.assetId)" -Session $s).items | Select-Object -First 1 } while ($act.status -notin 'succeeded', 'failed' -and (Get-Date) -lt $deadline)
                 Assert ($act.status -eq 'succeeded') "package uninstall $($act.status): $($act.detail)"
                 Assert ((Wsl "dpkg-query -W -f='`${Status}' zq-ci-dummy 2>/dev/null || echo gone") -notmatch 'install ok installed') 'package still installed'
-                # ---- Linux patch staging (build 159): this WSL device is the Linux staging server and the Linux test machine ----
+                # ---- Linux patch staging (build 160): this WSL device is the Linux staging server and the Linux test machine ----
                 Check 'T107' 'Linux patch staging: the Linux agent becomes the Linux staging server (certificate, HTTPS port, root-only store); the device''s scan names the package file and its checksum from the repository index; the customer''s antivirus blocks it, a clean scan stores it after the checksum check; downloads need a ticket; the test machine installs the stored .deb after checking it against its own apt index; a Linux health check runs; approval gates production, which then installs the same file' {
                     $lport = 8447   # 8446 is the console's remote-support port on this machine
                     $id = 'linux:zq-ci-staged:1.1'
@@ -3766,8 +3766,12 @@ dpkg -r zq-ci-staged >/dev/null 2>&1 || true
                 $refused = Wsl 'apt-get remove -y zentriq-agent >/tmp/rm.log 2>&1 && echo REMOVED || echo REFUSED; grep -m1 "is protected" /tmp/rm.log || tail -5 /tmp/rm.log'
                 Assert ($refused -match 'REFUSED' -and $refused -match 'protected') "removal without a code: $refused"
                 $code = Api POST '/agents/uninstall-code' @{} -Session $s
-                $deadline = (Get-Date).AddMinutes(2)
-                do { Start-Sleep 5; $rm = Wsl "pkill -f 'zentriq-agent --run' || true; zentriq-agent --uninstall $($code.code) 2>&1 || true; test -e /opt/zentriq-agent/zentriq-agent && echo STILL || echo GONE" } while ($rm -notmatch 'GONE' -and (Get-Date) -lt $deadline)
+                # The code for all agents reaches the device at its next check-in. Wait for it with the agent running:
+                # every try before that is a wrong code, and five wrong codes lock the device for 15 minutes.
+                $deadline = (Get-Date).AddMinutes(3)
+                do { Start-Sleep 5; $p = Wsl 'zentriq-agent --protection' } while ($p -notmatch 'Code for all agents: received' -and (Get-Date) -lt $deadline)
+                Assert ($p -match 'Code for all agents: received') "the device did not receive the code for all agents: $p"
+                $rm = Wsl "pkill -f 'zentriq-agent --run' || true; zentriq-agent --uninstall $($code.code) 2>&1 || true; test -e /opt/zentriq-agent/zentriq-agent && echo STILL || echo GONE"
                 Assert ($rm -match 'GONE') "removal with the code: $rm"
                 "$($os.name) $($os.version) · $($os.editionId) · $($os.installationType) · packages listed · $($lin.Count) Linux checks · live connection · package removed via console · removal refused without a code, done with it"
             } finally {

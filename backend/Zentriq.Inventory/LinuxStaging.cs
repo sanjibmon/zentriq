@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Zentriq.Inventory;
 
-/// <summary>A package file a Linux device's package manager would download for an upgrade (build 159).</summary>
+/// <summary>A package file a Linux device's package manager would download for an upgrade (build 160).</summary>
 public sealed class LinuxPackageFile
 {
     public string Url { get; set; } = "";
@@ -16,7 +16,7 @@ public sealed class LinuxPackageFile
 }
 
 /// <summary>
-/// Patch staging for Linux (build 159), shared by the server, the Linux staging server and the Linux agents that install
+/// Patch staging for Linux (build 160), shared by the server, the Linux staging server and the Linux agents that install
 /// from it: what apt and dnf say about the files of an upgrade, what the devices check before installing a stored file
 /// (apt: the checksum in their own signed index; rpm: the vendor's GPG signature) and what the antivirus says.
 /// </summary>

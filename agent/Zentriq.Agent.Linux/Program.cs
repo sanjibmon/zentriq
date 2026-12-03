@@ -99,6 +99,8 @@ internal static class Program
                     var p = Protection.Load();
                     Console.WriteLine(!p.Enabled ? "Tamper protection: off" : p.Paused ? $"Tamper protection: paused until {p.PausedUntil:yyyy-MM-dd HH:mm} UTC" :
                         $"Tamper protection: on (stop with 'zentriq-agent --stop <code>', remove with 'zentriq-agent --uninstall <code>'){(StopGuard.Applied ? "" : " - not applied yet")}");
+                    if (p.Enabled && !string.IsNullOrEmpty(p.AllCodeHash) && p.AllCodeExpires is { } allUntil && allUntil > DateTime.UtcNow)
+                        Console.WriteLine($"Code for all agents: received, valid until {allUntil:yyyy-MM-dd HH:mm} UTC");
                     return 0;
                 }
                 case "--watchdog":

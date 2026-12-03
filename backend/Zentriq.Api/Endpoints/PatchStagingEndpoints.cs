@@ -9,7 +9,7 @@ using Zentriq.Inventory;
 namespace Zentriq.Api.Endpoints;
 
 /// <summary>
-/// Patch staging (build 152), Patch Management › Staging: the staging servers (Windows; Linux from build 159), the test
+/// Patch staging (build 152), Patch Management › Staging: the staging servers (Windows; Linux from build 160), the test
 /// machines and the way of each Windows update or Linux package through download, signature or checksum check,
 /// antivirus scan, testing and approval.
 /// </summary>
@@ -65,7 +65,7 @@ public static class PatchStagingEndpoints
                 if (body.Family == "linux")
                 {
                     if (family != "linux") return Validation.Problem("assetId", "The Linux staging server must be a Linux device (a separate machine from the Windows staging server).");
-                    if (!r.GetBoolean(1)) return Validation.Problem("assetId", "The device needs the Zentriq Agent for Linux of build 159 or later. Install or update the agent first.");
+                    if (!r.GetBoolean(1)) return Validation.Problem("assetId", "The device needs the Zentriq Agent for Linux of build 160 or later. Install or update the agent first.");
                 }
                 else
                 {

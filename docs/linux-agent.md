@@ -146,6 +146,7 @@ Root can always defeat protection on its own machine (for example by deleting th
 | `zentriq-agent --diagnose` | Service, enrollment, certificate and connection to the server |
 | `zentriq-agent --collect <file>` | Write the inventory as JSON (nothing is sent) |
 | `zentriq-agent --uninstall <code>` | Remove the agent |
-| `zentriq-agent --stop <code>`, `--disable <code>`, `--enable`, `--restart`, `--protection` | Service control |
+| `zentriq-agent --stop <code>`, `--disable <code>`, `--enable`, `--restart` | Service control |
+| `zentriq-agent --protection` | Whether tamper protection is on, and whether this device has received a code for all agents (it arrives at the next check-in; until then that code is refused, and five wrong codes lock the device for 15 minutes) |
 | `zentriq-agent --app-control [--test <package>]` | Application control on this device: mode, approved rules, hooks |
 | `zentriq-agent --request <package> [--version <v>] [--reason <text>]` | Ask for approval of a blocked package (any user) |
