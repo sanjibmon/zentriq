@@ -1,0 +1,6 @@
+[1DB0:0C40][2026-12-03T06:18:55]i001: Burn x64 v5.0.2+aa65968c419420d32e3e1b647aea0082f5ca5b78, Windows v10.0 x64 (Build 20348: Service Pack 0), path: C:\Windows\TEMP\{8D5C4B00-7706-417B-B7E1-52BD8C86FE9C}\.be\Zentriq-Setup-x64.exe
+[1DB0:0C40][2026-12-03T06:18:55]i000: Initializing string variable 'ZQ_ANSWERFILE' to value ''
+[1DB0:0C40][2026-12-03T06:18:55]i000: Initializing string variable 'ZQ_SECTIONS' to value ''
+[1DB0:0C40][2026-12-03T06:18:55]i009: Command Line: '-q -burn.elevated ***** ***** *****'
+[1DB0:0C40][2026-12-03T06:18:55]i000: Setting string variable 'WixBundleLog' to value 'C:\Users\RUNNER~1\AppData\Local\Temp\Zentriq-Setup_20261203061855.elevated.log'
+[1DB0:0C40][2026-12-03T06:19:28]i021: Exit code: 0x0

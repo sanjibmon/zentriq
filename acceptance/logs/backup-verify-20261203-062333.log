@@ -1,0 +1,9 @@
+﻿2026-12-03T06:23:33.2115493Z INFO Backup zentriq-runnervmoglh7-20261203-062332-ci.zbak decrypted and readable: version 1.1.1, created 2026-12-03 06:23:32Z, 30 item(s) (database, configuration, certificates, MFA keys, remote support), 1595 TOC lines.
+2026-12-03T06:23:38.0490472Z INFO   restored zentriq.schema_migrations: 51 row(s)
+2026-12-03T06:23:38.0505019Z INFO   restored zentriq.install_state: 1 row(s)
+2026-12-03T06:23:38.0515324Z INFO   restored zentriq.users: 1 row(s)
+2026-12-03T06:23:38.0538926Z INFO   restored zentriq.assets: 0 row(s)
+2026-12-03T06:23:38.0546616Z INFO   restored zentriq.audit_events: 3 row(s)
+2026-12-03T06:23:38.0573944Z INFO   restored zentriq.trial: 1 row(s)
+2026-12-03T06:23:38.0574647Z INFO Deep restore validation PASSED.
+2026-12-03T06:23:40.0290825Z INFO Backup verification PASSED.

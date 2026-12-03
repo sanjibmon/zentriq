@@ -1,0 +1,2 @@
+﻿2026-12-03T07:02:09.7346897Z INFO Backup zentriq-runnervmoglh7-20261203-070207-manual.zbak decrypted and readable: version 1.1.1, created 2026-12-03 07:02:09Z, password protected, 30 item(s) (database, configuration, certificates, MFA keys, remote support), 1595 TOC lines.
+2026-12-03T07:02:09.7506079Z INFO Backup verification PASSED.

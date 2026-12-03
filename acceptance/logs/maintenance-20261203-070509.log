@@ -1,0 +1,4 @@
+﻿2026-12-03T07:05:09.4662216Z INFO Scheduled log export 2025-12-31 – 2026-06-30 (Every 6 months (each half-year)).
+2026-12-03T07:05:09.5607272Z INFO Log archive zentriq-logs-runnervmoglh7-20260101-20260630-58c5.zip: 0 audit and 0 activity entries (0 KiB).
+2026-12-03T07:05:09.5847588Z INFO Running maintenance.log_archive ebf9f6e4-f92f-4842-99d9-0770051a4b5a (attempt 1/1).
+2026-12-03T07:05:09.6250690Z INFO Log archive zentriq-logs-runnervmoglh7-20261103-20261203-e300.zip: 525 audit and 23 activity entries (45 KiB).

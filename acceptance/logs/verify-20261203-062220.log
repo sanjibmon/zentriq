@@ -1,0 +1,13 @@
+﻿2026-12-03T06:22:20.4244613Z INFO PASS configuration: C:\ProgramData\Zentriq\Config\zentriq.json
+2026-12-03T06:22:20.4345736Z INFO PASS postgresql service: Running
+2026-12-03T06:22:20.4360069Z INFO PASS ZentriqWorker service: Running
+2026-12-03T06:22:20.4360360Z INFO PASS ZentriqApi service: Running
+2026-12-03T06:22:20.4380744Z INFO PASS postgresql connection: PostgreSQL 17.11 as zentriq_app
+2026-12-03T06:22:20.4381079Z INFO PASS database schema: version 51 of 51
+2026-12-03T06:22:20.4381360Z INFO PASS initialization: initialized 2026-12-03 06:22:13Z
+2026-12-03T06:22:20.4381590Z INFO PASS worker heartbeat: last 2026-12-03 06:21:53Z
+2026-12-03T06:22:20.4402166Z INFO PASS api readiness (https): 200 https://localhost/health/ready
+2026-12-03T06:22:20.4402608Z INFO PASS license state: Trial (trial ends 2026-12-17T06:22:13.399+00:00)
+2026-12-03T06:22:20.4402699Z INFO PASS web console: 200 https://localhost/
+2026-12-03T06:22:20.6006849Z INFO INFO data volume encryption: C: not encrypted. Turn on BitLocker for this volume so the database and backups cannot be read from a stolen disk or a copied virtual disk.
+2026-12-03T06:22:20.6007702Z INFO All checks passed.

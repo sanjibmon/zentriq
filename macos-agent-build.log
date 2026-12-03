@@ -1,0 +1,60 @@
+== osx-x64
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-x64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-x64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-x64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+x86_64
+pkgbuild: Inferring bundle components from contents of /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-x64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.1.160/zentriq-agent-macos-x64.pkg
+== osx-arm64
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-arm64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-arm64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-arm64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+arm64
+pkgbuild: Inferring bundle components from contents of /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.nYCr8nW4rI/root-arm64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.1.160/zentriq-agent-macos-arm64.pkg
+total 121440
+drwxr-xr-x  7 runner  staff       224 Dec  3 05:28 .
+drwxr-xr-x  3 runner  staff        96 Dec  3 05:27 ..
+-rw-r--r--  1 runner  staff      2877 Dec  3 05:28 install.sh
+-rw-r--r--  1 runner  staff       190 Dec  3 05:28 SHA256SUMS
+-rw-r--r--  1 runner  staff        10 Dec  3 05:28 version
+-rw-r--r--  1 runner  staff  29992380 Dec  3 05:28 zentriq-agent-macos-arm64.pkg
+-rw-r--r--  1 runner  staff  32167929 Dec  3 05:27 zentriq-agent-macos-x64.pkg
+== osx-x64
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-x64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-x64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-x64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+x86_64
+pkgbuild: Inferring bundle components from contents of /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-x64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.2.160/zentriq-agent-macos-x64.pkg
+== osx-arm64
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-arm64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-arm64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-arm64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+arm64
+pkgbuild: Inferring bundle components from contents of /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmp.6Q4vr9MTaH/root-arm64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.2.160/zentriq-agent-macos-arm64.pkg
+total 121440
+drwxr-xr-x  7 runner  staff       224 Dec  3 05:28 .
+drwxr-xr-x  4 runner  staff       128 Dec  3 05:28 ..
+-rw-r--r--  1 runner  staff      2877 Dec  3 05:28 install.sh
+-rw-r--r--  1 runner  staff       190 Dec  3 05:28 SHA256SUMS
+-rw-r--r--  1 runner  staff        10 Dec  3 05:28 version
+-rw-r--r--  1 runner  staff  29992384 Dec  3 05:28 zentriq-agent-macos-arm64.pkg
+-rw-r--r--  1 runner  staff  32168005 Dec  3 05:28 zentriq-agent-macos-x64.pkg

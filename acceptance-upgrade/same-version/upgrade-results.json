@@ -1,0 +1,32 @@
+[
+  {
+    "id": "S01",
+    "test": "Install previous release 1.1.1.152",
+    "outcome": "PASS",
+    "detail": "schema 50"
+  },
+  {
+    "id": "S03",
+    "test": "Enroll previous agent 1.1.1.152",
+    "outcome": "PASS",
+    "detail": "agent 2a8f5fdb-6289-48d7-9cac-9155685282ed"
+  },
+  {
+    "id": "S02",
+    "test": "Upgrade 1.1.1.152 -> 1.1.1.160 in place keeps data, sign-in and trial (30 devices)",
+    "outcome": "PASS",
+    "detail": "schema 51; Programs and Features: one entry 'Zentriq 1.1.1.160'"
+  },
+  {
+    "id": "S05",
+    "test": "New features work after the update",
+    "outcome": "PASS",
+    "detail": "activity log 200, software uninstall 400, agent update 400, dashboard overview 200; dashboard layout saved and read back"
+  },
+  {
+    "id": "S04",
+    "test": "Agent 1.1.1.152 -> 1.1.1.160 updated in place (no enrollment code)",
+    "outcome": "PASS",
+    "detail": "old agent checked in to the upgraded server; same registration 2a8f5fdb-6289-48d7-9cac-9155685282ed and certificate; console updates now available; one 'Zentriq Agent' entry (1.1.1.160); service running"
+  }
+]
