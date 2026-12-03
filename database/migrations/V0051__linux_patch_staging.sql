@@ -1,4 +1,4 @@
--- V0051 (build 158): patch staging for Linux. A second staging server, a Linux device with the Zentriq Agent, downloads
+-- V0051 (build 159): patch staging for Linux. A second staging server, a Linux device with the Zentriq Agent, downloads
 -- the package files (.deb, .rpm) the Linux devices' package managers name for an upgrade, checks each against the
 -- checksum from the repository's signed index, scans it with the antivirus and serves it to the Linux devices, which
 -- check it again against their own repository data (apt index checksum, rpm GPG signature) before installing it.

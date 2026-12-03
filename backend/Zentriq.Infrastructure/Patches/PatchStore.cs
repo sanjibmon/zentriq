@@ -221,7 +221,7 @@ public static partial class PatchStore
         .Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToArray();
 
     /// <summary>Package files a Linux device's package manager named for an upgrade (http/https .deb / .rpm; .deb with the
-    /// index checksum), for the Linux staging server (build 158).</summary>
+    /// index checksum), for the Linux staging server (build 159).</summary>
     public static List<Zentriq.Inventory.LinuxPackageFile> LinuxDownloads(List<Zentriq.Inventory.LinuxPackageFile>? files) => (files ?? [])
         .Where(f => f is not null && Zentriq.Inventory.LinuxStaging.IsPackageUrl(f.Url))
         .Select(f => new Zentriq.Inventory.LinuxPackageFile
@@ -486,7 +486,7 @@ public static partial class PatchStore
         if (targets.Count > 10000) throw new InvalidOperationException("Deploy to at most 10 000 devices at a time.");
         var staged = req.Source == "staging";
         var test = req.Purpose == "test";
-        // Through the staging server: the ready staging server of each platform (Windows; Linux from build 158).
+        // Through the staging server: the ready staging server of each platform (Windows; Linux from build 159).
         var deliveries = new Dictionary<string, StagingStore.Delivery?>();
         var stagingCapable = new HashSet<Guid>();
         if (staged)
@@ -533,7 +533,7 @@ public static partial class PatchStore
                 why = t.Family == "linux" ? "No Linux staging server is ready (Patch Management › Staging)." : "No Windows staging server is ready (Patch Management › Staging).";
             if (why is null && staged && !stagingCapable.Contains(t.AssetId))
                 why = t.Family == "linux"
-                    ? "The agent on this device is too old to install from the staging server (build 158 or later), or it uses zypper (SUSE), which installs from its own repositories only; update the agent first."
+                    ? "The agent on this device is too old to install from the staging server (build 159 or later), or it uses zypper (SUSE), which installs from its own repositories only; update the agent first."
                     : "The agent on this device is too old to install from the staging server (build 152 or later); update the agent first.";
             var chosen = new List<(string Id, string? Package, string? Kb, string Title)>();
             if (why is null)
@@ -585,7 +585,7 @@ public static partial class PatchStore
                     rebootDelayMinutes = settings.RebootDelayMinutes,
                     rebootMessage = settings.RebootMessage,
                     // Build 152: the files to take from the staging server (by update id), its address, key pin and a ticket for this device
-                    // (Linux from build 158: the .deb / .rpm files of each package; the device takes those for its format and architecture).
+                    // (Linux from build 159: the .deb / .rpm files of each package; the device takes those for its format and architecture).
                     staging = delivery is null ? null : new { url = delivery.Url, pin = delivery.Pin, ticket = delivery.TicketFor(t.AssetId) },
                     files,
                 }, Json);

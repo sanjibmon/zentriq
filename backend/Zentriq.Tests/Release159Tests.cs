@@ -9,10 +9,10 @@ using Zentriq.Inventory;
 
 namespace Zentriq.Tests;
 
-/// <summary>Build 158: patch staging for Linux — what apt and dnf say about the files of an upgrade, the checks the
+/// <summary>Build 159: patch staging for Linux — what apt and dnf say about the files of an upgrade, the checks the
 /// devices make before installing a stored file, the Linux staging server next to the Windows one, and the pipeline from
 /// the devices' scans to production.</summary>
-public sealed class Release158Tests : IAsyncLifetime
+public sealed class Release159Tests : IAsyncLifetime
 {
     private readonly TestDatabase _db = new();
     public Task InitializeAsync() => _db.InitializeAsync();
@@ -131,7 +131,7 @@ public sealed class Release158Tests : IAsyncLifetime
     private static async Task<Guid> Device(NpgsqlDataSource ds, string name, string family, params string[] caps)
     {
         var asset = (Guid)(await Scalar(ds, "INSERT INTO zentriq.assets (hostname, category, status, os_family) VALUES (@h, 'endpoint', 'active', @f) RETURNING id", ("h", name), ("f", family)))!;
-        await using var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.158', 'active', @c, @p, now())");
+        await using var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.159', 'active', @c, @p, now())");
         cmd.Parameters.AddWithValue("a", asset);
         cmd.Parameters.AddWithValue("c", caps);
         cmd.Parameters.AddWithValue("p", family == "linux" ? "linux-x64" : "windows-x64");

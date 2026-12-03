@@ -24,18 +24,18 @@ public sealed class StagingSettings
     public bool AutoPromote { get; set; }
     /// <summary>Windows services that must be running on a test machine after the update.</summary>
     public string[] Services { get; set; } = [];
-    /// <summary>systemd units that must be active on a Linux test machine after the update (build 158).</summary>
+    /// <summary>systemd units that must be active on a Linux test machine after the update (build 159).</summary>
     public string[] LinuxServices { get; set; } = [];
     /// <summary>Critical events (System log) allowed after the installation; crashes and unexpected shutdowns always fail.</summary>
     public int MaxCriticalEvents { get; set; }
     /// <summary>Where Windows updates and Linux packages come from by default for new deployments and policies: direct or staging.</summary>
     public string DefaultSource { get; set; } = "direct";
-    /// <summary>The same for Linux packages (build 158).</summary>
+    /// <summary>The same for Linux packages (build 159).</summary>
     public string LinuxDefaultSource { get; set; } = "direct";
 }
 
 /// <summary>
-/// Patch staging (build 152; Linux packages from build 158): the staging server (an enrolled Windows device) downloads each Windows update once from
+/// Patch staging (build 152; Linux packages from build 159): the staging server (an enrolled Windows device) downloads each Windows update once from
 /// Microsoft, verifies Microsoft's signature, scans it with the antivirus and stores it; the update is installed on the
 /// test machines, checked and watched for some days, then approved for production. Devices install the stored file
 /// (same SHA-256) from the staging server instead of the internet.
@@ -102,7 +102,7 @@ public static partial class StagingStore
 
     // ---- the staging server -----------------------------------------------------------------------------------------
 
-    /// <param name="Platform">windows (default) or linux: one staging server each (build 158).</param>
+    /// <param name="Platform">windows (default) or linux: one staging server each (build 159).</param>
     public sealed record ServerBody(Guid AssetId, string? Address, int? Port, string? StorePath, int? RetentionDays, string? AvMode, string? AvCommand,
         string? AvArguments, string? AvCleanCodes, string? AvFolder, int? AvWaitSeconds, string? Platform = null)
     {
@@ -382,7 +382,7 @@ public static partial class StagingStore
             // devices that miss it are asked to scan once); after a day without such a scan it fails.
             await using (var none = ds.CreateCommand("""
                 UPDATE zentriq.patch_stage s SET state = 'failed', updated_at = now(),
-                       message = 'No device reported where to download this package within a day (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 158 on, when they scan). Send it to staging again after the next scan.'
+                       message = 'No device reported where to download this package within a day (SUSE devices with zypper do not; apt and dnf / yum devices do from agent build 159 on, when they scan). Send it to staging again after the next scan.'
                   FROM zentriq.patches p
                  WHERE p.id = s.patch_id AND p.platform = 'linux' AND s.state = 'queued' AND jsonb_array_length(p.linux_files) = 0
                    AND s.queued_at < now() - interval '24 hours'
@@ -506,7 +506,7 @@ public static partial class StagingStore
 
     /// <summary>Puts updates on the staging server's list (Windows updates that are not definition updates; Linux packages
     /// when a Linux staging server is set up).</summary>
-    /// <summary>The message of a queued Linux package until a device's scan has said where its file is (build 158).</summary>
+    /// <summary>The message of a queued Linux package until a device's scan has said where its file is (build 159).</summary>
     public const string WaitingForScan = "Waiting for a device's scan to say where to download this package; the devices that miss it were asked to scan.";
 
     public static async Task<int> QueueAsync(NpgsqlDataSource ds, string[] ids, Guid? userId, CancellationToken ct)

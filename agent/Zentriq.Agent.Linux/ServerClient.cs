@@ -54,9 +54,9 @@ internal sealed class CheckinResponse
     [JsonPropertyName("metering")] public bool? Metering { get; set; }
     /// <summary>Account and key detection rules: the current revision (build 147).</summary>
     [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
-    /// <summary>Patch staging: this device is a staging server; its configuration revision (build 158 on Linux).</summary>
+    /// <summary>Patch staging: this device is a staging server; its configuration revision (build 159 on Linux).</summary>
     [JsonPropertyName("staging")] public StagingInfo? Staging { get; set; }
-    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (build 158).</summary>
+    /// <summary>A Linux staging server is set up: scans list the package files of each upgrade (build 159).</summary>
     [JsonPropertyName("stagingScan")] public bool? StagingScan { get; set; }
 }
 
@@ -205,7 +205,7 @@ internal sealed class ServerClient : IDisposable
     private static string[] LinuxCapabilities()
     {
         var caps = new List<string> { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection", "linux", "app-control", "software-deploy", "patch-management", "scripts" };
-        // Patch staging (build 158): apt and dnf / yum devices (zypper cannot name the files of an upgrade).
+        // Patch staging (build 159): apt and dnf / yum devices (zypper cannot name the files of an upgrade).
         if (StagedLinux.Format is not null) caps.Add("patch-staging");
         return caps.ToArray();
     }

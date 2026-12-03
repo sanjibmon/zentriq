@@ -456,7 +456,7 @@ public static partial class AgentEndpoints
                 // Patch staging: this device is the staging server; the agent fetches its configuration (/staging/config) when the revision differs (build 152).
                 staging = caps.Contains(Zentriq.Infrastructure.Patches.StagingStore.Capability) && agent.AssetId is { } stagingAsset
                     && await Zentriq.Infrastructure.Patches.StagingStore.RevisionAsync(ds, stagingAsset, ct) is { } stagingRev ? new { revision = stagingRev } : null,
-                // Linux agents list the package files of each upgrade in their scans while a Linux staging server is set up (build 158).
+                // Linux agents list the package files of each upgrade in their scans while a Linux staging server is set up (build 159).
                 stagingScan = caps.Contains(Zentriq.Infrastructure.Patches.StagingStore.Capability) && (platform ?? "").StartsWith("linux", StringComparison.Ordinal)
                     && await Zentriq.Infrastructure.Patches.StagingStore.HasServerAsync(ds, "linux", ct) ? true : (bool?)null,
             });
