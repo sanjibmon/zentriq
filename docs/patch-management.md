@@ -152,7 +152,7 @@ Linux devices' scans ──name the files──▶ LINUX STAGING SERVER: downloa
 
 | Step | Linux |
 |---|---|
-| Which files | While a Linux staging server is set up, each Linux agent's scan names the package files every upgrade downloads: apt `--print-uris` (the package and the new dependencies it pulls in, each with the **SHA-256 / SHA-512 from the repository's signed index**); dnf / yum `repoquery --location`. Reports of all devices are merged (other architectures, other dependencies). No extra downloads on the devices. |
+| Which files | While a Linux staging server is set up, each Linux agent's scan names the package files every upgrade downloads: apt `--print-uris` (the package and the new dependencies it pulls in, each with the **SHA-256 / SHA-512 from the repository's signed index**; for a repository without a signed index, `[trusted=yes]`, apt prints none and the SHA-256 is taken from the device's apt index with `apt-cache show`); dnf / yum `repoquery --location`. Reports of all devices are merged (other architectures, other dependencies). No extra downloads on the devices. |
 | Download and verify | The Linux staging server downloads each file once from the address the devices named (HTTP or HTTPS) and checks it against the index checksum (.deb). An .rpm carries the vendor's signature itself; its digests are checked when `rpm` is installed on the staging server. Devices that report different checksums for the same file block the package. |
 | Antivirus | **Microsoft Defender for Endpoint** (`mdatp scan custom --path`; default), **ClamAV** (`clamscan`), a command-line scanner (`{file}` in the arguments, clean exit codes) or a watched folder. |
 | Store | By SHA-256, default `/var/lib/zentriq-agent/patch-store` (root only, 0700). |
