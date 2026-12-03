@@ -41,6 +41,14 @@ public sealed class Release158Tests : IAsyncLifetime
         Assert.Equal(("sudo", "1:1.9.9-1ubuntu2.4"), LinuxStaging.DebNameVersion(files[2].Name));
         Assert.Equal("amd64", LinuxStaging.ArchOf(files[0].Name));
 
+        // An unsigned ([trusted=yes]) repository: apt prints no checksum, so it comes from the apt index (or the line is left out).
+        var flat = "'http://127.0.0.1:8099/zq-ci-staged_1.1_all.deb' zq-ci-staged_1.1_all.deb 552\n'http://127.0.0.1:8099/other_2_all.deb' other_2_all.deb 10";
+        Assert.Empty(LinuxStaging.ParseAptPrintUris(flat));
+        var filled = LinuxStaging.ParseAptPrintUris(flat, n => n == "zq-ci-staged_1.1_all.deb" ? "SHA256:" + H2 : null);
+        Assert.Equal("zq-ci-staged_1.1_all.deb", Assert.Single(filled).Name);
+        Assert.Equal("sha256:" + H2, filled[0].Hash);
+        Assert.Equal(552, filled[0].Size);
+
         var rpm = LinuxStaging.ParseRpmLocations("""
             https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/Packages/o/openssl-3.0.7-27.el9.x86_64.rpm
             http://mirror.example/Packages/o/openssl-libs-3.0.7-27.el9.x86_64.rpm

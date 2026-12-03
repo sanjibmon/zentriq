@@ -46,9 +46,10 @@ internal static class StagedLinux
                 {
                     if (sw.Elapsed > DownloadBudget) { Log.Warn($"Patch management: listing the files of {updates.Count} upgrades took too long; the rest are listed at the next scan."); break; }
                     var r = Shell.Run("apt-get", ["install", "--only-upgrade", "--print-uris", "-qq", "-y", "-o", "Dir::Cache::Archives=" + empty + "/", u.Package], TimeSpan.FromMinutes(1));
-                    var files = r.Ok ? LinuxStaging.ParseAptPrintUris(r.Output) : new List<LinuxPackageFile>();
+                    // apt leaves the checksum out for an unsigned ([trusted=yes]) repository: take it from the apt index then.
+                    var files = r.Ok ? LinuxStaging.ParseAptPrintUris(r.Output, n => AptIndexSha256(n) is { } h ? "SHA256:" + h : null) : new List<LinuxPackageFile>();
                     if (files.Count > 0) map[u.Package] = files.Select(ToDict).ToList();
-                    else if (firstProblem is null) firstProblem = $"{u.Package}: " + (r.Ok ? "apt named no file with a SHA-256 or SHA-512 checksum (" + ServiceActions.Last(r.Output) + ")" : ServiceActions.Last(r.Text));
+                    else if (firstProblem is null) firstProblem = $"{u.Package}: " + (r.Ok ? "neither apt nor its index named a SHA-256 or SHA-512 checksum for the file (" + ServiceActions.Last(r.Output) + ")" : ServiceActions.Last(r.Text));
                 }
             }
             else
@@ -141,7 +142,7 @@ internal static class StagedLinux
             if (format == "deb")
             {
                 var r = Shell.Run("apt-get", ["install", "--only-upgrade", "--print-uris", "-qq", "-y", "-o", "Dir::Cache::Archives=" + Path.Combine(Paths.Data, "apt-empty") + "/", pkg], TimeSpan.FromMinutes(2));
-                var names = LinuxStaging.ParseAptPrintUris(r.Output).Select(f => f.Name).ToList();
+                var names = LinuxStaging.ParseAptPrintUris(r.Output, n => AptIndexSha256(n) is { } h ? "SHA256:" + h : null).Select(f => f.Name).ToList();
                 if (names.Count == 0) { refused[id] = $"apt has nothing to download for {pkg} (already up to date, or its repositories changed)."; continue; }
                 var missing = names.Where(n => !pool.ContainsKey(n)).ToList();
                 if (missing.Count > 0) { refused[id] = $"{pkg} needs {string.Join(", ", missing.Take(5))}, which the staging server does not have; not installed. It is stored after devices like this one report it (next scan), then retry."; continue; }
@@ -220,13 +221,20 @@ internal static class StagedLinux
     private static string? CheckDeb(string fileName, string sha256)
     {
         if (LinuxStaging.DebNameVersion(fileName) is not { } nv) return "its file name is not name_version_arch.deb";
-        var arch = LinuxStaging.ArchOf(fileName);
-        var spec = arch is null or "all" ? $"{nv.Name}={nv.Version}" : $"{nv.Name}:{arch}={nv.Version}";
-        var r = Shell.Run("apt-cache", ["show", "--no-all-versions", spec], TimeSpan.FromMinutes(1));
-        var expected = LinuxStaging.AptCacheSha256(r.Output);
-        if (expected is null && arch is not null and not "all") expected = LinuxStaging.AptCacheSha256(Shell.Run("apt-cache", ["show", "--no-all-versions", $"{nv.Name}={nv.Version}"], TimeSpan.FromMinutes(1)).Output);
+        var expected = AptIndexSha256(fileName);
         if (expected is null) return $"this device's apt repositories do not list {nv.Name} {nv.Version}, so it cannot be verified";
         return expected == sha256 ? null : "its SHA-256 differs from the one in this device's apt index";
+    }
+
+    /// <summary>The SHA-256 this device's apt index lists for the package file name_version_arch.deb (lower-case hex), or null.</summary>
+    private static string? AptIndexSha256(string fileName)
+    {
+        if (LinuxStaging.DebNameVersion(fileName) is not { } nv) return null;
+        var arch = LinuxStaging.ArchOf(fileName);
+        var spec = arch is null or "all" ? $"{nv.Name}={nv.Version}" : $"{nv.Name}:{arch}={nv.Version}";
+        var expected = LinuxStaging.AptCacheSha256(Shell.Run("apt-cache", ["show", "--no-all-versions", spec], TimeSpan.FromMinutes(1)).Output);
+        if (expected is null && arch is not null and not "all") expected = LinuxStaging.AptCacheSha256(Shell.Run("apt-cache", ["show", "--no-all-versions", $"{nv.Name}={nv.Version}"], TimeSpan.FromMinutes(1)).Output);
+        return expected;
     }
 
     /// <summary>The .rpm must carry a valid signature from a key this device trusts.</summary>

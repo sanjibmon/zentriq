@@ -22,16 +22,18 @@ public sealed class LinuxPackageFile
 /// </summary>
 public static class LinuxStaging
 {
-    private static readonly Regex PrintUri = new(@"^'([^']+)'\s+(\S+)\s+(\d+)\s+(\S+)\s*$", RegexOptions.Compiled);
+    private static readonly Regex PrintUri = new(@"^'([^']+)'\s+(\S+)\s+(\d+)(?:\s+(\S+))?\s*$", RegexOptions.Compiled);
     private static readonly Regex Hex64 = new("^[0-9a-f]{64}$", RegexOptions.Compiled);
     private static readonly Regex Hex128 = new("^[0-9a-f]{128}$", RegexOptions.Compiled);
 
     /// <summary>
     /// <c>apt-get install --only-upgrade --print-uris -qq …</c>:
     /// <c>'http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl3_3.0.2-0ubuntu1.15_amd64.deb' libssl3_3.0.2-0ubuntu1.15_amd64.deb 1905736 SHA256:…</c>
-    /// (the checksum apt took from the signed index; MD5-only lines are left out).
+    /// (the checksum apt took from the signed index; MD5-only lines are left out). apt leaves the checksum out for a
+    /// repository without a signed Release file ([trusted=yes]); <paramref name="indexHash"/> (file name → checksum from
+    /// the device's apt index, as "sha256:…") fills it then, and lines it cannot fill are left out too.
     /// </summary>
-    public static List<LinuxPackageFile> ParseAptPrintUris(string output)
+    public static List<LinuxPackageFile> ParseAptPrintUris(string output, Func<string, string?>? indexHash = null)
     {
         var list = new List<LinuxPackageFile>();
         foreach (var raw in (output ?? "").Split('\n'))
@@ -41,7 +43,8 @@ public static class LinuxStaging
             var url = m.Groups[1].Value;
             var name = m.Groups[2].Value;
             if (!IsPackageUrl(url) || !name.EndsWith(".deb", StringComparison.Ordinal)) continue;
-            var hash = NormalizeHash(m.Groups[4].Value);
+            var hash = m.Groups[4].Success ? NormalizeHash(m.Groups[4].Value)
+                     : indexHash is null ? null : NormalizeHash(indexHash(name));
             if (hash is null) continue;
             if (list.Any(f => f.Url == url)) continue;
             list.Add(new LinuxPackageFile { Url = url, Name = SafeName(name), Size = long.TryParse(m.Groups[3].Value, out var n) ? n : (long?)null, Hash = hash });
