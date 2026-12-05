@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -1696,6 +1696,66 @@ if (-not $installed) {
                 if ($app) { try { Api DELETE "/webapps/$($app.id)" -Session $s | Out-Null } catch { } }
                 Remove-Item (Join-Path $env:APPDATA 'ZentriqCiVendor'), (Join-Path $env:LOCALAPPDATA 'ZentriqCiVendor') -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item 'HKLM:\SOFTWARE\ZentriqCiVendor' -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        } | Out-Null
+
+        # ---- T108: licence reclamation (build 161) ----
+        Check 'T108' 'Licence reclamation: a rule needs a metered product and starts in preview; an unused installation chosen on the product page is announced to the signed-in user by the agent, removed after the notice period by the agent, and counted as reclaimed with the value saved; the allocation is freed' {
+            $s = Login
+            $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
+            $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\CiReclaimApp'
+            New-Item $key -Force | Out-Null
+            Set-ItemProperty $key DisplayName 'CI Reclaim App'
+            Set-ItemProperty $key DisplayVersion '2.0'
+            Set-ItemProperty $key Publisher 'Zentriq CI'
+            Set-ItemProperty $key UninstallString 'cmd.exe /c exit 1'
+            Set-ItemProperty $key QuietUninstallString ('"' + $env:SystemRoot + '\System32\reg.exe" delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\CiReclaimApp" /f')
+            $p = $null
+            try {
+                Api POST '/assets/collect' @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
+                $deadline = (Get-Date).AddMinutes(6)
+                do { & $exe --collect-now *> $null; Start-Sleep 10; $inst = @(Api GET '/inventory/software/installs?name=CI%20Reclaim%20App' -Session $s | ForEach-Object { $_ }) } while ($inst.Count -eq 0 -and (Get-Date) -lt $deadline)
+                Assert ($inst.Count -ge 1) 'the application is not in the inventory'
+
+                # A product without metering programs cannot get a rule; with them, the rule starts in preview.
+                $p = Api POST '/sam/products' @{ name = 'CI Reclaim App'; namePatterns = @('CI Reclaim App'); metric = 'device' } -Session $s
+                $bad = Invoke-WebRequest "$base/api/v1/sam/reclaim/rules" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                    -Body (@{ name = 'CI reclaim'; source = 'installed'; productId = $p.id; mode = 'approve'; unusedDays = 30; noticeDays = 0 } | ConvertTo-Json)
+                Assert ($bad.StatusCode -eq 400 -and $bad.Content -match 'metering') "rule without programs: $($bad.StatusCode) $($bad.Content)"
+                Api PUT "/sam/products/$($p.id)" @{ name = 'CI Reclaim App'; namePatterns = @('CI Reclaim App'); exePatterns = @('ci-reclaim.exe'); metric = 'device' } -Session $s | Out-Null
+                $rule = Api POST '/sam/reclaim/rules' @{ name = 'CI reclaim'; source = 'installed'; productId = $p.id; unusedDays = 30; noticeDays = 0 } -Session $s
+                $rules = @(Api GET '/sam/reclaim/rules' -Session $s | ForEach-Object { $_ })
+                $r1 = $rules | Where-Object id -eq $rule.id
+                Assert ($r1.mode -eq 'preview' -and $r1.metered) "rule: $($r1 | ConvertTo-Json -Compress)"
+                $run = Api POST '/sam/reclaim/run' -Session $s
+                Assert ($run.found -eq 0) "a preview rule took on licences: $($run | ConvertTo-Json -Compress)"
+                $l = Api POST '/sam/licenses' @{ productId = $p.id; name = 'CI reclaim licences'; licenseType = 'subscription'; quantity = 5; unitCost = 25; currency = 'USD' } -Session $s
+                Api POST "/sam/licenses/$($l.id)/allocations" @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
+
+                # Product page › Reclaim, no notice period: the user is told, then the agent removes it.
+                $c = Api POST '/sam/reclaim/items' @{ productId = $p.id; assetIds = @($script:agentAsset); noticeDays = 0 } -Session $s
+                Assert ($c.added -eq 1) "reclaim: $($c | ConvertTo-Json -Compress)"
+                $id = @($c.ids)[0]
+                $deadline = (Get-Date).AddMinutes(6); $item = $null
+                do {
+                    & $exe --checkin-now *> $null; Start-Sleep 8
+                    Api POST '/sam/reclaim/run' -Session $s | Out-Null
+                    $item = @(Api GET "/sam/reclaim/items?state=all&productId=$($p.id)" -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $id
+                } while ($item.state -notin 'reclaimed', 'failed' -and (Get-Date) -lt $deadline)
+                Assert ($item.state -eq 'reclaimed') "item $($item.state): $($item.detail) (notice: $($item.notice))"
+                Assert ($item.notice -match 'device notice') "notice: $($item.notice)"
+                Assert ($item.unitCost -eq 25 -and $item.currency -eq 'USD') "value: $($item.unitCost) $($item.currency)"
+                $n = (Api GET "/activity?kind=notice&assetId=$($script:agentAsset)" -Session $s).items | Select-Object -First 1
+                Assert ($n.status -eq 'succeeded' -and $n.target -match 'IT is removing CI Reclaim App') "notice on the device: $($n.status) $($n.detail)"
+                Assert (-not (Test-Path $key)) 'the application is still installed'
+                $al = (Api GET "/sam/licenses/$($l.id)" -Session $s)
+                Assert (@($al.allocations | Where-Object assetId -eq $script:agentAsset).Count -eq 0) 'the allocation was not freed'
+                $sum = Api GET '/sam/reclaim/summary' -Session $s
+                Assert ($sum.reclaimed12m -ge 1 -and @($sum.value12m | Where-Object { $_.currency -eq 'USD' -and $_.value -ge 25 }).Count -eq 1) "summary: $($sum | ConvertTo-Json -Compress -Depth 3)"
+                "rule refused without metering, saved in preview (found 0); notice on the device ($($n.detail)); removed by the agent; reclaimed, USD 25 saved, allocation freed"
+            } finally {
+                Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue
+                if ($p) { try { Api DELETE "/sam/products/$($p.id)" -Session $s | Out-Null } catch { } }
             }
         } | Out-Null
 

@@ -137,19 +137,66 @@ for how long**, so licences of software nobody uses can be reclaimed.
   are one launch, and a launch still running shows *Running*. Times are sampled once a minute, so they are accurate to
   about a minute and programs open for less than a minute may be missed. The device keeps 35 days, the server 400 days.
   Agents from build 142 report launches; older agents report daily totals only.
-* **Product page**: *Unused Installations* tile, *Last Used* and *Use* per installation, a filter, and **Uninstall from
-  N Unused** (permission *software.uninstall*; the agent removes the software as for *Software Inventory*).
+* **Product page**: *Unused Installations* tile, *Last Used* and *Use* per installation, a filter, **Reclaim N Unused**
+  (the users are told first, see *Licence reclamation*) and **Uninstall Now** (permission *software.uninstall*; the
+  agent removes the software at once, as for *Software Inventory*).
 * **Device page › Experience**: the programs used on the device in the last 30 days, and *Recent Launches* (last 7
   days, each with its start, close and duration).
 * **Alert** (information): "Product: N installation(s) not used for 90 days", with the possible saving.
 * **Settings › Software Metering**: on by default; turning it off tells every agent at its next check-in to stop and
   to delete the totals it keeps.
 
+## Licence reclamation (build 161)
+
+*Software Licenses › Reclamation* takes back licences nobody uses, so they can be given to someone else instead of
+buying new ones.
+
+**Rules.** Each rule looks after one software product:
+
+| | Installed software | Microsoft 365 |
+|---|---|---|
+| Finds | Installations not used for *N* days (14–730, default 90) on devices that have been metering for at least that long. The product needs its programs for metering (*Used when running*). Servers are left out unless the rule includes them. | Users holding one of the product's licence types who are **disabled** (left the company), **inactive** (no sign-in for *N* days) or either. |
+| Told | The signed-in user, by a notification of the Zentriq tray (Windows agent of build 161 or later), and the device's custodian (Asset Lifecycle) by e-mail when e-mail is set up. | Nobody (the account is not used). |
+| Kept | When a program of the product runs during the notice period. | When the user signs in during the notice period. |
+| Taken back | The Zentriq Agent uninstalls it (as *Uninstall* in Software Inventory). The device's allocations of the product are released. | The licence is removed from the user in Microsoft 365 (see below). |
+
+* **Mode**: *Preview only* (lists what the rule would take back and does nothing — start with this), *Approve each
+  licence first* (licences wait in *Waiting for Approval*), or *Automatic*.
+* **Notice period**: 0–60 days (default 7) between telling the user and taking the licence back.
+* **Never for these users**: device users (`DOMAIN\name`) or Microsoft 365 users (`name@company.com`). **Exclude** on a
+  licence keeps that device or user out for good (*Remove Exclusion* undoes it).
+* **At most per run**: how many new licences a rule takes on in one run (default 50). Rules run every 15 minutes
+  (*Run Now* runs them at once).
+
+**Where each licence stands**: *Preview*, *Waiting for Approval*, *User Told* (with the date it will be taken back),
+*Being Removed*, *Reclaimed* (with the value saved: the unit cost of the product's licence), *Kept (Used Again)*,
+*Excluded*, *Failed* (with the reason; **Retry** sends it again at once) or *Cancelled* (no longer installed or held,
+the rule was deleted, or cancelled by hand). The tiles show what was reclaimed in the last 12 months and its value.
+
+**On the product page**, **Reclaim N Unused** takes back the unused installations shown there in the same way: the
+users are told, and the software is removed after the notice period you choose unless it is used.
+
+**Microsoft 365**: Zentriq removes licences only when the connection allows it. Edit the connection, turn on
+*Allow Zentriq to Remove Licences*, and give its app registration the Microsoft Graph application permission
+**LicenseAssignment.ReadWrite.All** (admin consent). Without them a licence fails with the reason and nothing is
+changed in the tenant. A licence assigned through a group cannot be removed from the user (remove the user from the
+group in Entra ID).
+
+**Permissions**: *licenses.view* to see it; *licenses.manage* for rules and decisions. Approving the removal of
+installed software, a rule that removes it (approve-first or automatic) and *Reclaim* on the product page also need
+*software.uninstall*.
+
+**Audit**: `licenses.reclaim_rule_create`, `licenses.reclaim_rule_update`, `licenses.reclaim_rule_delete`,
+`licenses.reclaim_approve` (also for automatic rules, by `system:reclamation`), `licenses.reclaim_retry`,
+`licenses.reclaim_exclude`, `licenses.reclaim_include`, `licenses.reclaim_cancel`, `licenses.reclaim_choose`,
+`licenses.reclaim_run`. The notice and the uninstall on each device are in the *Activity Log* (kinds *notice* and
+*uninstall*).
+
 ## Microsoft 365 / Entra ID
 
 *Cloud Licences › Connect*: an app registration with the Microsoft Graph **application** permissions
 Organization.Read.All, User.Read.All, Application.Read.All, GroupMember.Read.All (optional AuditLog.Read.All for the
-last sign-in, which needs Entra ID P1) and admin consent, and a client secret. Zentriq only reads. Every 6 hours (and
+last sign-in, which needs Entra ID P1) and admin consent, and a client secret. Zentriq only reads (unless the connection allows licence reclamation, build 161). Every 6 hours (and
 *Sync Now*) it reads:
 
 * licences bought and assigned (`subscribedSkus`) and the subscriptions' renewal / expiry dates (`directory/subscriptions`);
@@ -172,6 +219,7 @@ Microsoft 365, end date = next renewal or expiry). Free and self-service licence
 | `GET /api/v1/sam/inventory/software`, `/sam/inventory/versions?productId=` or `?name=` | Software, publishers and versions found in the inventory (pick lists) |
 | `GET /api/v1/sam/alerts`, `POST /sam/alerts/{id}/dismiss`, `POST /sam/evaluate`, `GET/PUT /sam/settings` | Alerts, settings |
 | `GET /api/v1/sam/usage?days=`, `/sam/usage/program?exe=`, `/sam/usage/device/{assetId}` | Software metering |
+| `GET /api/v1/sam/reclaim/summary`, `/sam/reclaim/products`, `GET/POST /sam/reclaim/rules`, `PUT/DELETE /sam/reclaim/rules/{id}`, `GET /sam/reclaim/items?state=&productId=&ruleId=&q=`, `POST /sam/reclaim/items` (product page › Reclaim: `productId`, `assetIds`, `noticeDays`), `POST /sam/reclaim/items/decide` (`approve`, `retry`, `exclude`, `include`, `cancel`), `POST /sam/reclaim/run` | Licence reclamation (build 161) |
 
 ## Tests
 

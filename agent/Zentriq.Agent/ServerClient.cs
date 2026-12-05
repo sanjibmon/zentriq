@@ -204,7 +204,7 @@ internal sealed class ServerClient : IDisposable
         {
             ["agentVersion"] = Program.Version, ["hostname"] = hostname, ["osName"] = osName, ["lastError"] = lastError,
             ["capabilities"] = new[] { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection",
-                "app-control", "software-deploy", "patch-management", "scripts", "security-pack", "patch-staging" },
+                "app-control", "software-deploy", "patch-management", "scripts", "security-pack", "patch-staging", "user-notice" },
             ["offlineSince"] = offlineSince?.ToString("o"), ["uninstallProtected"] = uninstallProtected,
             ["events"] = events is { Count: > 0 } ? events : null,
             ["tamperProtection"] = TamperGuard.ReportedState(),

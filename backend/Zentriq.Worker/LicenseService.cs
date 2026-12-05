@@ -9,11 +9,12 @@ namespace Zentriq.Worker;
 /// <list type="bullet">
 /// <item>every 15 minutes the licence position, expiry dates, Windows / Office activation and web app accounts are
 /// evaluated; new alerts are announced (bell, e-mail digest, integration events);</item>
+/// <item>then licence reclamation follows up its rules: candidates, notices, removals and results (build 161);</item>
 /// <item>every 6 hours each Microsoft 365 connection is read (licences, users, single sign-on apps);</item>
 /// <item>every week the IEEE MAC address vendor registry is downloaded (when the server has internet access).</item>
 /// </list>
 /// </summary>
-public sealed class LicenseService(NpgsqlDataSource ds, M365Sync m365, LicenseNotifier notifier, ILogger<LicenseService> logger) : BackgroundService
+public sealed class LicenseService(NpgsqlDataSource ds, M365Sync m365, LicenseNotifier notifier, Reclamation reclamation, ILogger<LicenseService> logger) : BackgroundService
 {
     private DateTimeOffset _nextVendors = DateTimeOffset.UtcNow.AddMinutes(5);
 
@@ -33,6 +34,16 @@ public sealed class LicenseService(NpgsqlDataSource ds, M365Sync m365, LicenseNo
             catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException && !stoppingToken.IsCancellationRequested)
             {
                 logger.LogWarning("Software licence evaluation failed: {Message}", ex.Message);
+            }
+            try
+            {
+                var rc = await reclamation.RunAsync(stoppingToken);
+                if (rc.Any) logger.LogInformation("Licence reclamation: {Found} found, {Notified} user(s) told, {Kept} kept, {Started} removal(s) started, {Reclaimed} reclaimed, {Failed} failed, {Cancelled} cancelled.",
+                    rc.Found, rc.Notified, rc.Kept, rc.Started, rc.Reclaimed, rc.Failed, rc.Cancelled);
+            }
+            catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException && !stoppingToken.IsCancellationRequested)
+            {
+                logger.LogWarning("Licence reclamation failed: {Message}", ex.Message);
             }
             await VendorsAsync(stoppingToken);
             try { await Task.Delay(TimeSpan.FromMinutes(15), stoppingToken); } catch (OperationCanceledException) { return; }

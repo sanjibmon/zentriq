@@ -355,6 +355,7 @@ public static partial class AgentEndpoints
             if (caps.Contains("software-deploy")) kinds.Add("deploy");
             if (caps.Contains("patch-management")) kinds.Add("patch");
             if (caps.Contains("scripts")) kinds.Add("script");
+            if (caps.Contains("user-notice")) kinds.Add("notice");
             await CompleteUpdatesAsync(ds, agent.Id, req.AgentVersion, ct);
             if (settings.AutoUpdate && caps.Contains("self-update") && agent.AssetId is not null)
                 await QueueAutoUpdateAsync(ds, env, agent.Id, agent.AssetId.Value, req.AgentVersion, settings.AutoUpdateMax, platform, ct);

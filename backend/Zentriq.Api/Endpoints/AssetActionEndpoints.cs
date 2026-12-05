@@ -230,7 +230,7 @@ public static class AssetActionEndpoints
                 """;
             void P(NpgsqlCommand c)
             {
-                c.Parameters.Add(new NpgsqlParameter("k", NpgsqlDbType.Text) { Value = kind is "service" or "uninstall" or "agent-update" or "remote-support" or "agent-control" or "deploy" or "patch" or "script" ? kind : DBNull.Value });
+                c.Parameters.Add(new NpgsqlParameter("k", NpgsqlDbType.Text) { Value = kind is "service" or "uninstall" or "agent-update" or "remote-support" or "agent-control" or "deploy" or "patch" or "script" or "notice" ? kind : DBNull.Value });
                 c.Parameters.Add(new NpgsqlParameter("st", NpgsqlDbType.Text) { Value = status is "succeeded" or "failed" or "pending" or "expired" ? status : DBNull.Value });
                 c.Parameters.Add(new NpgsqlParameter("a", NpgsqlDbType.Uuid) { Value = (object?)assetId ?? DBNull.Value });
                 c.Parameters.Add(new NpgsqlParameter("q", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(q) ? DBNull.Value : $"%{q.Trim()}%" });

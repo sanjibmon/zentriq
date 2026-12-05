@@ -62,7 +62,7 @@ export interface Installation { assetId: string; hostname: string; software: str
   lastUsed?: string | null; minutesRecent?: number; usedBy?: string[] | null; meteredSince?: string | null; usage?: UsageState; canUninstall?: boolean }
 
 export interface Connection {
-  id: string; name: string; provider: 'm365'; tenantId: string; clientId: string; hasSecret: boolean; enabled: boolean; syncApps: boolean;
+  id: string; name: string; provider: 'm365'; tenantId: string; clientId: string; hasSecret: boolean; enabled: boolean; syncApps: boolean; allowLicenseRemoval?: boolean;
   lastSyncAt: string | null; lastStatus: string | null; lastError: string | null; lastNote: string | null; users: number; skus: number;
 }
 

@@ -375,6 +375,64 @@ public sealed class M365Sync(NpgsqlDataSource ds, CredentialProtector protector,
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>
+    /// Removes one licence from one user (licence reclamation, build 161): <c>POST /users/{id}/assignLicense</c> with
+    /// <c>removeLicenses</c>. Only when the connection allows it; needs the Graph application permission
+    /// LicenseAssignment.ReadWrite.All. A licence assigned through a group cannot be removed from the user.
+    /// </summary>
+    public async Task RemoveLicenseAsync(Guid connectionId, string userId, string skuId, CancellationToken ct)
+    {
+        string tenant, client; string? prot; bool allowed;
+        await using (var cmd = ds.CreateCommand("SELECT tenant_id, client_id, client_protected, allow_license_removal FROM zentriq.sam_cloud_connections WHERE id = @id"))
+        {
+            cmd.Parameters.AddWithValue("id", connectionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct)) throw new M365Exception("The Microsoft 365 connection no longer exists.");
+            tenant = r.GetString(0); client = r.GetString(1); prot = r.IsDBNull(2) ? null : r.GetString(2); allowed = r.GetBoolean(3);
+        }
+        if (!allowed) throw new M365Exception("The Microsoft 365 connection is read only. Edit it and turn on \"Allow Zentriq to remove licences\" (needs the permission LicenseAssignment.ReadWrite.All).");
+        if (prot is null) throw new M365Exception("The client secret value is missing. Edit the connection and enter it.");
+        using var http = handler is null
+            ? new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, UseProxy = true, DefaultProxyCredentials = CredentialCache.DefaultCredentials })
+            : new HttpClient(handler, disposeHandler: false);
+        http.Timeout = TimeSpan.FromMinutes(1);
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Zentriq", "1.1"));
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            await TokenAsync(http, tenant, client, protector.Unprotect(connectionId, prot).Password ?? "", ct));
+        var body = JsonSerializer.Serialize(new { addLicenses = Array.Empty<object>(), removeLicenses = new[] { skuId } });
+        HttpResponseMessage resp;
+        try { resp = await http.PostAsync($"{graphBase}/v1.0/users/{Uri.EscapeDataString(userId)}/assignLicense", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), ct); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        { throw new M365Exception($"Could not reach graph.microsoft.com: {ex.Message}", ex); }
+        using (resp)
+        {
+            if (resp.IsSuccessStatusCode) return;
+            throw new M365Exception(AssignLicenseError(resp.StatusCode, await resp.Content.ReadAsStringAsync(ct)));
+        }
+    }
+
+    /// <summary>Microsoft Graph's answer to assignLicense in words.</summary>
+    public static string AssignLicenseError(HttpStatusCode status, string body)
+    {
+        string? code = null, message = null;
+        try
+        {
+            var e = JsonDocument.Parse(body).RootElement.GetProperty("error");
+            code = e.TryGetProperty("code", out var c) ? c.GetString() : null;
+            message = e.TryGetProperty("message", out var m) ? m.GetString() : null;
+        }
+        catch (Exception) { /* not JSON */ }
+        var text = (message ?? "").Trim();
+        if (status is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized || code == "Authorization_RequestDenied")
+            return "Microsoft 365 refused: the app registration needs the application permission LicenseAssignment.ReadWrite.All (with admin consent) to remove licences.";
+        if (text.Contains("inherited", StringComparison.OrdinalIgnoreCase) || text.Contains("group", StringComparison.OrdinalIgnoreCase))
+            return "The licence is assigned through a group; remove the user from the group in Entra ID instead.";
+        if (status == HttpStatusCode.NotFound) return "The user no longer exists in Microsoft 365.";
+        if (text.Contains("does not have", StringComparison.OrdinalIgnoreCase) || text.Contains("not assigned", StringComparison.OrdinalIgnoreCase))
+            return "The user no longer has this licence.";
+        return $"Microsoft 365 refused ({(int)status}{(code is null ? "" : " " + code)}): {(text.Length > 300 ? text[..300] : text)}";
+    }
+
     private async Task<string> TokenAsync(HttpClient http, string tenant, string client, string credential, CancellationToken ct)
     {
         var form = new FormUrlEncodedContent(new Dictionary<string, string>

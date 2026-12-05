@@ -218,6 +218,7 @@ api.MapCloudEndpoints();
 api.MapAssistantEndpoints();
 api.MapDeploymentEndpoints();
 api.MapLicenseEndpoints();
+api.MapReclaimEndpoints();
 api.MapDetectionEndpoints();
 api.MapExperienceEndpoints();
 api.MapSecurityPackEndpoints();

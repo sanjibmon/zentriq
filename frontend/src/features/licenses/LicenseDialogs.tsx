@@ -321,7 +321,7 @@ export function AllocateDialog({ license, onClose, onSaved }: { license: License
 
 export function ConnectionDialog({ connection, onClose, onSaved }: { connection: Connection | null; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({ name: connection?.name ?? 'Microsoft 365', tenantId: connection?.tenantId ?? '', clientId: connection?.clientId ?? '', clientSecret: '',
-    enabled: connection?.enabled ?? true, syncApps: connection?.syncApps ?? true });
+    enabled: connection?.enabled ?? true, syncApps: connection?.syncApps ?? true, allowLicenseRemoval: connection?.allowLicenseRemoval ?? false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save() {
@@ -343,6 +343,7 @@ export function ConnectionDialog({ connection, onClose, onSaved }: { connection:
           <label>Client secret value{connection?.hasSecret && <small className="faint">stored — leave empty to keep it</small>}
             <input className="in mono" type="password" autoComplete="new-password" value={f.clientSecret} onChange={(e) => setF({ ...f, clientSecret: e.target.value })} /></label>
           <label className="row-check"><input type="checkbox" checked={f.syncApps} onChange={(e) => setF({ ...f, syncApps: e.target.checked })} /> Read Single Sign-On Apps Into Web Apps &amp; Accounts</label>
+          <label className="row-check"><input type="checkbox" checked={f.allowLicenseRemoval} onChange={(e) => setF({ ...f, allowLicenseRemoval: e.target.checked })} /> Allow Zentriq to Remove Licences (Reclamation; needs LicenseAssignment.ReadWrite.All)</label>
           <label className="row-check"><input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Sync Every 6 Hours</label>
         </div>
         <div>

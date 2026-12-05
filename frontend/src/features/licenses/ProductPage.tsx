@@ -6,6 +6,7 @@ import { useApi } from '../../app/useApi';
 import { useConfirm } from '../../components/Confirm';
 import { Icon } from '../../components/Icon';
 import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Panel, Pill } from '../../components/ui';
+import { ReclaimDialog } from './ReclaimTab';
 import { errText } from '../deployment/types';
 import { LicenseDialog, ProductDialog } from './LicenseDialogs';
 import { DaysPill, StatusPill } from './LicensesPage';
@@ -23,6 +24,7 @@ export function ProductPage({ id }: { id: string }) {
   const [edit, setEdit] = useState(false);
   const [addLicense, setAddLicense] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [reclaiming, setReclaiming] = useState(false);
   const data = useApi(() => api.get<ProductDetail>(`/sam/products/${id}`), [id, tick]);
   const inst = useApi(() => api.get<Installation[]>(`/sam/products/${id}/installations`), [id, tick]);
   const c = data.data?.compliance;
@@ -125,7 +127,8 @@ export function ProductPage({ id }: { id: string }) {
             <option value="">All Installations</option><option value="used">Used ({count('used')})</option><option value="unused">Unused ({count('unused')})</option>
             <option value="early">Too Early to Tell ({count('new') + count('not_metered')})</option>
           </select>
-          {canUninstall && reclaim.length > 0 && <button className="btn danger" onClick={() => void uninstallUnused()}><Icon name="trash" size={14} /> Uninstall from {reclaim.length} Unused</button>}
+          {canUninstall && canManage && reclaim.length > 0 && <button className="btn primary" onClick={() => setReclaiming(true)} title="Tell the users first; remove it after a notice period unless it is used"><Icon name="cycle" size={14} /> Reclaim {reclaim.length} Unused</button>}
+          {canUninstall && reclaim.length > 0 && <button className="btn danger" onClick={() => void uninstallUnused()}><Icon name="trash" size={14} /> Uninstall Now</button>}
         </div>}>
           <DataTable rows={devices} empty={inst.loading ? 'Loading…' : usage ? 'No installation matches.' : 'Not installed on any device.'} columns={[
             { key: 'h', label: 'Device', render: (i) => <Link to={`/assets/${i.assetId}?tab=software`}><b>{i.hostname}</b></Link> },
@@ -144,6 +147,7 @@ export function ProductPage({ id }: { id: string }) {
       )}
       {edit && <ProductDialog product={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); setTick((t) => t + 1); }} />}
       {addLicense && <LicenseDialog license={null} productId={p.id} products={[{ id: p.id, name: p.name }]} onClose={() => setAddLicense(false)} onSaved={() => { setAddLicense(false); setTick((t) => t + 1); }} />}
+      {reclaiming && <ReclaimDialog productId={id} assetIds={reclaim.map((i) => i.assetId)} onClose={() => setReclaiming(false)} onDone={(t) => { setReclaiming(false); setMsg(t); setTick((x) => x + 1); }} />}
     </>
   );
 }

@@ -31,6 +31,9 @@ internal static class TrayHost
     private static JsonElement? _config;
     private static DateTime _configAt = DateTime.MinValue;
 
+    /// <summary>A tray runs for at least one signed-in user.</summary>
+    public static bool Running { get { lock (Started) return Started.Count > 0; } }
+
     /// <summary>Keeps one tray per signed-in user (every 20 seconds); ends them when the tray is turned off.</summary>
     public static void Loop(CancellationToken ct)
     {

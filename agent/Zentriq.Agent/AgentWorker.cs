@@ -409,6 +409,19 @@ internal sealed class AgentWorker
         }
     }
 
+    /// <summary>
+    /// A message from IT for the people signed in on this device (licence reclamation, build 161): shown by the tray of
+    /// every signed-in user as a notification.
+    /// </summary>
+    private static (bool, string?, string) ShowNotice(string text, string? user)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return (false, null, "Empty notice.");
+        SecurityPackAgent.Notify(null, text.Length > 600 ? text.Substring(0, 600) : text);
+        return TrayHost.Running
+            ? (true, "shown", "Shown to the signed-in user(s) in the Zentriq tray.")
+            : (true, "no-tray", "Nobody is signed in with the Zentriq tray now; the notice was not seen.");
+    }
+
     /// <summary>Runs console-requested service actions and reports each result. Failures never stop the check-in.</summary>
     private static void RunActions(ServerClient client, List<AgentAction> actions, CancellationToken ct)
     {
@@ -423,6 +436,7 @@ internal sealed class AgentWorker
                 (ok, st, msg) = a.Kind switch
                 {
                     "uninstall" => SoftwareActions.Uninstall(a.Target, a.Argument, TimeSpan.FromMinutes(20)),
+                    "notice" => ShowNotice(a.Target, a.Argument),
                     "remote-support" => RemoteSupportActions.Run(client, a.Operation, a.Argument, ct),
                     "deploy" => Deployer.Run(client, a, ct),
                     "patch" => LongActions.Start(a, (c, x) => PatchAgent.Run(c, x, CancellationToken.None)),

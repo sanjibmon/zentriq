@@ -25,7 +25,7 @@ public static class LicenseEndpoints
         int? NotifyDays, string? LicenseKey, bool? ClearKey, Guid? DepartmentId, string? Owner, string? Status, string? Notes);
     public sealed record RenewBody(DateOnly? EndDate, int? Quantity, decimal? TotalCost, string? Note);
     public sealed record AllocateBody(Guid[]? AssetIds, string[]? Users, string? Note);
-    public sealed record ConnectionBody(string? Name, string? TenantId, string? ClientId, string? ClientSecret, bool? Enabled, bool? SyncApps);
+    public sealed record ConnectionBody(string? Name, string? TenantId, string? ClientId, string? ClientSecret, bool? Enabled, bool? SyncApps, bool? AllowLicenseRemoval = null);
     public sealed record SettingsBody(string[]? NotifyEmails, bool? NotifyInApp, int? ExpiryDays, int? UnusedPercent, int? InactiveDays, bool? WebDiscovery, bool? Metering = null, int? UnusedDays = null, bool? ProductKeys = null, bool? AccountDetection = null);
     public sealed record ActivationKeyBody(Guid? AssetId, string? Application, string? PartialKey);
     public sealed record FromCatalogBody(string[]? Keys);
@@ -762,7 +762,8 @@ public static class LicenseEndpoints
             var json = await ScalarAsync(conn, """
                 SELECT jsonb_build_object(
                   'connections', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'provider', c.provider, 'tenantId', c.tenant_id, 'clientId', c.client_id,
-                        'hasSecret', c.client_protected IS NOT NULL, 'enabled', c.enabled, 'syncApps', c.sync_apps, 'lastSyncAt', c.last_sync_at, 'lastStatus', c.last_status,
+                        'hasSecret', c.client_protected IS NOT NULL, 'enabled', c.enabled, 'syncApps', c.sync_apps, 'allowLicenseRemoval', c.allow_license_removal,
+                        'lastSyncAt', c.last_sync_at, 'lastStatus', c.last_status,
                         'lastError', c.last_error, 'lastNote', c.last_note,
                         'users', (SELECT count(*) FROM zentriq.sam_cloud_users u WHERE u.connection_id = c.id),
                         'skus', (SELECT count(*) FROM zentriq.sam_cloud_skus k WHERE k.connection_id = c.id)) ORDER BY c.name), '[]') FROM zentriq.sam_cloud_connections c),
@@ -813,9 +814,10 @@ public static class LicenseEndpoints
             if (err is not null) return err;
             var id = Guid.NewGuid();
             await using var cmd = ds.CreateCommand("""
-                INSERT INTO zentriq.sam_cloud_connections (id, name, tenant_id, client_id, client_protected, enabled, sync_apps, created_by, last_status)
-                VALUES (@id, @n, @t, @c, @s, @e, @a, @by, 'requested')
+                INSERT INTO zentriq.sam_cloud_connections (id, name, tenant_id, client_id, client_protected, enabled, sync_apps, allow_license_removal, created_by, last_status)
+                VALUES (@id, @n, @t, @c, @s, @e, @a, @rm, @by, 'requested')
                 """);
+            cmd.Parameters.AddWithValue("rm", body.AllowLicenseRemoval ?? false);
             cmd.Parameters.AddWithValue("id", id);
             cmd.Parameters.AddWithValue("n", body.Name!.Trim());
             cmd.Parameters.AddWithValue("t", body.TenantId!.Trim());
@@ -837,7 +839,8 @@ public static class LicenseEndpoints
             if (err is not null) return err;
             var setSecret = string.IsNullOrWhiteSpace(body.ClientSecret) ? "" : ", client_protected = @s";
             await using var cmd = ds.CreateCommand($"""
-                UPDATE zentriq.sam_cloud_connections SET name = @n, tenant_id = @t, client_id = @c, enabled = @e, sync_apps = @a, last_status = 'requested'{setSecret} WHERE id = @id
+                UPDATE zentriq.sam_cloud_connections SET name = @n, tenant_id = @t, client_id = @c, enabled = @e, sync_apps = @a,
+                       allow_license_removal = COALESCE(@rm, allow_license_removal), last_status = 'requested'{setSecret} WHERE id = @id
                 """);
             cmd.Parameters.AddWithValue("id", id);
             cmd.Parameters.AddWithValue("n", body.Name!.Trim());
@@ -845,10 +848,11 @@ public static class LicenseEndpoints
             cmd.Parameters.AddWithValue("c", body.ClientId!.Trim());
             cmd.Parameters.AddWithValue("e", body.Enabled ?? true);
             cmd.Parameters.AddWithValue("a", body.SyncApps ?? true);
+            cmd.Parameters.Add(new NpgsqlParameter("rm", NpgsqlDbType.Boolean) { Value = (object?)body.AllowLicenseRemoval ?? DBNull.Value });
             if (setSecret.Length > 0) cmd.Parameters.AddWithValue("s", M365Sync.Protect(protector, id, body.ClientSecret!.Trim()));
             try { if (await cmd.ExecuteNonQueryAsync(ct) == 0) return Results.NotFound(); }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation) { return Validation.Problem("name", "A connection with this name already exists."); }
-            await rc.AuditAsync("licenses.cloud_update", body.Name, detail: new { body.TenantId, body.ClientId, body.SyncApps, body.Enabled, secretChanged = setSecret.Length > 0 });
+            await rc.AuditAsync("licenses.cloud_update", body.Name, detail: new { body.TenantId, body.ClientId, body.SyncApps, body.Enabled, body.AllowLicenseRemoval, secretChanged = setSecret.Length > 0 });
             return Results.Ok(new { id });
         }).RequireAuthorization(Permissions.LicensesManage);
 
