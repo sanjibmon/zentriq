@@ -210,7 +210,8 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
     /// Reclaims the product's installations on the chosen devices (product page › Reclaim): approved at once, the users are told
     /// and the software is removed after <paramref name="noticeDays"/> unless it is used. Returns (added, skipped with reasons).
     /// </summary>
-    public async Task<(List<long> Ids, List<string> Skipped)> AddChosenAsync(Guid productId, IReadOnlyCollection<Guid> assetIds, int noticeDays, string by, CancellationToken ct)
+    public async Task<(List<long> Ids, List<string> Skipped)> AddChosenAsync(Guid productId, IReadOnlyCollection<Guid> assetIds, int noticeDays, string by, CancellationToken ct,
+        string? replacement = null)
     {
         var ids = new List<long>(); var skipped = new List<string>();
         await using var q = ds.CreateCommand($$"""
@@ -244,8 +245,8 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
         foreach (var x in rows)
         {
             await using var ins = ds.CreateCommand("""
-                INSERT INTO zentriq.sam_reclaim_items (product_id, source, asset_id, software, version, user_name, user_email, last_used, reason, state, decided_by)
-                VALUES (@p, 'installed', @a, @sw, @v, @un, @ue, @lu, @why, 'candidate', @by)
+                INSERT INTO zentriq.sam_reclaim_items (product_id, source, asset_id, software, version, user_name, user_email, last_used, reason, purpose, replacement, state, decided_by)
+                VALUES (@p, 'installed', @a, @sw, @v, @un, @ue, @lu, @why, @pu, @rp, 'candidate', @by)
                 ON CONFLICT DO NOTHING RETURNING id
                 """);
             ins.Parameters.AddWithValue("p", productId);
@@ -255,7 +256,10 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
             ins.Parameters.Add(N("un", NpgsqlDbType.Text, x.User));
             ins.Parameters.Add(N("ue", NpgsqlDbType.Text, x.Email));
             ins.Parameters.Add(N("lu", NpgsqlDbType.Date, x.Last));
-            ins.Parameters.AddWithValue("why", $"Chosen by {by}" + (x.Last is { } l ? $" (last used {l:yyyy-MM-dd})" : ""));
+            ins.Parameters.AddWithValue("why", replacement is not null ? $"Retired by {by}: {replacement} is the standard"
+                : $"Chosen by {by}" + (x.Last is { } l ? $" (last used {l:yyyy-MM-dd})" : ""));
+            ins.Parameters.AddWithValue("pu", replacement is null ? "unused" : "retire");
+            ins.Parameters.Add(N("rp", NpgsqlDbType.Text, replacement));
             ins.Parameters.AddWithValue("by", by);
             if (await ins.ExecuteScalarAsync(ct) is long id) ids.Add(id);
         }
@@ -268,14 +272,14 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
     /// <summary>Approves candidates (or retries failed items): the user is told and the removal is due after the notice period.</summary>
     public async Task<int> ApproveAsync(IReadOnlyCollection<long> ids, int? noticeDays, string by, CancellationToken ct)
     {
-        var items = new List<(long Id, string Source, Guid? Asset, string? Software, string? User, string? Email, int Days, string Product)>();
+        var items = new List<(long Id, string Source, Guid? Asset, string? Software, string? User, string? Email, int Days, string Product, string? Replacement)>();
         await using (var q = ds.CreateCommand("""
             UPDATE zentriq.sam_reclaim_items x
                SET state = 'notified', notified_at = now(), detail = NULL, action_id = NULL, decided_by = @by, updated_at = now(),
                    due_at = now() + make_interval(days => COALESCE(@nd, (SELECT r.notice_days FROM zentriq.sam_reclaim_rules r WHERE r.id = x.rule_id), 7))
              WHERE x.id = ANY (@ids) AND x.state IN ('candidate','failed')
             RETURNING x.id, x.source, x.asset_id, x.software, x.user_name, x.user_email,
-                      GREATEST(ceil(EXTRACT(epoch FROM x.due_at - now()) / 86400), 0)::int, (SELECT p.name FROM zentriq.sam_products p WHERE p.id = x.product_id)
+                      GREATEST(ceil(EXTRACT(epoch FROM x.due_at - now()) / 86400), 0)::int, (SELECT p.name FROM zentriq.sam_products p WHERE p.id = x.product_id), x.replacement
             """))
         {
             q.Parameters.AddWithValue("ids", ids.ToArray());
@@ -284,7 +288,7 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
             await using var r = await q.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 items.Add((r.GetInt64(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetGuid(2), r.IsDBNull(3) ? null : r.GetString(3),
-                    r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetInt32(6), r.GetString(7)));
+                    r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetInt32(6), r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8)));
         }
         SmtpSettings? smtp = null;
         foreach (var it in items)
@@ -292,7 +296,7 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
             var told = new List<string>();
             if (it.Source == "installed" && it.Asset is { } asset)
             {
-                var text = NoticeText(it.Software ?? it.Product, it.Days);
+                var text = NoticeText(it.Software ?? it.Product, it.Days, it.Replacement);
                 if (await QueueNoticeAsync(asset, text, it.User, ct)) told.Add("device notice" + (it.User is null ? "" : $" to {it.User}"));
                 if (it.Email is { } to)
                 {
@@ -322,7 +326,9 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
     }
 
     /// <summary>The message the user sees on the device.</summary>
-    public static string NoticeText(string software, int days) => days <= 0
+    public static string NoticeText(string software, int days, string? replacement = null) => replacement is not null
+        ? $"IT has chosen {replacement} as the standard and is removing {software} from this computer{(days <= 0 ? "" : $" in {days} day(s)")}. Please use {replacement} instead; contact IT if you need {software} for your work."
+        : days <= 0
         ? $"IT is removing {software} from this computer because it has not been used, so its licence can be used by someone else. Contact IT if you need it back."
         : $"{software} has not been used on this computer for a while. IT will remove it in {days} day(s) so its licence can be used by someone else. If you still need it, just open it before then and it will be kept.";
 
@@ -361,7 +367,7 @@ public sealed class Reclamation(NpgsqlDataSource ds, M365Sync m365, MailService 
             back AS (
               UPDATE zentriq.sam_reclaim_items t SET state = 'kept', detail = 'Used again on ' || u.last_used::text, updated_at = now()
                 FROM x JOIN used_by u ON u.product_id = x.product_id AND u.asset_id = x.asset_id
-               WHERE t.id = x.id AND u.last_used >= COALESCE(x.notified_at, x.created_at)::date AND NOT EXISTS (SELECT 1 FROM gone WHERE gone.id = x.id)
+               WHERE t.id = x.id AND x.purpose = 'unused' AND u.last_used >= COALESCE(x.notified_at, x.created_at)::date AND NOT EXISTS (SELECT 1 FROM gone WHERE gone.id = x.id)
               RETURNING t.id)
             SELECT (SELECT count(*) FROM gone), (SELECT count(*) FROM back)
             """))

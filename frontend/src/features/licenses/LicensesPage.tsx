@@ -10,6 +10,7 @@ import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Panel, Pill } from '
 import { errText } from '../deployment/types';
 import { UsageTab } from './UsageTab';
 import { ReclaimTab } from './ReclaimTab';
+import { OverlapsTab } from './OverlapsTab';
 import { AccountsTab, RulesTab } from './AccountsTab';
 import { AllocateDialog, ConnectionDialog, LicenseDialog, ProductDialog, RenewDialog } from './LicenseDialogs';
 import {
@@ -17,9 +18,9 @@ import {
   type Compliance, type Connection, type License, type Settings, type Suggestion, type Summary,
 } from './types';
 
-type Tab = 'overview' | 'products' | 'licenses' | 'usage' | 'reclaim' | 'accounts' | 'rules' | 'cloud' | 'activation' | 'keys' | 'discover' | 'alerts' | 'settings';
+type Tab = 'overview' | 'products' | 'licenses' | 'usage' | 'reclaim' | 'overlaps' | 'accounts' | 'rules' | 'cloud' | 'activation' | 'keys' | 'discover' | 'alerts' | 'settings';
 const TABS: [Tab, string][] = [
-  ['overview', 'Overview'], ['products', 'Software Products'], ['licenses', 'Licences'], ['usage', 'Software Usage'], ['reclaim', 'Reclamation'], ['accounts', 'Signed-In Accounts'], ['rules', 'Detection Rules'], ['cloud', 'Cloud Licences'], ['activation', 'Windows & Office Activation'], ['keys', 'Product Keys'],
+  ['overview', 'Overview'], ['products', 'Software Products'], ['licenses', 'Licences'], ['usage', 'Software Usage'], ['reclaim', 'Reclamation'], ['overlaps', 'Overlapping Software'], ['accounts', 'Signed-In Accounts'], ['rules', 'Detection Rules'], ['cloud', 'Cloud Licences'], ['activation', 'Windows & Office Activation'], ['keys', 'Product Keys'],
   ['discover', 'Discover'], ['alerts', 'Alerts'], ['settings', 'Settings'],
 ];
 
@@ -69,6 +70,7 @@ export function LicensesPage() {
       {tab === 'licenses' && <LicensesTab key={(query.get('filter') ?? '') + (licenseRoute ?? '')} {...ctx} initialFilter={query.get('filter') ?? ''} openId={licenseRoute} openAdd={query.get('add') === '1'} />}
       {tab === 'usage' && <UsageTab canManage={canManage} />}
       {tab === 'reclaim' && <ReclaimTab {...ctx} />}
+      {tab === 'overlaps' && <OverlapsTab {...ctx} />}
       {tab === 'accounts' && <AccountsTab {...ctx} />}
       {tab === 'rules' && <RulesTab {...ctx} />}
       {tab === 'cloud' && <CloudTab {...ctx} />}

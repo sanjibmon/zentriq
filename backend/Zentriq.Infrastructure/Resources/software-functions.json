@@ -1,0 +1,294 @@
+{
+  "version": "161",
+  "functions": [
+    {
+      "key": "pdf",
+      "name": "PDF readers and editors",
+      "description": "Applications that open, create or edit PDF documents. One reader and, where needed, one editor is usually enough.",
+      "enabled": true,
+      "catalogKeys": [
+        "adobe-acrobat-reader",
+        "adobe-acrobat",
+        "foxit-pdf-reader",
+        "foxit-pdf-editor",
+        "pdf24-creator",
+        "sumatra-pdf",
+        "evince",
+        "okular"
+      ],
+      "extra": []
+    },
+    {
+      "key": "compression",
+      "name": "File compression",
+      "description": "Tools that create and open zip, 7z and rar archives. Windows opens zip files by itself.",
+      "enabled": true,
+      "catalogKeys": [
+        "7-zip",
+        "winrar",
+        "winzip",
+        "peazip"
+      ],
+      "extra": [
+        {
+          "key": "bandizip",
+          "name": "Bandizip",
+          "publisher": "Bandisoft",
+          "namePatterns": [
+            "Bandizip*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "screenshots",
+      "name": "Screen capture",
+      "description": "Screenshot and screen recording tools.",
+      "enabled": true,
+      "catalogKeys": [
+        "sharex",
+        "greenshot"
+      ],
+      "extra": [
+        {
+          "key": "snagit",
+          "name": "Snagit",
+          "publisher": "TechSmith",
+          "namePatterns": [
+            "Snagit*"
+          ]
+        },
+        {
+          "key": "lightshot",
+          "name": "Lightshot",
+          "publisher": "Skillbrains",
+          "namePatterns": [
+            "Lightshot*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "remote",
+      "name": "Remote access",
+      "description": "Remote desktop and remote control tools. Each one is another way into the organisation's devices.",
+      "enabled": true,
+      "catalogKeys": [
+        "teamviewer",
+        "anydesk",
+        "chrome-remote-desktop",
+        "realvnc-viewer",
+        "tightvnc",
+        "ultravnc",
+        "remmina",
+        "microsoft-remote-desktop"
+      ],
+      "extra": [
+        {
+          "key": "splashtop",
+          "name": "Splashtop",
+          "publisher": "Splashtop",
+          "namePatterns": [
+            "Splashtop*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "meetings",
+      "name": "Meetings and chat",
+      "description": "Video meetings and team chat.",
+      "enabled": true,
+      "catalogKeys": [
+        "microsoft-teams",
+        "zoom-workplace",
+        "slack",
+        "webex",
+        "skype",
+        "discord",
+        "telegram-desktop",
+        "whatsapp"
+      ],
+      "extra": []
+    },
+    {
+      "key": "passwords",
+      "name": "Password managers",
+      "description": "Password managers. Company passwords belong in one place.",
+      "enabled": true,
+      "catalogKeys": [
+        "keepass-password-safe",
+        "keepassxc",
+        "bitwarden",
+        "1password",
+        "lastpass"
+      ],
+      "extra": []
+    },
+    {
+      "key": "office",
+      "name": "Office suites",
+      "description": "Word processing, spreadsheets and presentations.",
+      "enabled": true,
+      "catalogKeys": [
+        "microsoft-365-apps",
+        "libreoffice",
+        "onlyoffice-desktop-editors",
+        "wps-office"
+      ],
+      "extra": []
+    },
+    {
+      "key": "notes",
+      "name": "Notes",
+      "description": "Note-taking applications.",
+      "enabled": true,
+      "catalogKeys": [
+        "notion",
+        "obsidian"
+      ],
+      "extra": [
+        {
+          "key": "evernote",
+          "name": "Evernote",
+          "publisher": "Evernote",
+          "namePatterns": [
+            "Evernote*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "cloud-storage",
+      "name": "Cloud storage sync",
+      "description": "File sync clients. Company files in several clouds are hard to find and to protect.",
+      "enabled": true,
+      "catalogKeys": [
+        "microsoft-onedrive",
+        "google-drive",
+        "dropbox",
+        "box-drive",
+        "nextcloud-desktop"
+      ],
+      "extra": []
+    },
+    {
+      "key": "editors",
+      "name": "Text and code editors",
+      "description": "Editors for text and code.",
+      "enabled": true,
+      "catalogKeys": [
+        "notepad",
+        "visual-studio-code"
+      ],
+      "extra": [
+        {
+          "key": "sublime-text",
+          "name": "Sublime Text",
+          "publisher": "Sublime HQ",
+          "namePatterns": [
+            "Sublime Text*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "file-transfer",
+      "name": "File transfer (FTP, SFTP)",
+      "description": "Clients that copy files to servers.",
+      "enabled": true,
+      "catalogKeys": [
+        "winscp",
+        "filezilla",
+        "mobaxterm"
+      ],
+      "extra": []
+    },
+    {
+      "key": "ssh",
+      "name": "SSH and terminal clients",
+      "description": "Clients for remote command lines.",
+      "enabled": true,
+      "catalogKeys": [
+        "putty",
+        "mobaxterm"
+      ],
+      "extra": []
+    },
+    {
+      "key": "database-tools",
+      "name": "Database tools",
+      "description": "Clients to query and manage databases.",
+      "enabled": true,
+      "catalogKeys": [
+        "microsoft-sql-server-management-studio",
+        "azure-data-studio",
+        "dbeaver",
+        "pgadmin-4",
+        "mysql-workbench",
+        "heidisql"
+      ],
+      "extra": []
+    },
+    {
+      "key": "bi",
+      "name": "Business intelligence",
+      "description": "Report and dashboard designers.",
+      "enabled": true,
+      "catalogKeys": [
+        "microsoft-power-bi-desktop",
+        "tableau-desktop"
+      ],
+      "extra": [
+        {
+          "key": "qlik-sense",
+          "name": "Qlik Sense Desktop",
+          "publisher": "Qlik",
+          "namePatterns": [
+            "Qlik Sense*"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "media",
+      "name": "Media players",
+      "description": "Audio and video players.",
+      "enabled": true,
+      "catalogKeys": [
+        "vlc-media-player",
+        "k-lite-codec-pack",
+        "itunes"
+      ],
+      "extra": []
+    },
+    {
+      "key": "graphics",
+      "name": "Image editors",
+      "description": "Photo and graphics editors.",
+      "enabled": true,
+      "catalogKeys": [
+        "gimp",
+        "paint-net",
+        "krita"
+      ],
+      "extra": []
+    },
+    {
+      "key": "browsers",
+      "name": "Web browsers",
+      "description": "Several browsers are common (and often needed for testing); off by default.",
+      "enabled": false,
+      "catalogKeys": [
+        "google-chrome",
+        "mozilla-firefox",
+        "microsoft-edge",
+        "brave-browser",
+        "opera",
+        "vivaldi",
+        "chromium"
+      ],
+      "extra": []
+    }
+  ]
+}

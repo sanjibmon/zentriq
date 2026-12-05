@@ -192,6 +192,43 @@ installed software, a rule that removes it (approve-first or automatic) and *Rec
 `licenses.reclaim_run`. The notice and the uninstall on each device are in the *Activity Log* (kinds *notice* and
 *uninstall*).
 
+## Overlapping software (build 161)
+
+*Software Licenses › Overlapping Software* shows applications that do the same job installed side by side — four PDF
+tools, three ways to zip a file, several remote access tools — so the organisation can settle on one and stop paying
+for (and protecting) the others.
+
+**Functions.** 17 built-in functions, each with the applications of the software catalogue that do that job (and a few
+of its own): PDF readers and editors, file compression, screen capture, remote access, meetings and chat, password
+managers, office suites, notes, cloud storage sync, text and code editors, file transfer, SSH clients, database tools,
+business intelligence, media players, image editors and web browsers. A function has an **overlap** when two or more
+of its applications are installed. *Do Not Check* switches a function off (web browsers are off by default: several
+browsers are normal). Your own catalogue entries (Software Deployment) replace the built-in entry of the same key.
+
+**Per application**: the devices it is installed on (click for the list with user, department and last use), how many
+of them used it in the last 90 days (software metering), the licensed product with the same installations and its
+licence cost, and the decision:
+
+| Decision | Meaning |
+|---|---|
+| **Standard** | The application to use for this job (one per function; choosing another makes the old one *Also Allowed*) |
+| **Also Allowed** | Kept on purpose (a team needs it) |
+| **Retire** | To be replaced by the standard |
+
+**Retiring** an application:
+
+1. **Block New Installs** adds block rules to application control (as *Block* in the software catalogue; permission
+   *deploy.manage*). Devices refuse new installations where application control is on; what is installed stays.
+2. **Remove from N** (needs a standard; permission *software.uninstall*) takes it back through licence reclamation: the
+   signed-in users are told that the standard replaces it and when it will be removed (notice period, default 14
+   days), then the Zentriq Agent uninstalls it. Using it in the meantime does **not** keep it. Progress is under
+   *Reclamation*. Zentriq makes a software product for the application if there is none (no licence needed).
+
+The tiles show the functions with overlaps, the devices with two or more applications for the same job, the
+applications to retire and the licence cost of their installations.
+
+Audit: `licenses.overlap_function`, `licenses.overlap_decision`, `licenses.overlap_retire`, `appcontrol.block_catalog`.
+
 ## Microsoft 365 / Entra ID
 
 *Cloud Licences › Connect*: an app registration with the Microsoft Graph **application** permissions
@@ -220,6 +257,7 @@ Microsoft 365, end date = next renewal or expiry). Free and self-service licence
 | `GET /api/v1/sam/alerts`, `POST /sam/alerts/{id}/dismiss`, `POST /sam/evaluate`, `GET/PUT /sam/settings` | Alerts, settings |
 | `GET /api/v1/sam/usage?days=`, `/sam/usage/program?exe=`, `/sam/usage/device/{assetId}` | Software metering |
 | `GET /api/v1/sam/reclaim/summary`, `/sam/reclaim/products`, `GET/POST /sam/reclaim/rules`, `PUT/DELETE /sam/reclaim/rules/{id}`, `GET /sam/reclaim/items?state=&productId=&ruleId=&q=`, `POST /sam/reclaim/items` (product page › Reclaim: `productId`, `assetIds`, `noticeDays`), `POST /sam/reclaim/items/decide` (`approve`, `retry`, `exclude`, `include`, `cancel`), `POST /sam/reclaim/run` | Licence reclamation (build 161) |
+| `GET /api/v1/sam/overlaps`, `/sam/overlaps/{function}/apps/{app}/devices`, `PUT /sam/overlaps/{function}` (`enabled`), `PUT /sam/overlaps/{function}/apps/{app}` (`decision`: `standard`, `allowed`, `retire` or null; `note`), `POST /sam/overlaps/{function}/apps/{app}/block` (`groupId`), `POST /sam/overlaps/{function}/apps/{app}/retire` (`noticeDays`) | Overlapping software (build 161) |
 
 ## Tests
 

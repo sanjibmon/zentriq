@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation', 'T109 Overlapping software') {
         Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
     }
 } else {
@@ -1756,6 +1756,62 @@ if (-not $installed) {
             } finally {
                 Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue
                 if ($p) { try { Api DELETE "/sam/products/$($p.id)" -Session $s | Out-Null } catch { } }
+            }
+        } | Out-Null
+
+        # ---- T109: overlapping software (build 161) ----
+        Check 'T109' 'Overlapping software: two compression tools on the device are found as an overlap; retiring needs a standard; the retired one is blocked for new installations and removed by the agent with a notice that names the standard' {
+            $s = Login
+            $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
+            $zipKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Ci7ZipStandard'
+            $rarKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\CiWinRarRetired'
+            New-Item $zipKey -Force | Out-Null
+            Set-ItemProperty $zipKey DisplayName '7-Zip 99.01 (CI)'; Set-ItemProperty $zipKey DisplayVersion '99.01'; Set-ItemProperty $zipKey Publisher 'Igor Pavlov'
+            Set-ItemProperty $zipKey UninstallString 'cmd.exe /c exit 1'
+            New-Item $rarKey -Force | Out-Null
+            Set-ItemProperty $rarKey DisplayName 'WinRAR 6.24 (CI)'; Set-ItemProperty $rarKey DisplayVersion '6.24'; Set-ItemProperty $rarKey Publisher 'win.rar GmbH'
+            Set-ItemProperty $rarKey UninstallString 'cmd.exe /c exit 1'
+            Set-ItemProperty $rarKey QuietUninstallString ('"' + $env:SystemRoot + '\System32\reg.exe" delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\CiWinRarRetired" /f')
+            try {
+                Api POST '/assets/collect' @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
+                $deadline = (Get-Date).AddMinutes(6)
+                do {
+                    & $exe --collect-now *> $null; Start-Sleep 10
+                    $fn = (Api GET '/sam/overlaps' -Session $s).functions | Where-Object key -eq 'compression'
+                    $rar = $fn.apps | Where-Object key -eq 'winrar'; $zip = $fn.apps | Where-Object key -eq '7-zip'
+                } while (-not ($rar.stats.devices -ge 1 -and $zip.stats.devices -ge 1) -and (Get-Date) -lt $deadline)
+                Assert ($fn.overlap -and $fn.devicesWithSeveral -ge 1) "compression: $($fn | ConvertTo-Json -Compress -Depth 4)"
+                $bad = Invoke-WebRequest "$base/api/v1/sam/overlaps/compression/apps/winrar/retire" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -Body '{"noticeDays":0}' -SkipHttpErrorCheck
+                Assert ($bad.StatusCode -eq 400 -and $bad.Content -match 'standard') "retire without a standard: $($bad.StatusCode) $($bad.Content)"
+                Api PUT '/sam/overlaps/compression/apps/7-zip' @{ decision = 'standard' } -Session $s | Out-Null
+                Api PUT '/sam/overlaps/compression/apps/winrar' @{ decision = 'retire' } -Session $s | Out-Null
+                $no = Invoke-WebRequest "$base/api/v1/sam/overlaps/compression/apps/7-zip/block" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck
+                Assert ($no.StatusCode -eq 409) "blocking the standard: $($no.StatusCode)"
+                $b = Api POST '/sam/overlaps/compression/apps/winrar/block' @{} -Session $s
+                Assert ($b.created -ge 1) "block: $($b | ConvertTo-Json -Compress)"
+                $r = Api POST '/sam/overlaps/compression/apps/winrar/retire' @{ noticeDays = 0 } -Session $s
+                Assert ($r.added -eq 1) "retire: $($r | ConvertTo-Json -Compress)"
+                $id = @($r.ids)[0]
+                $deadline = (Get-Date).AddMinutes(6); $item = $null
+                do {
+                    & $exe --checkin-now *> $null; Start-Sleep 8
+                    Api POST '/sam/reclaim/run' -Session $s | Out-Null
+                    $item = @(Api GET '/sam/reclaim/items?state=all&q=WinRAR' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $id
+                } while ($item.state -notin 'reclaimed', 'failed' -and (Get-Date) -lt $deadline)
+                Assert ($item.state -eq 'reclaimed') "item $($item.state): $($item.detail)"
+                $n = (Api GET "/activity?kind=notice&assetId=$($script:agentAsset)" -Session $s).items | Select-Object -First 1
+                Assert ($n.target -match '7-Zip' -and $n.target -match 'standard') "notice: $($n.target)"
+                Assert (-not (Test-Path $rarKey)) 'WinRAR (CI) is still installed'
+                $after = ((Api GET '/sam/overlaps' -Session $s).functions | Where-Object key -eq 'compression').apps | Where-Object key -eq 'winrar'
+                Assert ($after.stats.blocked -and $after.stats.removed -ge 1) "after: $($after | ConvertTo-Json -Compress -Depth 3)"
+                "overlap found ($($fn.installed) compression tools, $($fn.devicesWithSeveral) device(s) with several); retire refused without a standard; WinRAR blocked ($($b.created) rule(s)) and removed by the agent; notice: $($n.target)"
+            } finally {
+                Remove-Item $zipKey, $rarKey -Recurse -Force -ErrorAction SilentlyContinue
+                try {
+                    foreach ($rule in @(Api GET '/deployment/rules?action=block&q=WinRAR' -Session $s | ForEach-Object { $_ } | Where-Object catalogKey -eq 'winrar')) { Api DELETE "/deployment/rules/$($rule.id)" -Session $s | Out-Null }
+                    Api PUT '/sam/overlaps/compression/apps/winrar' @{ decision = $null } -Session $s | Out-Null
+                    Api PUT '/sam/overlaps/compression/apps/7-zip' @{ decision = $null } -Session $s | Out-Null
+                } catch { }
             }
         } | Out-Null
 

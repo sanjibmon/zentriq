@@ -26,6 +26,7 @@
     <!-- Zentriq Assistant (build 145): the customer documentation, searched offline and given to the AI model as context. -->
     <EmbeddedResource Include="..\..\docs\*.md" Exclude="..\..\docs\test-report.md;..\..\docs\code-signing.md" LogicalName="Zentriq.Docs.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\license-catalog.json" LogicalName="Zentriq.Licenses.Catalog.json" />
+    <EmbeddedResource Include="Resources\software-functions.json" LogicalName="Zentriq.Licenses.SoftwareFunctions.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Zentriq.Tests" />

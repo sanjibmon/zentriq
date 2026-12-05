@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Zentriq.Infrastructure.Audit;
 using Zentriq.Infrastructure.Database;
+using Zentriq.Infrastructure.Deployment;
 using Zentriq.Infrastructure.Licenses;
 using Zentriq.Infrastructure.Mail;
 using Zentriq.Infrastructure.Secrets;
@@ -12,7 +14,7 @@ namespace Zentriq.Tests;
 
 /// <summary>Build 161: licence reclamation — rules that find unused installations (software metering) and Microsoft 365
 /// licences of disabled or inactive users, the notice to the user, the grace period in which use keeps the licence,
-/// the removal and the value reclaimed.</summary>
+/// the removal and the value reclaimed; overlapping software (applications that do the same job) and retiring them.</summary>
 public sealed class Release161Tests : IAsyncLifetime
 {
     private readonly TestDatabase _db = new();
@@ -52,6 +54,29 @@ public sealed class Release161Tests : IAsyncLifetime
             "{\"error\":{\"code\":\"Request_BadRequest\",\"message\":\"User license is inherited from a group membership and it cannot be removed directly from the user.\"}}"));
         Assert.Contains("no longer exists", M365Sync.AssignLicenseError(HttpStatusCode.NotFound, "{}"));
         Assert.Contains("(500", M365Sync.AssignLicenseError(HttpStatusCode.InternalServerError, "not json"));
+    }
+
+    [Fact]
+    public void Software_functions_point_at_the_catalogue()
+    {
+        var catalog = SoftwareCatalog.Standard;
+        Assert.True(Overlaps.Functions.Count >= 15);
+        Assert.Equal(Overlaps.Functions.Count, Overlaps.Functions.Select(f => f.Key).Distinct().Count());
+        foreach (var f in Overlaps.Functions)
+        {
+            foreach (var k in f.CatalogKeys) Assert.True(catalog.Find(k) is not null, $"{f.Key}: {k} is not in the catalogue");
+            Assert.True(f.CatalogKeys.Count + f.Extra.Count >= 2, $"{f.Key} has fewer than two applications");
+            Assert.All(f.Extra, x => Assert.NotEmpty(x.NamePatterns));
+        }
+        Assert.False(Overlaps.Functions.Single(f => f.Key == "browsers").Enabled);   // several browsers are normal
+        var apps = Overlaps.Apps(catalog.Entries);
+        Assert.Contains(apps, a => a.FunctionKey == "compression" && a.Key == "7-zip");
+        Assert.Contains(apps, a => a.FunctionKey == "screenshots" && a.Key == "snagit");
+        // The organisation's own entry of a key replaces the built-in one.
+        var own = new SoftwareCatalog.Entry { Key = "winrar", Name = "WinRAR (ours)", NamePatterns = ["WinRAR*"], BuiltIn = false };
+        Assert.Equal("WinRAR (ours)", Overlaps.Apps(catalog.Entries.Append(own)).Single(a => a.Key == "winrar").Name);
+        Assert.Contains("7-Zip as the standard", Reclamation.NoticeText("WinRAR", 14, "7-Zip"));
+        Assert.Contains("in 14 day(s)", Reclamation.NoticeText("WinRAR", 14, "7-Zip"));
     }
 
     // ---- PostgreSQL ---------------------------------------------------------------------------------------------------
@@ -289,6 +314,80 @@ public sealed class Release161Tests : IAsyncLifetime
         await Scalar(ds, "UPDATE zentriq.sam_cloud_users SET last_sign_in = now() WHERE user_id = 'u3'");
         Assert.Equal(1, (await reclaim.RunAsync(default)).Kept);
         Assert.Equal("kept", await StateOf(ds, carl));
+    }
+
+    [DbFact]
+    public async Task Overlapping_applications_are_found_and_a_retired_one_is_removed_naming_the_standard()
+    {
+        await new SqlMigrator(NullLogger<SqlMigrator>.Instance).MigrateAsync(_db.OwnerConnection, _db.App, "1.1.0-test");
+        await using var ds = NpgsqlDataSource.Create(_db.AppConnection);
+        var keys = new AppSecrets { CredentialKey = SecretStore.NewKey() };
+        var protector = new CredentialProtector(() => keys);
+        var reclaim = new Reclamation(ds, new M365Sync(ds, protector), new MailService(ds, protector), new AuditWriter(ds));
+
+        async Task<Guid> Pc(string name, params (string Name, string Publisher)[] sw)
+        {
+            var a = (Guid)(await Scalar(ds, "INSERT INTO zentriq.assets (hostname, category, status, os_family) VALUES (@h, 'endpoint', 'active', 'windows') RETURNING id", ("h", name)))!;
+            await using (var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.161', 'active', @c, 'windows-x64', now())"))
+            {
+                cmd.Parameters.AddWithValue("a", a);
+                cmd.Parameters.AddWithValue("c", new[] { "software-uninstall", "user-notice" });
+                await cmd.ExecuteNonQueryAsync();
+            }
+            foreach (var (n, p) in sw) await Scalar(ds, "INSERT INTO zentriq.software_inventory (asset_id, name, publisher, version) VALUES (@a, @n, @p, '1')", ("a", a), ("n", n), ("p", p));
+            return a;
+        }
+        var both = await Pc("PC-BOTH", ("7-Zip 23.01 (x64)", "Igor Pavlov"), ("WinRAR 6.24 (64-bit)", "win.rar GmbH"), ("Foxit PDF Reader", "Foxit Software Inc."));
+        await Pc("PC-7Z", ("7-Zip 23.01 (x64)", "Igor Pavlov"));
+        await Pc("PC-FAKE", ("WinRAR 6.24 (64-bit)", "Someone Else"));   // another publisher: not WinRAR
+        await Scalar(ds, "INSERT INTO zentriq.software_usage_devices (asset_id, since, reported_at) VALUES (@a, current_date - 100, now())", ("a", both));
+        await Scalar(ds, """
+            INSERT INTO zentriq.software_usage (asset_id, day, path, exe, product, user_name, minutes, launches)
+            VALUES (@a, current_date - 3, 'C:\Program Files\WinRAR\WinRAR.exe', 'WinRAR.exe', 'WinRAR', 'CONTOSO\anna', 5, 1)
+            """, ("a", both));
+
+        JsonElement Fn(JsonElement root, string key) => root.GetProperty("functions").EnumerateArray().Single(f => f.GetProperty("key").GetString() == key);
+        JsonElement App(JsonElement fn, string key) => fn.GetProperty("apps").EnumerateArray().Single(a => a.GetProperty("key").GetString() == key);
+        var root = JsonDocument.Parse(await Overlaps.LoadAsync(ds, default)).RootElement;
+        var zip = Fn(root, "compression");
+        Assert.True(zip.GetProperty("overlap").GetBoolean());
+        Assert.Equal(2, zip.GetProperty("installed").GetInt32());
+        Assert.Equal(1, zip.GetProperty("devicesWithSeveral").GetInt64());
+        Assert.Equal(2, App(zip, "7-zip").GetProperty("stats").GetProperty("devices").GetInt64());
+        var rar = App(zip, "winrar").GetProperty("stats");
+        Assert.Equal(1, rar.GetProperty("devices").GetInt64());
+        Assert.Equal(1, rar.GetProperty("used").GetInt64());
+        Assert.Equal(1, rar.GetProperty("metered").GetInt64());
+        Assert.False(Fn(root, "pdf").GetProperty("overlap").GetBoolean());   // one PDF reader only
+
+        // A function switched off is not an overlap.
+        await Scalar(ds, "INSERT INTO zentriq.software_function_settings (function_key, enabled) VALUES ('compression', false)");
+        Assert.False(Fn(JsonDocument.Parse(await Overlaps.LoadAsync(ds, default)).RootElement, "compression").GetProperty("overlap").GetBoolean());
+        await Scalar(ds, "UPDATE zentriq.software_function_settings SET enabled = true");
+
+        // One standard per function.
+        await Scalar(ds, "INSERT INTO zentriq.software_function_decisions (function_key, app_key, decision) VALUES ('compression', '7-zip', 'standard'), ('compression', 'winrar', 'retire')");
+        await Assert.ThrowsAsync<PostgresException>(() => Scalar(ds, "INSERT INTO zentriq.software_function_decisions (function_key, app_key, decision) VALUES ('compression', 'peazip', 'standard')"));
+
+        // Retired: removed with a notice naming the standard; using it does not keep it.
+        var product = (Guid)(await Scalar(ds, """
+            INSERT INTO zentriq.sam_products (name, publisher, name_patterns, publisher_patterns, needs_license, catalog_key)
+            VALUES ('WinRAR', 'win.rar GmbH', '{WinRAR*}', '{win.rar GmbH}', false, 'app:winrar') RETURNING id
+            """))!;
+        var (added, _) = await reclaim.AddChosenAsync(product, [both], 0, "admin@contoso.com", default, replacement: "7-Zip");
+        var id = Assert.Single(added);
+        Assert.Equal("retire", await Scalar(ds, "SELECT purpose FROM zentriq.sam_reclaim_items WHERE id = @id", ("id", id)));
+        Assert.Contains("7-Zip as the standard", (string)(await Scalar(ds, "SELECT target FROM zentriq.asset_actions WHERE kind = 'notice' AND asset_id = @a", ("a", both)))!);
+        await Scalar(ds, """
+            INSERT INTO zentriq.software_usage (asset_id, day, path, exe, product, user_name, minutes, launches)
+            VALUES (@a, current_date, 'C:\Program Files\WinRAR\WinRAR.exe', 'WinRAR.exe', 'WinRAR', 'CONTOSO\anna', 5, 1)
+            """, ("a", both));
+        var o = await reclaim.RunAsync(default);
+        Assert.Equal(0, o.Kept);
+        Assert.Equal(1, o.Started);
+        var app = App(Fn(JsonDocument.Parse(await Overlaps.LoadAsync(ds, default)).RootElement, "compression"), "winrar").GetProperty("stats");
+        Assert.Equal("retire", app.GetProperty("decision").GetString());
+        Assert.Equal(1, app.GetProperty("removing").GetInt64());
     }
 
     private sealed class Graph(Func<HttpRequestMessage, (HttpStatusCode, string)> answer) : HttpMessageHandler

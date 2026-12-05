@@ -1,4 +1,7 @@
--- V0052 (build 161): licence reclamation.
+-- V0052 (build 161): licence reclamation and overlapping software.
+--  * software_function_settings / software_function_decisions: which software functions (PDF, compression, remote
+--    access …) are checked for overlaps, and per application the decision: the standard, also allowed, or retire.
+--  * sam_reclaim_items.purpose: 'unused' (not used) or 'retire' (replaced by the standard, named in replacement).
 --  * sam_reclaim_rules: which licences are taken back automatically — installed software not used for N days (software
 --    metering) or Microsoft 365 licences of disabled or inactive users — in preview, approve-first or automatic mode.
 --  * sam_reclaim_items: each licence found by a rule (or chosen in the console) and where it stands: waiting for
@@ -49,6 +52,8 @@ CREATE TABLE sam_reclaim_items (
     user_email       text,                 -- who is told (the custodian or the user's mail)
     last_used        date,                 -- last use (installed) or last sign-in (Microsoft 365)
     reason           text NOT NULL,
+    purpose          text NOT NULL DEFAULT 'unused' CHECK (purpose IN ('unused','retire')),
+    replacement      text,                 -- retire: the standard application to use instead
     state            text NOT NULL DEFAULT 'candidate'
                      CHECK (state IN ('preview','candidate','notified','reclaiming','reclaimed','kept','excluded','failed','cancelled')),
     due_at           timestamptz,          -- end of the grace period
@@ -80,3 +85,23 @@ ALTER TABLE asset_actions ADD CONSTRAINT asset_actions_kind_check
 ALTER TABLE asset_actions DROP CONSTRAINT IF EXISTS asset_actions_operation_check;
 ALTER TABLE asset_actions ADD CONSTRAINT asset_actions_operation_check
     CHECK (operation IN ('start','stop','restart','uninstall','update','install','pause','resume','disable','protect','unprotect','scan','run','show'));
+
+-- Overlapping software: functions are built in (Resources/software-functions.json); these keep the choices.
+CREATE TABLE software_function_settings (
+    function_key text PRIMARY KEY CHECK (length(function_key) BETWEEN 1 AND 60),
+    enabled      boolean NOT NULL,
+    updated_by   text,
+    updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE software_function_decisions (
+    function_key text NOT NULL CHECK (length(function_key) BETWEEN 1 AND 60),
+    app_key      text NOT NULL CHECK (length(app_key) BETWEEN 1 AND 120),
+    decision     text NOT NULL CHECK (decision IN ('standard','allowed','retire')),
+    note         text CHECK (note IS NULL OR length(note) <= 1000),
+    decided_by   text,
+    decided_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (function_key, app_key)
+);
+-- One standard per function.
+CREATE UNIQUE INDEX ux_software_function_standard ON software_function_decisions (function_key) WHERE decision = 'standard';
