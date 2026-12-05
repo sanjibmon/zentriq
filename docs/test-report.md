@@ -1,6 +1,44 @@
 # Test report
 
-Latest: GitHub Actions run 47042684657, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 47569950720, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.163` (pre-release, **unsigned**), package version **1.1.1.163**, commit `559204d`.
+Results: unit + PostgreSQL integration tests **572 PASS** (574, 2 skipped); installer acceptance **100 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 52);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.622.0) **clean**.
+
+New in build 163: licence reclamation and overlapping software (Software Licenses). **Reclamation**: rules per
+product find installations nobody has used for a chosen number of days (software metering) or Microsoft 365 licences
+of users who have not signed in or used the apps; a rule starts in preview, then approve-first or automatic. The
+user is told first (a notice in the Zentriq tray on Windows, an e-mail to the device's custodian), using the software
+during the notice period keeps it, and when the period ends the agent uninstalls it or Zentriq removes the Microsoft
+365 licence (only when the connection allows it). The value of each reclaimed licence is saved and its allocation
+freed; IT can also reclaim chosen devices from a product's page (T108). **Overlapping software**: 17 functions
+(compression, PDF, remote access, …) show which applications do the same job and on how many devices; IT picks a
+standard per function, blocks others for new installations and retires them, with a notice that names the standard
+(T109). Runs 47545124041 (build 161) and 47557483059 (build 162) were not used: both failures were in the new tests
+themselves (an error reply read as bytes; a subscription licence without an end date).
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `3e0961736f8253577ecb4dea9a67b145e08ac915852b831a23291cdaf832f24a` |
+| Zentriq.msi | `6b9be3866c5e7910e112f1c58b84a7ea8ba948745c432cc3be38301e8fe3e850` |
+| ZentriqAgent-x64.msi | `46744ce94a895d4b626e30c96b911c45be68d9aca1d25e0257accd433a082eb8` |
+| zentriq-agent-macos-arm64.pkg | `5074584f0c4adae5c56e9533b21b2e3e58bbac7f0d74f7c67d8eb30067a4f919` |
+| zentriq-agent-macos-x64.pkg | `d5ec4b54d39f80ebb13bcae2629093960a2903605264846e107263a73daedd65` |
+| zentriq-agent-linux-x64.deb | `d1e1de4d0b4b33396de691b8365bf20763e3f914f2c2ee72c94e668b3e4522c2` |
+| zentriq-agent-linux-x64.rpm | `33aba96bc0caf06461f7e129dae985a6a2c2757210edb5f60ea6615d4bc33fde` |
+| zentriq-agent-linux-x64.tar.gz | `5f32f6404e6a65dd61948ec0b3d9860b1b43dce40a3d443cc3711613c6bb0651` |
+| zentriq-agent-linux-arm64.deb | `13af95fcaf323137e1beda961676bc3a8576f633517fdee6d64ba8fedf8044a9` |
+| zentriq-agent-linux-arm64.rpm | `9b90cdc9de60ccdbd69514c2dd5519ba980454a432728394bddc62ce6331452c` |
+| zentriq-agent-linux-arm64.tar.gz | `e2107f635aa28ce25a9e634b0b65277089ca3104c60ee33fa7f8457cfc502efe` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `049a342783ebc52632f60e63372c4d102dafd79f9623060bf97611945eb9c26b` |
+| Zentriq-1.1.1-docs.zip | `cc5a081643e95b0b8d03663a448905e6ad4e4e08e09ddcebaa8c7cd94d09201a` |
+
+## Build 160
+
+GitHub Actions run 47042684657, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.160` (pre-release, **unsigned**), package version **1.1.1.160**, commit `0ad20b3`.
 Results: unit + PostgreSQL integration tests **565 PASS** (567, 2 skipped); installer acceptance **98 passed, 0
