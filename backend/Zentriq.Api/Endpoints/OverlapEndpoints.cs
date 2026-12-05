@@ -8,7 +8,7 @@ using Zentriq.Infrastructure.Licenses;
 namespace Zentriq.Api.Endpoints;
 
 /// <summary>
-/// Overlapping software (build 161), under Software License Management: applications that do the same job installed
+/// Overlapping software (build 162), under Software License Management: applications that do the same job installed
 /// side by side, the standard per function, and retiring the others (block new installations, remove them with a
 /// notice that names the standard). Reading needs licenses.view; decisions licenses.manage; blocking also
 /// deploy.manage (application control); removing also software.uninstall.

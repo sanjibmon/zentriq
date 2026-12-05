@@ -1,4 +1,4 @@
--- V0052 (build 161): licence reclamation and overlapping software.
+-- V0052 (build 162): licence reclamation and overlapping software.
 --  * software_function_settings / software_function_decisions: which software functions (PDF, compression, remote
 --    access …) are checked for overlaps, and per application the decision: the standard, also allowed, or retire.
 --  * sam_reclaim_items.purpose: 'unused' (not used) or 'retire' (replaced by the standard, named in replacement).

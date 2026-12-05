@@ -1699,7 +1699,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T108: licence reclamation (build 161) ----
+        # ---- T108: licence reclamation (build 162) ----
         Check 'T108' 'Licence reclamation: a rule needs a metered product and starts in preview; an unused installation chosen on the product page is announced to the signed-in user by the agent, removed after the notice period by the agent, and counted as reclaimed with the value saved; the allocation is freed' {
             $s = Login
             $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
@@ -1721,7 +1721,7 @@ if (-not $installed) {
                 $p = Api POST '/sam/products' @{ name = 'CI Reclaim App'; namePatterns = @('CI Reclaim App'); metric = 'device' } -Session $s
                 $bad = Invoke-WebRequest "$base/api/v1/sam/reclaim/rules" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
                     -Body (@{ name = 'CI reclaim'; source = 'installed'; productId = $p.id; mode = 'approve'; unusedDays = 30; noticeDays = 0 } | ConvertTo-Json)
-                Assert ($bad.StatusCode -eq 400 -and $bad.Content -match 'metering') "rule without programs: $($bad.StatusCode) $($bad.Content)"
+                Assert ($bad.StatusCode -eq 400 -and (Body $bad) -match 'metering') "rule without programs: $($bad.StatusCode) $(Body $bad)"
                 Api PUT "/sam/products/$($p.id)" @{ name = 'CI Reclaim App'; namePatterns = @('CI Reclaim App'); exePatterns = @('ci-reclaim.exe'); metric = 'device' } -Session $s | Out-Null
                 $rule = Api POST '/sam/reclaim/rules' @{ name = 'CI reclaim'; source = 'installed'; productId = $p.id; unusedDays = 30; noticeDays = 0 } -Session $s
                 $rules = @(Api GET '/sam/reclaim/rules' -Session $s | ForEach-Object { $_ })
@@ -1759,7 +1759,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T109: overlapping software (build 161) ----
+        # ---- T109: overlapping software (build 162) ----
         Check 'T109' 'Overlapping software: two compression tools on the device are found as an overlap; retiring needs a standard; the retired one is blocked for new installations and removed by the agent with a notice that names the standard' {
             $s = Login
             $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
@@ -1782,7 +1782,7 @@ if (-not $installed) {
                 } while (-not ($rar.stats.devices -ge 1 -and $zip.stats.devices -ge 1) -and (Get-Date) -lt $deadline)
                 Assert ($fn.overlap -and $fn.devicesWithSeveral -ge 1) "compression: $($fn | ConvertTo-Json -Compress -Depth 4)"
                 $bad = Invoke-WebRequest "$base/api/v1/sam/overlaps/compression/apps/winrar/retire" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -Body '{"noticeDays":0}' -SkipHttpErrorCheck
-                Assert ($bad.StatusCode -eq 400 -and $bad.Content -match 'standard') "retire without a standard: $($bad.StatusCode) $($bad.Content)"
+                Assert ($bad.StatusCode -eq 400 -and (Body $bad) -match 'standard') "retire without a standard: $($bad.StatusCode) $(Body $bad)"
                 Api PUT '/sam/overlaps/compression/apps/7-zip' @{ decision = 'standard' } -Session $s | Out-Null
                 Api PUT '/sam/overlaps/compression/apps/winrar' @{ decision = 'retire' } -Session $s | Out-Null
                 $no = Invoke-WebRequest "$base/api/v1/sam/overlaps/compression/apps/7-zip/block" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck

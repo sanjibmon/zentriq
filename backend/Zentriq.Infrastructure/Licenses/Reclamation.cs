@@ -6,7 +6,7 @@ using Zentriq.Infrastructure.Mail;
 namespace Zentriq.Infrastructure.Licenses;
 
 /// <summary>
-/// Licence reclamation (build 161). Rules find licences that are not used — installed software without use for N days
+/// Licence reclamation (build 162). Rules find licences that are not used — installed software without use for N days
 /// (software metering) or Microsoft 365 licences of disabled or inactive users — and take them back:
 /// <list type="number">
 /// <item><b>Found</b>: <c>preview</c> (only listed), <c>candidate</c> (waits for approval; automatic rules approve at once).</item>

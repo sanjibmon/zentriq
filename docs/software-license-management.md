@@ -146,7 +146,7 @@ for how long**, so licences of software nobody uses can be reclaimed.
 * **Settings › Software Metering**: on by default; turning it off tells every agent at its next check-in to stop and
   to delete the totals it keeps.
 
-## Licence reclamation (build 161)
+## Licence reclamation (build 162)
 
 *Software Licenses › Reclamation* takes back licences nobody uses, so they can be given to someone else instead of
 buying new ones.
@@ -156,7 +156,7 @@ buying new ones.
 | | Installed software | Microsoft 365 |
 |---|---|---|
 | Finds | Installations not used for *N* days (14–730, default 90) on devices that have been metering for at least that long. The product needs its programs for metering (*Used when running*). Servers are left out unless the rule includes them. | Users holding one of the product's licence types who are **disabled** (left the company), **inactive** (no sign-in for *N* days) or either. |
-| Told | The signed-in user, by a notification of the Zentriq tray (Windows agent of build 161 or later), and the device's custodian (Asset Lifecycle) by e-mail when e-mail is set up. | Nobody (the account is not used). |
+| Told | The signed-in user, by a notification of the Zentriq tray (Windows agent of build 162 or later), and the device's custodian (Asset Lifecycle) by e-mail when e-mail is set up. | Nobody (the account is not used). |
 | Kept | When a program of the product runs during the notice period. | When the user signs in during the notice period. |
 | Taken back | The Zentriq Agent uninstalls it (as *Uninstall* in Software Inventory). The device's allocations of the product are released. | The licence is removed from the user in Microsoft 365 (see below). |
 
@@ -192,7 +192,7 @@ installed software, a rule that removes it (approve-first or automatic) and *Rec
 `licenses.reclaim_run`. The notice and the uninstall on each device are in the *Activity Log* (kinds *notice* and
 *uninstall*).
 
-## Overlapping software (build 161)
+## Overlapping software (build 162)
 
 *Software Licenses › Overlapping Software* shows applications that do the same job installed side by side — four PDF
 tools, three ways to zip a file, several remote access tools — so the organisation can settle on one and stop paying
@@ -233,7 +233,7 @@ Audit: `licenses.overlap_function`, `licenses.overlap_decision`, `licenses.overl
 
 *Cloud Licences › Connect*: an app registration with the Microsoft Graph **application** permissions
 Organization.Read.All, User.Read.All, Application.Read.All, GroupMember.Read.All (optional AuditLog.Read.All for the
-last sign-in, which needs Entra ID P1) and admin consent, and a client secret. Zentriq only reads (unless the connection allows licence reclamation, build 161). Every 6 hours (and
+last sign-in, which needs Entra ID P1) and admin consent, and a client secret. Zentriq only reads (unless the connection allows licence reclamation, build 162). Every 6 hours (and
 *Sync Now*) it reads:
 
 * licences bought and assigned (`subscribedSkus`) and the subscriptions' renewal / expiry dates (`directory/subscriptions`);
@@ -256,8 +256,8 @@ Microsoft 365, end date = next renewal or expiry). Free and self-service licence
 | `GET /api/v1/sam/inventory/software`, `/sam/inventory/versions?productId=` or `?name=` | Software, publishers and versions found in the inventory (pick lists) |
 | `GET /api/v1/sam/alerts`, `POST /sam/alerts/{id}/dismiss`, `POST /sam/evaluate`, `GET/PUT /sam/settings` | Alerts, settings |
 | `GET /api/v1/sam/usage?days=`, `/sam/usage/program?exe=`, `/sam/usage/device/{assetId}` | Software metering |
-| `GET /api/v1/sam/reclaim/summary`, `/sam/reclaim/products`, `GET/POST /sam/reclaim/rules`, `PUT/DELETE /sam/reclaim/rules/{id}`, `GET /sam/reclaim/items?state=&productId=&ruleId=&q=`, `POST /sam/reclaim/items` (product page › Reclaim: `productId`, `assetIds`, `noticeDays`), `POST /sam/reclaim/items/decide` (`approve`, `retry`, `exclude`, `include`, `cancel`), `POST /sam/reclaim/run` | Licence reclamation (build 161) |
-| `GET /api/v1/sam/overlaps`, `/sam/overlaps/{function}/apps/{app}/devices`, `PUT /sam/overlaps/{function}` (`enabled`), `PUT /sam/overlaps/{function}/apps/{app}` (`decision`: `standard`, `allowed`, `retire` or null; `note`), `POST /sam/overlaps/{function}/apps/{app}/block` (`groupId`), `POST /sam/overlaps/{function}/apps/{app}/retire` (`noticeDays`) | Overlapping software (build 161) |
+| `GET /api/v1/sam/reclaim/summary`, `/sam/reclaim/products`, `GET/POST /sam/reclaim/rules`, `PUT/DELETE /sam/reclaim/rules/{id}`, `GET /sam/reclaim/items?state=&productId=&ruleId=&q=`, `POST /sam/reclaim/items` (product page › Reclaim: `productId`, `assetIds`, `noticeDays`), `POST /sam/reclaim/items/decide` (`approve`, `retry`, `exclude`, `include`, `cancel`), `POST /sam/reclaim/run` | Licence reclamation (build 162) |
+| `GET /api/v1/sam/overlaps`, `/sam/overlaps/{function}/apps/{app}/devices`, `PUT /sam/overlaps/{function}` (`enabled`), `PUT /sam/overlaps/{function}/apps/{app}` (`decision`: `standard`, `allowed`, `retire` or null; `note`), `POST /sam/overlaps/{function}/apps/{app}/block` (`groupId`), `POST /sam/overlaps/{function}/apps/{app}/retire` (`noticeDays`) | Overlapping software (build 162) |
 
 ## Tests
 

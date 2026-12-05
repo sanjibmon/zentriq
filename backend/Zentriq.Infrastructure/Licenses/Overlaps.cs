@@ -7,7 +7,7 @@ using Zentriq.Infrastructure.Deployment;
 namespace Zentriq.Infrastructure.Licenses;
 
 /// <summary>
-/// Overlapping software (build 161): applications that do the same job (PDF, compression, remote access, password
+/// Overlapping software (build 162): applications that do the same job (PDF, compression, remote access, password
 /// managers …) installed side by side. Functions are built in (Resources/software-functions.json) and point at entries of
 /// the software catalogue (plus a few applications of their own); the organisation picks a standard per function and
 /// marks the others allowed or to retire. Retiring blocks new installations (application control) and removes the
