@@ -9,7 +9,7 @@ namespace Zentriq.Worker;
 /// <list type="bullet">
 /// <item>every 15 minutes the licence position, expiry dates, Windows / Office activation and web app accounts are
 /// evaluated; new alerts are announced (bell, e-mail digest, integration events);</item>
-/// <item>then licence reclamation follows up its rules: candidates, notices, removals and results (build 162);</item>
+/// <item>then licence reclamation follows up its rules: candidates, notices, removals and results (build 163);</item>
 /// <item>every 6 hours each Microsoft 365 connection is read (licences, users, single sign-on apps);</item>
 /// <item>every week the IEEE MAC address vendor registry is downloaded (when the server has internet access).</item>
 /// </list>

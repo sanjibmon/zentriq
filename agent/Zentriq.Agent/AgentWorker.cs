@@ -410,7 +410,7 @@ internal sealed class AgentWorker
     }
 
     /// <summary>
-    /// A message from IT for the people signed in on this device (licence reclamation, build 162): shown by the tray of
+    /// A message from IT for the people signed in on this device (licence reclamation, build 163): shown by the tray of
     /// every signed-in user as a notification.
     /// </summary>
     private static (bool, string?, string) ShowNotice(string text, string? user)

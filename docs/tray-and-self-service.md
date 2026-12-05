@@ -31,7 +31,7 @@ menu: **Software Center**, **Get Remote Help**, **Device Information** and **Che
   once, **Deny** shows "Not approved" in the Software Center. The user gets a notification when an installation ends.
 * Every installation is listed in *Deployments* and in the *Activity Log*.
 
-## Notices from IT (build 162)
+## Notices from IT (build 163)
 
 The tray shows messages IT sends to the people signed in on the device as notifications. For now that is the notice
 that software nobody uses will be removed (*Software Licenses › Reclamation*), with when and how to keep it. Each

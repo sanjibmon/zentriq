@@ -1699,7 +1699,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T108: licence reclamation (build 162) ----
+        # ---- T108: licence reclamation (build 163) ----
         Check 'T108' 'Licence reclamation: a rule needs a metered product and starts in preview; an unused installation chosen on the product page is announced to the signed-in user by the agent, removed after the notice period by the agent, and counted as reclaimed with the value saved; the allocation is freed' {
             $s = Login
             $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
@@ -1729,7 +1729,7 @@ if (-not $installed) {
                 Assert ($r1.mode -eq 'preview' -and $r1.metered) "rule: $($r1 | ConvertTo-Json -Compress)"
                 $run = Api POST '/sam/reclaim/run' -Session $s
                 Assert ($run.found -eq 0) "a preview rule took on licences: $($run | ConvertTo-Json -Compress)"
-                $l = Api POST '/sam/licenses' @{ productId = $p.id; name = 'CI reclaim licences'; licenseType = 'subscription'; quantity = 5; unitCost = 25; currency = 'USD' } -Session $s
+                $l = Api POST '/sam/licenses' @{ productId = $p.id; name = 'CI reclaim licences'; licenseType = 'subscription'; quantity = 5; unitCost = 25; currency = 'USD'; endDate = (Get-Date).AddYears(1).ToString('yyyy-MM-dd') } -Session $s
                 Api POST "/sam/licenses/$($l.id)/allocations" @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
 
                 # Product page › Reclaim, no notice period: the user is told, then the agent removes it.
@@ -1759,7 +1759,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T109: overlapping software (build 162) ----
+        # ---- T109: overlapping software (build 163) ----
         Check 'T109' 'Overlapping software: two compression tools on the device are found as an overlap; retiring needs a standard; the retired one is blocked for new installations and removed by the agent with a notice that names the standard' {
             $s = Login
             $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'

@@ -376,7 +376,7 @@ public sealed class M365Sync(NpgsqlDataSource ds, CredentialProtector protector,
     }
 
     /// <summary>
-    /// Removes one licence from one user (licence reclamation, build 162): <c>POST /users/{id}/assignLicense</c> with
+    /// Removes one licence from one user (licence reclamation, build 163): <c>POST /users/{id}/assignLicense</c> with
     /// <c>removeLicenses</c>. Only when the connection allows it; needs the Graph application permission
     /// LicenseAssignment.ReadWrite.All. A licence assigned through a group cannot be removed from the user.
     /// </summary>

@@ -7,7 +7,7 @@ using Zentriq.Infrastructure.Licenses;
 namespace Zentriq.Api.Endpoints;
 
 /// <summary>
-/// Licence reclamation (build 162), under Software License Management: rules that take back unused licences (installed
+/// Licence reclamation (build 163), under Software License Management: rules that take back unused licences (installed
 /// software without use, Microsoft 365 licences of disabled or inactive users), the items they found and where each
 /// stands, decisions (approve, exclude, cancel, retry) and the value reclaimed.
 /// Reading needs licenses.view; rules and decisions need licenses.manage; anything that removes installed software

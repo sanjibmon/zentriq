@@ -12,10 +12,10 @@ using Zentriq.Infrastructure.Secrets;
 
 namespace Zentriq.Tests;
 
-/// <summary>Build 162: licence reclamation — rules that find unused installations (software metering) and Microsoft 365
+/// <summary>Build 163: licence reclamation — rules that find unused installations (software metering) and Microsoft 365
 /// licences of disabled or inactive users, the notice to the user, the grace period in which use keeps the licence,
 /// the removal and the value reclaimed; overlapping software (applications that do the same job) and retiring them.</summary>
-public sealed class Release162Tests : IAsyncLifetime
+public sealed class Release163Tests : IAsyncLifetime
 {
     private readonly TestDatabase _db = new();
     public Task InitializeAsync() => _db.InitializeAsync();
@@ -92,7 +92,7 @@ public sealed class Release162Tests : IAsyncLifetime
     private static async Task<Guid> Device(NpgsqlDataSource ds, string name, int meteredDays, int? usedDaysAgo, string user = "CONTOSO\\anna", string category = "endpoint")
     {
         var asset = (Guid)(await Scalar(ds, "INSERT INTO zentriq.assets (hostname, category, status, os_family) VALUES (@h, @c, 'active', 'windows') RETURNING id", ("h", name), ("c", category)))!;
-        await using (var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.162', 'active', @c, 'windows-x64', now())"))
+        await using (var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.163', 'active', @c, 'windows-x64', now())"))
         {
             cmd.Parameters.AddWithValue("a", asset);
             cmd.Parameters.AddWithValue("c", new[] { "software-uninstall", "user-notice" });
@@ -328,7 +328,7 @@ public sealed class Release162Tests : IAsyncLifetime
         async Task<Guid> Pc(string name, params (string Name, string Publisher)[] sw)
         {
             var a = (Guid)(await Scalar(ds, "INSERT INTO zentriq.assets (hostname, category, status, os_family) VALUES (@h, 'endpoint', 'active', 'windows') RETURNING id", ("h", name)))!;
-            await using (var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.162', 'active', @c, 'windows-x64', now())"))
+            await using (var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.163', 'active', @c, 'windows-x64', now())"))
             {
                 cmd.Parameters.AddWithValue("a", a);
                 cmd.Parameters.AddWithValue("c", new[] { "software-uninstall", "user-notice" });
