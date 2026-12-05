@@ -84,7 +84,7 @@ ALTER TABLE asset_actions ADD CONSTRAINT asset_actions_kind_check
     CHECK (kind IN ('service','uninstall','agent-update','remote-support','agent-control','deploy','patch','script','notice'));
 ALTER TABLE asset_actions DROP CONSTRAINT IF EXISTS asset_actions_operation_check;
 ALTER TABLE asset_actions ADD CONSTRAINT asset_actions_operation_check
-    CHECK (operation IN ('start','stop','restart','uninstall','update','install','pause','resume','disable','protect','unprotect','scan','run','show'));
+    CHECK (operation IN ('start','stop','restart','uninstall','update','install','pause','resume','disable','protect','unprotect','scan','run','health','show'));
 
 -- Overlapping software: functions are built in (Resources/software-functions.json); these keep the choices.
 CREATE TABLE software_function_settings (
