@@ -4,6 +4,7 @@ using Zentriq.Infrastructure.Agents;
 using Zentriq.Infrastructure.Audit;
 using Zentriq.Infrastructure.Configuration;
 using Zentriq.Infrastructure.Deployment;
+using Zentriq.Infrastructure.Licensing;
 
 namespace Zentriq.Api.Endpoints;
 
@@ -15,11 +16,25 @@ namespace Zentriq.Api.Endpoints;
 ///   POST /api/agent/v1/tray/install          install one (or ask IT when it needs approval)
 ///   POST /api/agent/v1/tray/help             Get Remote Help: a help request for the technicians
 ///   GET  /api/agent/v1/tray/help             the user's recent help requests on this device
+///   GET  /api/agent/v1/tray/equipment        Request Equipment: the request catalogue and the user's requests (build 164)
+///   POST /api/agent/v1/tray/equipment        ask for an item
+///   POST /api/agent/v1/tray/equipment/cancel cancel one of the user's open requests
 /// </summary>
 public static partial class AgentEndpoints
 {
     public sealed record TrayInstallBody(Guid PackageId, string? User, string? Reason);
     public sealed record TrayHelpBody(string? User, string? Message, string? Contact);
+    public sealed record TrayEquipmentBody(Guid CatalogId, int? Quantity, string? User, string? Reason);
+    public sealed record TrayCancelBody(Guid Id, string? User);
+
+    /// <summary>Request Equipment is offered: turned on, Asset Lifecycle licensed and something in the catalogue.</summary>
+    private static async Task<bool> EquipmentOfferedAsync(TraySettings s, NpgsqlDataSource ds, LicensingService licensing, CancellationToken ct)
+    {
+        if (!s.Enabled || !s.EquipmentRequests) return false;
+        if (!(await licensing.GetStatusAsync(ct)).ModuleEnabled(Zentriq.Domain.Modules.Lifecycle)) return false;
+        await using var cmd = ds.CreateCommand("SELECT EXISTS (SELECT 1 FROM zentriq.request_catalog WHERE active)");
+        return await cmd.ExecuteScalarAsync(ct) is true;
+    }
 
     private static void MapAgentTrayEndpoints(RouteGroupBuilder g)
     {
@@ -27,7 +42,80 @@ public static partial class AgentEndpoints
         {
             var (agent, error) = await AuthenticateAsync(http, ds, server, ct);
             if (agent is null) return error!;
-            return Results.Ok(await SelfService.SettingsAsync(ds, ct));
+            var s = await SelfService.SettingsAsync(ds, ct);
+            return Results.Ok(new
+            {
+                s.Enabled, s.SoftwareCenter, s.RemoteHelp, s.CompanyName, s.SupportText,
+                equipmentRequests = await EquipmentOfferedAsync(s, ds, http.RequestServices.GetRequiredService<LicensingService>(), ct),
+            });
+        }).AllowAnonymous();
+
+        g.MapGet("/tray/equipment", async (string? user, HttpContext http, NpgsqlDataSource ds, AgentServer server, LicensingService licensing, CancellationToken ct) =>
+        {
+            var (agent, error) = await AuthenticateAsync(http, ds, server, ct);
+            if (agent is null) return error!;
+            if (agent.AssetId is not { } assetId) return Results.Ok(new { offered = false, items = Array.Empty<object>(), requests = Array.Empty<object>() });
+            var offered = await EquipmentOfferedAsync(await SelfService.SettingsAsync(ds, ct), ds, licensing, ct);
+            await using var cmd = ds.CreateCommand($$"""
+                SELECT jsonb_build_object(
+                  'items', CASE WHEN @offered THEN (SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."category" NULLS LAST, t."sort", t."name"), '[]') FROM (
+                      SELECT c.id AS "id", c.name AS "name", c.description AS "description", c.category AS "category", c.kind AS "kind", c.sort AS "sort",
+                             c.max_quantity AS "maxQuantity", c.approval AS "approval", ({{Zentriq.Infrastructure.Lifecycle.EquipmentRequests.AvailableSql}}) > 0 AS "inStock"
+                        FROM zentriq.request_catalog c WHERE c.active) t) ELSE '[]'::jsonb END,
+                  'requests', (SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."createdAt" DESC), '[]') FROM (
+                      SELECT q.id AS "id", 'REQ-' || lpad(q.number::text, 6, '0') AS "ref", q.item_name AS "item", q.quantity AS "quantity", q.state AS "state",
+                             q.note AS "note", lo.name AS "location", q.created_at AS "createdAt", q.updated_at AS "updatedAt"
+                        FROM zentriq.equipment_requests q LEFT JOIN zentriq.locations lo ON lo.id = q.reserved_location_id
+                       WHERE q.asset_id = @a AND lower(COALESCE(q.requester_user, '')) = lower(@u)
+                         AND (q.state IN ('submitted','waiting_stock','reserved') OR q.updated_at > now() - interval '60 days')
+                       ORDER BY q.created_at DESC LIMIT 20) t),
+                  'offered', @offered)::text
+                """);
+            cmd.Parameters.AddWithValue("offered", offered);
+            cmd.Parameters.AddWithValue("a", assetId);
+            cmd.Parameters.AddWithValue("u", user ?? "");
+            return Results.Text(await cmd.ExecuteScalarAsync(ct) as string ?? "{}", "application/json");
+        }).AllowAnonymous();
+
+        g.MapPost("/tray/equipment", async (TrayEquipmentBody body, HttpContext http, NpgsqlDataSource ds, AgentServer server, LicensingService licensing,
+            Zentriq.Infrastructure.Lifecycle.EquipmentRequests requests, CancellationToken ct) =>
+        {
+            var (agent, error) = await AuthenticateAsync(http, ds, server, ct);
+            if (agent is null) return error!;
+            if (agent.AssetId is not { } assetId) return Results.Problem(statusCode: 409, title: "This agent has not sent its inventory yet.");
+            if (!await EquipmentOfferedAsync(await SelfService.SettingsAsync(ds, ct), ds, licensing, ct))
+                return Results.Problem(statusCode: 403, title: "Request Equipment is turned off.");
+            if (string.IsNullOrWhiteSpace(body.User)) return Results.Problem(statusCode: 400, title: "Nobody is signed in on this device.");
+            try
+            {
+                var r = await requests.SubmitAsync(new Zentriq.Infrastructure.Lifecycle.NewRequest(body.CatalogId, body.Quantity ?? 1, body.Reason, null, "tray",
+                    AssetId: assetId, RequesterUser: body.User), $"agent:{agent.Id}", ct);
+                await AuditAgentAsync(http, agent, "lifecycle.request_create", Zentriq.Infrastructure.Lifecycle.EquipmentRequests.Number(r.Number),
+                    new { user = body.User, body.CatalogId, body.Quantity, r.State }, ct);
+                return Results.Ok(new { id = r.Id, number = Zentriq.Infrastructure.Lifecycle.EquipmentRequests.Number(r.Number), state = r.State, message = r.Message });
+            }
+            catch (Zentriq.Infrastructure.Lifecycle.RequestException ex)
+            {
+                return Results.Problem(statusCode: ex.Status, title: ex.Message);
+            }
+        }).AllowAnonymous();
+
+        g.MapPost("/tray/equipment/cancel", async (TrayCancelBody body, HttpContext http, NpgsqlDataSource ds, AgentServer server,
+            Zentriq.Infrastructure.Lifecycle.EquipmentRequests requests, CancellationToken ct) =>
+        {
+            var (agent, error) = await AuthenticateAsync(http, ds, server, ct);
+            if (agent is null) return error!;
+            if (agent.AssetId is not { } assetId) return Results.Problem(statusCode: 409, title: "This agent has not sent its inventory yet.");
+            try
+            {
+                await requests.CancelAsync(body.Id, $"agent:{agent.Id} ({body.User})", "Cancelled by the person who asked", (assetId, body.User), ct);
+                await AuditAgentAsync(http, agent, "lifecycle.request_cancel", body.Id.ToString(), new { user = body.User }, ct);
+                return Results.Ok(new { message = "Request cancelled." });
+            }
+            catch (Zentriq.Infrastructure.Lifecycle.RequestException ex)
+            {
+                return Results.Problem(statusCode: ex.Status, title: ex.Message);
+            }
         }).AllowAnonymous();
 
         g.MapGet("/tray/catalog", async (HttpContext http, NpgsqlDataSource ds, AgentServer server, CancellationToken ct) =>

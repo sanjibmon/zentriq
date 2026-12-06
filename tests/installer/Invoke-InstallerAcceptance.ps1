@@ -119,8 +119,9 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation', 'T109 Overlapping software') {
-        Record $t.Substring(0, 3) $t.Substring(4) 'BLOCKED' 'installation failed'
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation', 'T109 Overlapping software', 'T110 Equipment requests', 'T111 Executive summary') {
+        $parts = $t -split ' ', 2
+        Record $parts[0] $parts[1] 'BLOCKED' 'installation failed'
     }
 } else {
     Check 'T02' 'PostgreSQL provisioned as a Windows service' {
@@ -1812,6 +1813,117 @@ if (-not $installed) {
                     Api PUT '/sam/overlaps/compression/apps/winrar' @{ decision = $null } -Session $s | Out-Null
                     Api PUT '/sam/overlaps/compression/apps/7-zip' @{ decision = $null } -Session $s | Out-Null
                 } catch { }
+            }
+        } | Out-Null
+
+        # ---- T110: equipment requests from stock (build 164) ----
+        Check 'T110' 'Equipment requests: a laptop asked for from the tray is approved, reserved from stock, announced to the user by the agent and handed over (assigned); an accessory without approval is reserved at once and cancelled from the tray, back in stock' {
+            $s = Login
+            $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
+            function Tray-Call($Req) {
+                $p = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'ZentriqAgentTray', [System.IO.Pipes.PipeDirection]::InOut)
+                $p.Connect(5000)
+                $w = New-Object System.IO.StreamWriter($p); $w.AutoFlush = $true
+                $r = New-Object System.IO.StreamReader($p)
+                $w.WriteLine(($Req | ConvertTo-Json -Compress))
+                $line = $r.ReadLine(); $p.Dispose()
+                $o = $line | ConvertFrom-Json
+                if (-not $o.ok) { throw "tray: $($o.error)" }
+                return $o.data
+            }
+            $laptopItem = $null; $headsetItem = $null
+            try {
+                Api PUT '/deployment/self-service/settings' @{ enabled = $true; softwareCenter = $true; remoteHelp = $true; equipmentRequests = $true; companyName = 'Contoso IT' } -Session $s | Out-Null
+                $store = Api POST '/locations' @{ name = 'CI request store' } -Session $s
+                $stock = Api POST '/lifecycle/stock' @{ stage = 'in_stock'; status = 'new'; locationId = $store.id; items = @(@{ serial = 'CI-REQ-LAP-0001'; manufacturer = 'Dell Inc.'; model = 'Latitude 5440 CI'; deviceType = 'laptop' }) } -Session $s
+                $laptop = @($stock.created)[0].id
+                $laptopItem = Api POST '/lifecycle/request-items' @{ name = 'CI Standard Laptop'; description = 'Business laptop'; category = 'Computers'; kind = 'asset'; assetClass = 'laptop'; modelPattern = 'Latitude 5440 CI'; approval = $true } -Session $s
+                $cfg = Tray-Call @{ op = 'config' }
+                Assert ($cfg.equipmentRequests) "tray config: $($cfg | ConvertTo-Json -Compress)"
+                $eq = Tray-Call @{ op = 'equipment' }
+                $offer = @($eq.items) | Where-Object id -eq $laptopItem.id
+                Assert ($offer -and $offer.inStock -and $offer.approval) "catalogue in the tray: $($eq | ConvertTo-Json -Compress -Depth 4)"
+
+                # Asked from the tray; a second request for the same item is refused while the first is open.
+                $req = Tray-Call @{ op = 'equipmentRequest'; catalogId = $laptopItem.id; reason = 'CI: replacement for a broken laptop' }
+                Assert ($req.state -eq 'submitted' -and $req.number -like 'REQ-*') "request: $($req | ConvertTo-Json -Compress)"
+                $dupMsg = try { Tray-Call @{ op = 'equipmentRequest'; catalogId = $laptopItem.id; reason = 'again' } | Out-Null; '' } catch { $_.Exception.Message }
+                Assert ($dupMsg -match 'already asked') "duplicate request: $dupMsg"
+                $row = @(Api GET '/lifecycle/requests?state=submitted' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $req.id
+                Assert ($row -and $row.user -and $row.fromDevice -and $row.reason -like 'CI:*') "request in the console: $($row | ConvertTo-Json -Compress)"
+
+                # Approved: the laptop in stock is reserved; the user is told on the device.
+                $ap = Api POST "/lifecycle/requests/$($req.id)/approve" @{} -Session $s
+                Assert ($ap.state -eq 'reserved') "approve: $($ap | ConvertTo-Json -Compress)"
+                $lc = Api GET "/lifecycle/assets/$laptop" -Session $s
+                Assert ($lc.asset.stage -eq 'in_stock' -and $lc.asset.status -eq 'reserved') "reserved laptop: $($lc.asset.stage) $($lc.asset.status)"
+                $deadline = (Get-Date).AddMinutes(4); $n = $null
+                do {
+                    & $exe --checkin-now *> $null; Start-Sleep 6
+                    $n = (Api GET "/activity?kind=notice&assetId=$($script:agentAsset)" -Session $s).items | Where-Object { $_.target -match [regex]::Escape($req.number) } | Select-Object -First 1
+                } while (-not ($n -and $n.status -in 'succeeded', 'failed') -and (Get-Date) -lt $deadline)
+                Assert ($n.status -eq 'succeeded' -and $n.target -match 'is ready') "notice on the device: $($n | ConvertTo-Json -Compress)"
+                $mine = @((Tray-Call @{ op = 'equipment' }).requests) | Where-Object id -eq $req.id
+                Assert ($mine.state -eq 'reserved') "the user's requests: $($mine | ConvertTo-Json -Compress)"
+
+                # Handed over: assigned to the person in the lifecycle.
+                $f = Api POST "/lifecycle/requests/$($req.id)/fulfil" @{} -Session $s
+                $lc = Api GET "/lifecycle/assets/$laptop" -Session $s
+                Assert ($lc.asset.stage -eq 'in_use' -and $lc.asset.status -eq 'assigned' -and $lc.asset.assignedTo -eq $row.person) "handed over: $($lc.asset.stage) $($lc.asset.status) $($lc.asset.assignedTo) ($($f.message))"
+
+                # An accessory without approval: reserved at once, cancelled from the tray, free again.
+                $acc = Api POST '/accessories/items' @{ name = 'CI Request Headset'; category = 'Headset'; reorderLevel = 0 } -Session $s
+                Api POST '/accessories/movements' @{ kind = 'receive'; locationId = $store.id; reference = 'CI-REQ'; lines = @(@{ itemId = $acc.id; quantity = 1 }) } -Session $s | Out-Null
+                $headsetItem = Api POST '/lifecycle/request-items' @{ name = 'CI Headset'; kind = 'accessory'; accessoryId = $acc.id; approval = $false; maxQuantity = 1 } -Session $s
+                $h = Tray-Call @{ op = 'equipmentRequest'; catalogId = $headsetItem.id; reason = 'CI: calls' }
+                Assert ($h.state -eq 'reserved') "headset request: $($h | ConvertTo-Json -Compress)"
+                $cat = @(Api GET '/lifecycle/request-items' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $headsetItem.id
+                Assert ($cat.available -eq 0) "headset held for the request: $($cat | ConvertTo-Json -Compress)"
+                Tray-Call @{ op = 'equipmentCancel'; id = $h.id } | Out-Null
+                $cat = @(Api GET '/lifecycle/request-items' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $headsetItem.id
+                $hr = @(Api GET '/lifecycle/requests?state=all' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $h.id
+                Assert ($hr.state -eq 'cancelled' -and $cat.available -eq 1) "after cancelling: $($hr.state), $($cat.available) free"
+                $sum = Api GET '/lifecycle/requests/summary' -Session $s
+                Assert ($sum.fulfilled30 -ge 1 -and $sum.fromStock90 -eq 100) "summary: $($sum | ConvertTo-Json -Compress -Depth 3)"
+                "tray request $($req.number) approved, laptop reserved, user told ($($n.detail)), handed over to $($row.person); headset reserved without approval, cancelled from the tray and free again"
+            } finally {
+                foreach ($i in @($laptopItem, $headsetItem)) { if ($i) { try { Api DELETE "/lifecycle/request-items/$($i.id)" -Session $s | Out-Null } catch { } } }
+            }
+        } | Out-Null
+
+        # ---- T111: executive summary with goals (build 164) ----
+        Check 'T111' 'Executive summary: key figures of the licensed modules with goals (validated), status and today''s value in the trend; monthly e-mail settings (recipients checked; no mail server: explained)' {
+            $s = Login
+            $bad = Invoke-WebRequest "$base/api/v1/executive/goals/agent_coverage" -Method Put -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                -Body (@{ target = 150 } | ConvertTo-Json)
+            Assert ($bad.StatusCode -eq 400 -and (Body $bad) -match 'percentage') "goal over 100 %: $($bad.StatusCode) $(Body $bad)"
+            try {
+                Api PUT '/executive/goals/agent_coverage' @{ target = 50; dueDate = (Get-Date).AddMonths(3).ToString('yyyy-MM-dd'); owner = 'CI Head of IT' } -Session $s | Out-Null
+                Api PUT '/executive/goals/critical_vulns' @{ target = 0 } -Session $s | Out-Null
+                Api POST '/executive/snapshot' -Session $s | Out-Null
+                $ex = Api GET '/executive' -Session $s
+                $keys = @($ex.kpis | ForEach-Object key)
+                foreach ($k in 'agent_coverage', 'patch_compliance', 'critical_vulns', 'license_compliance', 'warranty_coverage', 'request_days') { Assert ($keys -contains $k) "figure $k missing: $($keys -join ', ')" }
+                $cov = $ex.kpis | Where-Object key -eq 'agent_coverage'
+                Assert ($cov.value -gt 0 -and $cov.value -le 100 -and $cov.goal.target -eq 50 -and $cov.goal.owner -eq 'CI Head of IT' -and $cov.status -in 'met', 'close', 'behind') "agent coverage: $($cov | ConvertTo-Json -Compress -Depth 4)"
+                Assert (@($cov.trend).Count -ge 1) "trend: $($cov.trend | ConvertTo-Json -Compress)"
+                $vul = $ex.kpis | Where-Object key -eq 'critical_vulns'
+                Assert ($vul.status -eq $(if ($vul.value -eq 0) { 'met' } elseif ($vul.value -le 1) { 'close' } else { 'behind' })) "critical vulnerabilities: $($vul | ConvertTo-Json -Compress -Depth 4)"
+                $req = $ex.kpis | Where-Object key -eq 'requests_from_stock'
+                Assert ($req.value -eq 100) "requests from stock: $($req | ConvertTo-Json -Compress -Depth 3)"
+                $badMail = Invoke-WebRequest "$base/api/v1/executive/settings" -Method Put -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                    -Body (@{ monthlyEmail = $true; recipients = @('not-an-address') } | ConvertTo-Json)
+                Assert ($badMail.StatusCode -eq 400) "invalid recipient accepted: $($badMail.StatusCode)"
+                Api PUT '/executive/settings' @{ monthlyEmail = $true; recipients = @('cio@example.com') } -Session $s | Out-Null
+                $set = (Api GET '/executive' -Session $s).settings
+                Assert ($set.monthlyEmail -and @($set.recipients) -contains 'cio@example.com') "settings: $($set | ConvertTo-Json -Compress)"
+                $send = Invoke-WebRequest "$base/api/v1/executive/email" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -SkipHttpErrorCheck
+                Assert ($send.StatusCode -eq 200 -or ($send.StatusCode -eq 400 -and (Body $send) -match 'not set up') -or ($send.StatusCode -eq 502 -and (Body $send) -match 'could not be sent')) "send now: $($send.StatusCode) $(Body $send)"
+                "$(@($ex.kpis).Count) figures; agent coverage $($cov.value) % against a goal of 50 % ($($cov.status)); trend recorded; monthly e-mail settings saved; send now: $($send.StatusCode)"
+            } finally {
+                try { Api DELETE '/executive/goals/agent_coverage' -Session $s | Out-Null } catch { }
+                try { Api DELETE '/executive/goals/critical_vulns' -Session $s | Out-Null } catch { }
+                try { Api PUT '/executive/settings' @{ monthlyEmail = $false; recipients = @() } -Session $s | Out-Null } catch { }
             }
         } | Out-Null
 

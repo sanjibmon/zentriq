@@ -220,6 +220,8 @@ api.MapDeploymentEndpoints();
 api.MapLicenseEndpoints();
 api.MapReclaimEndpoints();
 api.MapOverlapEndpoints();
+api.MapRequestEndpoints();
+api.MapExecutiveEndpoints();
 api.MapDetectionEndpoints();
 api.MapExperienceEndpoints();
 api.MapSecurityPackEndpoints();

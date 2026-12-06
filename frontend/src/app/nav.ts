@@ -16,7 +16,10 @@ export interface NavItem {
 
 // Same groups, labels and icons as the Zentriq prototype navigation.
 export const NAV: [string, NavItem[]][] = [
-  ['Overview', [{ id: 'dashboard', label: 'Dashboard', icon: 'dashboard', path: '/', ready: true, permission: 'dashboard.view' }]],
+  ['Overview', [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', path: '/', ready: true, permission: 'dashboard.view' },
+    { id: 'executive', label: 'Executive Summary', icon: 'target', path: '/executive', ready: true, permission: 'dashboard.view' },
+  ]],
   ['Discovery & Inventory', [
     { id: 'discovery', label: 'Discovery & Scans', icon: 'radar', path: '/discovery', ready: true, permission: 'assets.view' },
     { id: 'assets', label: 'IT Asset Inventory', icon: 'box', path: '/assets', ready: true, permission: 'assets.view' },

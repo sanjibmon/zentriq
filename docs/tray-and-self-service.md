@@ -1,7 +1,7 @@
 # Tray icon, Software Center and Get Remote Help
 
 From build 1.1.1.118 the Zentriq Agent on Windows shows an icon next to the clock for every signed-in user. Its
-menu: **Software Center**, **Get Remote Help**, **Device Information** and **Check In Now**.
+menu: **Software Center**, **Get Remote Help**, **Request Equipment** (build 164), **Device Information** and **Check In Now**.
 
 ## How it works
 
@@ -12,8 +12,8 @@ menu: **Software Center**, **Get Remote Help**, **Device Information** and **Che
   the server on the user's behalf over the agent's mutually authenticated connection. The tray never talks to the
   server and holds no secret.
 * Settings (*Software Deployment › Self-Service › Tray Icon on Windows Devices*, permission *settings.manage*): show
-  the tray icon, Software Center, Get Remote Help, the company or IT team name, other ways to reach IT. Devices pick
-  up changes within 10 minutes.
+  the tray icon, Software Center, Get Remote Help, Request Equipment, the company or IT team name, other ways to reach
+  IT. Devices pick up changes within 10 minutes.
 
 ## Software Center (self-service)
 
@@ -38,6 +38,16 @@ that software nobody uses will be removed (*Software Licenses › Reclamation*),
 notice is in the device's *Activity Log* (kind *notice*). Linux and macOS devices have no tray; their custodian is
 told by e-mail.
 
+## Request Equipment (build 164)
+
+The person asks IT for a device or an accessory of the request catalogue (*Asset Lifecycle › Requests*): each item
+shows whether it is in stock and whether IT approves first; *Request* asks what it is for (and how many, for
+accessories). *My requests* lists their requests with where they stand — waiting for approval, approved and waiting for
+stock, ready (and where to collect it), handed over, not approved (with the reason) or cancelled — and *Cancel Request*
+for open ones. They are told by a tray notification when a request is ready, waits for stock, is declined or cancelled.
+Shown when the setting is on, Asset Lifecycle is licensed and the catalogue has items. See
+[Asset Lifecycle › Equipment requests](asset-lifecycle.md#equipment-requests-from-stock-build-164).
+
 ## Get Remote Help
 
 * The user describes the problem (and optionally a phone number or extension) and sends it; the request gets a
@@ -50,7 +60,7 @@ told by e-mail.
 Computer name, signed-in user, IP address, operating system, agent version, server, last check-in and last
 inventory, with **Copy** — for calls to the service desk. **Check In Now** contacts the server at once.
 
-`ZentriqAgent.exe --tray-window store|help|info` opens one of the windows on its own (support, tests).
+`ZentriqAgent.exe --tray-window store|help|info|equipment` opens one of the windows on its own (support, tests).
 
 ## Audit
 
@@ -62,7 +72,8 @@ inventory, with **Copy** — for calls to the service desk. **Check In Now** con
 Console: `GET /api/v1/deployment/self-service`, `PUT /deployment/self-service/packages/{id}`,
 `POST /deployment/self-service/requests/{id}`, `PUT /deployment/self-service/settings`, `GET /remote/help-requests`,
 `POST /remote/help-requests/{id}`. Agent port: `GET /api/agent/v1/tray/config`, `GET /tray/catalog`,
-`POST /tray/install`, `POST /tray/help`, `GET /tray/help`.
+`POST /tray/install`, `POST /tray/help`, `GET /tray/help`, `GET /tray/equipment`, `POST /tray/equipment`,
+`POST /tray/equipment/cancel` (build 164).
 
 ## Limits
 

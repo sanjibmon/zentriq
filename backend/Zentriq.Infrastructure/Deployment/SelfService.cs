@@ -10,6 +10,8 @@ public sealed class TraySettings
     public bool Enabled { get; set; } = true;
     public bool SoftwareCenter { get; set; } = true;
     public bool RemoteHelp { get; set; } = true;
+    /// <summary>Request Equipment (build 164): ask for items of the request catalogue (Asset Lifecycle › Requests).</summary>
+    public bool EquipmentRequests { get; set; } = true;
     /// <summary>Shown in the tray windows ("Software Center — Contoso IT").</summary>
     public string? CompanyName { get; set; }
     /// <summary>How to reach IT otherwise (phone, e-mail, portal), shown in Get Remote Help.</summary>

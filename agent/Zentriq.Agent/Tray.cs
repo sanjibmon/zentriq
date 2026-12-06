@@ -173,6 +173,12 @@ internal static class TrayHost
                     "install" => Server(HttpMethod.Post, "tray/install", new Dictionary<string, object?> { ["packageId"] = S("packageId"), ["user"] = user, ["reason"] = S("reason") }),
                     "help" => Server(HttpMethod.Post, "tray/help", new Dictionary<string, object?> { ["user"] = user, ["message"] = S("message"), ["contact"] = S("contact") }),
                     "helpList" => Server(HttpMethod.Get, "tray/help?user=" + Uri.EscapeDataString(user ?? ""), null),
+                    "equipment" => Server(HttpMethod.Get, "tray/equipment?user=" + Uri.EscapeDataString(user ?? ""), null),
+                    "equipmentRequest" => Server(HttpMethod.Post, "tray/equipment", new Dictionary<string, object?>
+                    {
+                        ["catalogId"] = S("catalogId"), ["quantity"] = int.TryParse(S("quantity"), out var qty) ? qty : 1, ["reason"] = S("reason"), ["user"] = user,
+                    }),
+                    "equipmentCancel" => Server(HttpMethod.Post, "tray/equipment/cancel", new Dictionary<string, object?> { ["id"] = S("id"), ["user"] = user }),
                     "info" => Info(user),
                     "epm" => EpmStatus(user, S("since")),
                     "elevate" => SecurityPackAgent.Elevate((int)session, user, S("path"), S("arguments")),
@@ -320,7 +326,7 @@ internal static class TrayApp
         return 0;
     }
 
-    /// <summary>One tray window on its own (<c>--tray-window store|help|info</c>): for support and for the acceptance test.</summary>
+    /// <summary>One tray window on its own (<c>--tray-window store|help|info|equipment</c>): for support and for the acceptance test.</summary>
     public static int Window(string? which, string? path = null)
     {
         Application.EnableVisualStyles();
@@ -332,7 +338,7 @@ internal static class TrayApp
             TrayContext.Support = Str(c, "supportText") ?? "";
         }
         catch (Exception) { }
-        using Form form = which switch { "help" => new HelpForm(), "info" => new InfoForm(), "elevate" => new ElevateForm(path), "admin" => new AdminForm(), _ => new SoftwareCenterForm(null) };
+        using Form form = which switch { "help" => new HelpForm(), "info" => new InfoForm(), "elevate" => new ElevateForm(path), "admin" => new AdminForm(), "equipment" => new EquipmentForm(), _ => new SoftwareCenterForm(null) };
         Application.Run(form);
         return 0;
     }
@@ -402,7 +408,7 @@ internal static class TrayApp
     private sealed class TrayContext : ApplicationContext
     {
         private readonly NotifyIcon _icon;
-        private readonly ToolStripMenuItem _store, _help, _elevate, _admin;
+        private readonly ToolStripMenuItem _store, _help, _equipment, _elevate, _admin;
         private readonly System.Windows.Forms.Timer _epm = new System.Windows.Forms.Timer { Interval = 30 * 1000 };
         private string? _since;
         private ElevateForm? _elevateForm;
@@ -411,6 +417,7 @@ internal static class TrayApp
         private SoftwareCenterForm? _storeForm;
         private HelpForm? _helpForm;
         private InfoForm? _infoForm;
+        private EquipmentForm? _equipmentForm;
         internal static string Company = "";
         internal static string Support = "";
 
@@ -418,6 +425,7 @@ internal static class TrayApp
         {
             _store = new ToolStripMenuItem("Software Center", null, (_, _) => ShowStore()) { Font = new Font("Segoe UI", 9.75f, FontStyle.Bold) };
             _help = new ToolStripMenuItem("Get Remote Help", null, (_, _) => ShowHelp());
+            _equipment = new ToolStripMenuItem("Request Equipment", null, (_, _) => Open(ref _equipmentForm, () => new EquipmentForm())) { Visible = false };
             _elevate = new ToolStripMenuItem("Run as Administrator…", null, (_, _) => Open(ref _elevateForm, () => new ElevateForm(null))) { Visible = false };
             _admin = new ToolStripMenuItem("Administrator Rights…", null, (_, _) => Open(ref _adminForm, () => new AdminForm())) { Visible = false };
             var menu = new ContextMenuStrip { Font = new Font("Segoe UI", 9.75f), ShowImageMargin = false };
@@ -425,7 +433,7 @@ internal static class TrayApp
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.AddRange(new ToolStripItem[]
             {
-                _store, _help, _elevate, _admin, new ToolStripSeparator(),
+                _store, _help, _equipment, _elevate, _admin, new ToolStripSeparator(),
                 new ToolStripMenuItem("Device Information", null, (_, _) => ShowInfo()),
                 new ToolStripMenuItem("Check In Now", null, (_, _) => CheckIn()),
             });
@@ -475,6 +483,7 @@ internal static class TrayApp
                 if (!Bool(c, "enabled", true)) { ExitThread(); return; }
                 _store.Visible = Bool(c, "softwareCenter", true);
                 _help.Visible = Bool(c, "remoteHelp", true);
+                _equipment.Visible = Bool(c, "equipmentRequests", false);
                 Company = Str(c, "companyName") ?? "";
                 Support = Str(c, "supportText") ?? "";
             }
@@ -786,6 +795,213 @@ internal static class TrayApp
                 }
                 catch (Exception) { /* the list is a convenience */ }
             }) { IsBackground = true }.Start();
+        }
+    }
+
+    // ---- Request Equipment (build 164) --------------------------------------------------------------------------------
+
+    private sealed class EquipmentForm : TrayForm
+    {
+        private readonly FlowLayoutPanel _list = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Soft, Padding = new Padding(10) };
+        private readonly ListView _mine = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HeaderStyle = ColumnHeaderStyle.Nonclickable, BorderStyle = BorderStyle.FixedSingle };
+        private readonly Label _status = new Label { Dock = DockStyle.Bottom, Height = 26, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Button _cancel = Secondary("Cancel Request", 140);
+        private readonly System.Windows.Forms.Timer _poll = new System.Windows.Forms.Timer { Interval = 30000 };
+        private List<JsonElement> _items = new List<JsonElement>();
+
+        public EquipmentForm() : base("Request Equipment", "Ask " + (TrayContext.Company.Length > 0 ? TrayContext.Company : "your IT team") + " for a device or an accessory — you are told when it is ready", new Size(780, 660))
+        {
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = 200, Padding = new Padding(0, 10, 0, 0), BackColor = Color.White };
+            var head = new Panel { Dock = DockStyle.Top, Height = 38 };
+            head.Controls.Add(new Label { Text = "My requests", AutoSize = true, Location = new Point(0, 10), Font = new Font("Segoe UI Semibold", 10f), ForeColor = Ink });
+            _cancel.Height = 30; _cancel.Anchor = AnchorStyles.Top | AnchorStyles.Right; _cancel.Enabled = false;
+            head.Controls.Add(_cancel);
+            head.Resize += (_, _) => _cancel.Location = new Point(head.ClientSize.Width - _cancel.Width, 2);
+            _mine.Columns.Add("Number", 100); _mine.Columns.Add("Item", 250); _mine.Columns.Add("Status", 230); _mine.Columns.Add("Asked", 120);
+            _mine.SelectedIndexChanged += (_, _) => _cancel.Enabled = _mine.SelectedItems.Count == 1 && _mine.SelectedItems[0].Tag is string;
+            _cancel.Click += (_, _) => CancelSelected();
+            bottom.Controls.Add(_mine);
+            bottom.Controls.Add(head);
+            _list.SizeChanged += (_, _) => { foreach (Control c in _list.Controls) c.Width = _list.ClientSize.Width - 24; };
+            Body.Controls.Add(_list);
+            Body.Controls.Add(bottom);
+            Body.Controls.Add(_status);
+            _poll.Tick += (_, _) => Load(quiet: true);
+            Shown += (_, _) => Load();
+            FormClosed += (_, _) => _poll.Dispose();
+        }
+
+        private void Load(bool quiet = false)
+        {
+            if (!quiet) _status.Text = "Loading…";
+            new Thread(() =>
+            {
+                try
+                {
+                    var data = Call(new Dictionary<string, object?> { ["op"] = "equipment" });
+                    var items = data.TryGetProperty("items", out var it) && it.ValueKind == JsonValueKind.Array ? it.EnumerateArray().Select(x => x.Clone()).ToList() : new List<JsonElement>();
+                    var mine = data.TryGetProperty("requests", out var rq) && rq.ValueKind == JsonValueKind.Array ? rq.EnumerateArray().Select(x => x.Clone()).ToList() : new List<JsonElement>();
+                    BeginInvoke(new Action(() =>
+                    {
+                        _items = items;
+                        Render();
+                        Mine(mine);
+                        if (!quiet) _status.Text = items.Count == 0 ? "Nothing can be requested at the moment." : $"{items.Count} item(s) you can ask for.";
+                    }));
+                }
+                catch (Exception ex) { BeginInvoke(new Action(() => _status.Text = "Could not load the list: " + ex.Message)); }
+            }) { IsBackground = true }.Start();
+        }
+
+        internal static string StateLabel(string? state, string? location) => state switch
+        {
+            "submitted" => "Waiting for approval by IT",
+            "waiting_stock" => "Approved — waiting for stock",
+            "reserved" => location is null ? "Ready — IT will hand it over" : "Ready — collect it at " + location,
+            "fulfilled" => "Handed over",
+            "denied" => "Not approved",
+            "cancelled" => "Cancelled",
+            _ => state ?? "",
+        };
+
+        private void Mine(List<JsonElement> mine)
+        {
+            _mine.BeginUpdate();
+            _mine.Items.Clear();
+            foreach (var r in mine)
+            {
+                var state = Str(r, "state");
+                var qty = r.TryGetProperty("quantity", out var q) && q.ValueKind == JsonValueKind.Number ? q.GetInt32() : 1;
+                var at = r.TryGetProperty("createdAt", out var c) && c.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(c.GetString(), out var d) ? d.LocalDateTime.ToString("g") : "";
+                var label = StateLabel(state, Str(r, "location")) + (state is "denied" or "cancelled" && Str(r, "note") is { } n ? ": " + n : "");
+                var item = new ListViewItem(new[] { Str(r, "ref") ?? "", (qty > 1 ? qty + " × " : "") + Str(r, "item"), label, at })
+                {
+                    Tag = state is "submitted" or "waiting_stock" or "reserved" ? Str(r, "id") : null,
+                    ForeColor = state == "reserved" ? Color.SeaGreen : state is "denied" ? Color.Firebrick : Ink,
+                };
+                _mine.Items.Add(item);
+            }
+            _mine.EndUpdate();
+            _cancel.Enabled = false;
+            _poll.Enabled = mine.Any(r => Str(r, "state") is "submitted" or "waiting_stock" or "reserved");
+        }
+
+        private void Render()
+        {
+            _list.SuspendLayout();
+            foreach (Control c in _list.Controls) c.Dispose();
+            _list.Controls.Clear();
+            foreach (var i in _items) _list.Controls.Add(Card(i));
+            if (_list.Controls.Count == 0)
+                _list.Controls.Add(new Label { Text = "Nothing can be requested here yet. Ask IT to add items to the request catalogue.", AutoSize = true, ForeColor = Muted, Padding = new Padding(8) });
+            _list.ResumeLayout();
+        }
+
+        private Control Card(JsonElement i)
+        {
+            var w = _list.ClientSize.Width - 24;
+            var card = new Panel { Width = w, Height = 84, BackColor = Color.White, Margin = new Padding(4, 4, 4, 6) };
+            card.Paint += (_, e) => { using var pen = new Pen(Line); e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1); };
+            var name = Str(i, "name") ?? "?";
+            var badge = new Label
+            {
+                Text = name.Substring(0, 1).ToUpperInvariant(), Size = new Size(44, 44), Location = new Point(14, 20), TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.FromArgb(225, 242, 245), ForeColor = Accent, Font = new Font("Segoe UI Semibold", 15f),
+            };
+            var title = new Label { Text = name, Font = new Font("Segoe UI Semibold", 11f), AutoSize = false, Location = new Point(72, 8), Size = new Size(w - 260, 24), ForeColor = Ink };
+            var inStock = Bool(i, "inStock", false);
+            var meta = string.Join("  ·  ", new[] { Str(i, "category"), inStock ? "In stock" : "Not in stock — may take longer", Bool(i, "approval", true) ? "IT approves first" : null }.Where(x => !string.IsNullOrEmpty(x)));
+            var sub = new Label { Text = meta, ForeColor = inStock ? Muted : Color.FromArgb(160, 100, 20), AutoSize = false, Location = new Point(73, 32), Size = new Size(w - 260, 18), Font = new Font("Segoe UI", 9f) };
+            var desc = new Label { Text = Str(i, "description") ?? "", ForeColor = Color.FromArgb(55, 65, 72), AutoSize = false, Location = new Point(73, 52), Size = new Size(w - 260, 28), Font = new Font("Segoe UI", 9f), AutoEllipsis = true };
+            var button = Primary("Request", 130);
+            button.Location = new Point(w - 152, 25);
+            button.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            var max = i.TryGetProperty("maxQuantity", out var mq) && mq.ValueKind == JsonValueKind.Number ? mq.GetInt32() : 1;
+            var id = Str(i, "id");
+            button.Click += (_, _) => Ask(id!, name, max, button);
+            card.Controls.AddRange(new Control[] { badge, title, sub, desc, button });
+            return card;
+        }
+
+        private void Ask(string id, string name, int max, Button button)
+        {
+            var answer = EquipmentDialog.Ask(this, name, max);
+            if (answer is null) return;
+            button.Enabled = false;
+            button.Text = "Sending…";
+            new Thread(() =>
+            {
+                try
+                {
+                    var r = Call(new Dictionary<string, object?> { ["op"] = "equipmentRequest", ["catalogId"] = id, ["quantity"] = answer.Value.Quantity.ToString(), ["reason"] = answer.Value.Reason });
+                    BeginInvoke(new Action(() => { _status.Text = Str(r, "message") ?? "Sent."; button.Enabled = true; button.Text = "Request"; Load(quiet: true); }));
+                }
+                catch (Exception ex) { BeginInvoke(new Action(() => { _status.Text = ex.Message; button.Enabled = true; button.Text = "Request"; })); }
+            }) { IsBackground = true }.Start();
+        }
+
+        private void CancelSelected()
+        {
+            if (_mine.SelectedItems.Count != 1 || _mine.SelectedItems[0].Tag is not string id) return;
+            var number = _mine.SelectedItems[0].Text;
+            if (MessageBox.Show(this, $"Cancel request {number}?", "Request Equipment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            _cancel.Enabled = false;
+            new Thread(() =>
+            {
+                try
+                {
+                    var r = Call(new Dictionary<string, object?> { ["op"] = "equipmentCancel", ["id"] = id });
+                    BeginInvoke(new Action(() => { _status.Text = Str(r, "message") ?? "Cancelled."; Load(quiet: true); }));
+                }
+                catch (Exception ex) { BeginInvoke(new Action(() => _status.Text = ex.Message)); }
+            }) { IsBackground = true }.Start();
+        }
+    }
+
+    private sealed class EquipmentDialog : Form
+    {
+        private readonly TextBox _text = new TextBox { Multiline = true, Font = new Font("Segoe UI", 10f), ScrollBars = ScrollBars.Vertical, MaxLength = 1000 };
+        private readonly NumericUpDown _qty = new NumericUpDown { Minimum = 1, Maximum = 1, Value = 1, Font = new Font("Segoe UI", 10f), Width = 70 };
+
+        private EquipmentDialog(string name, int max)
+        {
+            Text = "Request " + name;
+            Icon = AppIcon();
+            Font = new Font("Segoe UI", 9.75f);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(440, max > 1 ? 270 : 230);
+            BackColor = Color.White;
+            var y = 18;
+            if (max > 1)
+            {
+                _qty.Maximum = max;
+                Controls.Add(new Label { Text = "How many?", AutoSize = true, Location = new Point(20, y + 4) });
+                _qty.Location = new Point(110, y);
+                Controls.Add(_qty);
+                y += 40;
+            }
+            var label = new Label { Text = $"What do you need {name} for?", AutoSize = false, Location = new Point(20, y), Size = new Size(400, 22) };
+            _text.Location = new Point(20, y + 24); _text.Size = new Size(400, 100);
+            var send = TrayForm.Primary("Send Request", 130); send.Location = new Point(290, y + 140); send.DialogResult = DialogResult.OK;
+            var cancel = TrayForm.Secondary("Cancel", 100); cancel.Location = new Point(180, y + 140); cancel.DialogResult = DialogResult.Cancel;
+            Controls.AddRange(new Control[] { label, _text, send, cancel });
+            AcceptButton = send; CancelButton = cancel;
+            FormClosing += (_, e) =>
+            {
+                if (DialogResult == DialogResult.OK && _text.Text.Trim().Length < 3)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show(this, "Say what you need it for.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            };
+        }
+
+        public static (string Reason, int Quantity)? Ask(IWin32Window owner, string name, int max)
+        {
+            using var d = new EquipmentDialog(name, max);
+            return d.ShowDialog(owner) == DialogResult.OK ? (d._text.Text.Trim(), (int)d._qty.Value) : ((string, int)?)null;
         }
     }
 

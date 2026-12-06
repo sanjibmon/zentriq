@@ -18,6 +18,7 @@ import { UsbPage } from '../features/securitypack/UsbPage';
 import { NonItPage } from '../features/nonit/NonItPage';
 import { AssetDetailPage } from '../features/inventory/AssetDetailPage';
 import { AccessoriesPage } from '../features/accessories/AccessoriesPage';
+import { ExecutivePage } from '../features/executive/ExecutivePage';
 import { LifecycleAssetPage, LifecyclePage } from '../features/lifecycle/LifecyclePage';
 import { HandoverPage, LabelsPage } from '../features/lifecycle/PrintPages';
 import { CloudPage } from '../features/cloud/CloudPage';
@@ -84,6 +85,7 @@ function Routes() {
   if (path === '/software') return <SoftwarePage />;
   if (path === '/hardware') return <HardwarePage />;
   if (path === '/accessories') return <AccessoriesPage />;
+  if (path === '/executive') return can('dashboard.view') ? <ExecutivePage /> : <FirstAllowed />;
   if (path === '/lifecycle' || path === '/modules/lifecycle') return <LifecyclePage />;
   if (path === '/lifecycle/labels') return <LabelsPage />;
   if (path === '/lifecycle/handover') return <HandoverPage />;

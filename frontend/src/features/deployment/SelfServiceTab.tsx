@@ -16,7 +16,7 @@ interface SsRequest {
   id: string; packageId: string; package: string; version: string | null; assetId: string; device: string | null; user: string | null; reason: string | null;
   status: 'pending' | 'approved' | 'denied' | 'installed'; createdAt: string; decidedAt: string | null; decidedBy: string | null; note: string | null; install: string | null;
 }
-interface TraySettings { enabled: boolean; softwareCenter: boolean; remoteHelp: boolean; companyName: string | null; supportText: string | null }
+interface TraySettings { enabled: boolean; softwareCenter: boolean; remoteHelp: boolean; equipmentRequests: boolean; companyName: string | null; supportText: string | null }
 interface Data { packages: Offer[]; requests: SsRequest[]; settings: TraySettings }
 
 /** Software Deployment › Self-Service: what the Software Center of the tray icon offers, requests to approve, the tray settings. */
@@ -81,6 +81,8 @@ function TrayPanel({ settings, canSave, changed, failed }: { settings: TraySetti
           <Check checked={f.enabled} disabled={!canSave} onChange={(v) => setF({ ...f, enabled: v })}>Show the tray icon</Check>
           <Check checked={f.softwareCenter} disabled={!canSave || !f.enabled} onChange={(v) => setF({ ...f, softwareCenter: v })}>Software Center</Check>
           <Check checked={f.remoteHelp} disabled={!canSave || !f.enabled} onChange={(v) => setF({ ...f, remoteHelp: v })}>Get Remote Help</Check>
+          <Check checked={f.equipmentRequests ?? true} disabled={!canSave || !f.enabled} onChange={(v) => setF({ ...f, equipmentRequests: v })}
+            hint="Ask for items of the request catalogue (Asset Lifecycle › Requests); shown when the catalogue has items.">Request Equipment</Check>
         </Choices>
         <Fields>
           <Field label="Company or IT team name" hint="Shown in the tray windows."><input className="in" value={f.companyName} maxLength={80} disabled={!canSave} onChange={(e) => setF({ ...f, companyName: e.target.value })} placeholder="e.g. Contoso IT" /></Field>

@@ -196,6 +196,16 @@ public sealed class IntegrationStore(NpgsqlDataSource ds, CredentialProtector pr
               FROM zentriq.asset_lifecycle_events e JOIN zentriq.assets a ON a.id = e.asset_id JOIN zentriq.asset_lifecycle l ON l.asset_id = a.id
              WHERE e.at > @from AND e.at <= @to AND (e.kind = 'seen_again' OR (e.kind = 'auto' AND e.to_stage = 'missing'))
             """),
+        new("lifecycle.request", """
+            SELECT 'lifecycle.request', 'low', 'lifecycle.request:' || q.id,
+                   q.person || ' asks for ' || CASE WHEN q.quantity > 1 THEN q.quantity || ' × ' ELSE '' END || q.item_name
+                       || ' (REQ-' || lpad(q.number::text, 6, '0') || ')',
+                   concat_ws(E'\n', 'Reason: ' || q.reason, 'From device: ' || a.hostname, 'Windows user: ' || q.requester_user, 'E-mail: ' || q.email,
+                             'Needed by: ' || to_char(q.needed_by, 'YYYY-MM-DD')),
+                   q.asset_id, jsonb_build_object('requestId', q.id, 'number', q.number, 'item', q.item_name, 'person', q.person), '/lifecycle?tab=requests'
+              FROM zentriq.equipment_requests q LEFT JOIN zentriq.assets a ON a.id = q.asset_id
+             WHERE q.created_at > @from AND q.created_at <= @to AND q.state = 'submitted'
+            """),
         new("cloud.finding", """
             SELECT 'cloud.finding', f.severity, 'cloud.finding:' || f.id || ':' || to_char(f.first_seen_at, 'YYYYMMDDHH24MISS'),
                    f.title || ': ' || COALESCE(r.name, r.external_id),

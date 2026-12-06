@@ -93,6 +93,9 @@ type, inventory coverage, last contact / offline, operating systems, security po
 software, processor cores and models, memory, disk capacity, free disk space, manufacturers, discovery results and
 licence use.
 
+**Executive Summary** (build 164, next to the dashboard) shows the key figures with goals, status and 12-month trends,
+printable and e-mailed monthly. See [Executive Summary](executive-summary.md).
+
 ## Offline devices
 
 *Last contact* on Asset Inventory and on each asset shows **Online** when the device's agent checked in within 30

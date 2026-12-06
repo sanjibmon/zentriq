@@ -166,8 +166,57 @@ API: `GET /api/v1/lifecycle/warranty` (keys without secrets, status per manufact
 `PUT /lifecycle/warranty/providers/{dell|lenovo|hp}`, `POST /lifecycle/warranty/providers/{vendor}/test`, `POST /lifecycle/warranty/lookup`
 (`assetIds` — up to 50 answered at once — or `all`), `GET /lifecycle/warranty/assets/{id}`, `GET /lifecycle/warranty/expiry`.
 
+## Equipment requests from stock (build 164)
+
+People ask IT for a device or an accessory; IT approves, Zentriq reserves what is in stock and IT hands it over. Each
+step is recorded on the asset (or the accessory stock) and the person is told.
+
+**Request catalogue** (*Asset Lifecycle › Requests › Request Catalogue*): what people may ask for.
+
+| Field | |
+|---|---|
+| Name, category, description | What people see in the tray |
+| Taken from | An **IT asset in stock** of a device class (laptop, desktop, mobile, …), optionally only models like a pattern (`Latitude 54*`, `ThinkPad T14`: `*` is any text; without `*` the text may appear anywhere in the model or in manufacturer and model) — or an **IT accessory** (IT Accessories stock) with the most a person may ask for at once (1–50) |
+| Approval | *IT approves each request first* (default), or approved at once (IT only hands it over) |
+| Offered | Off hides it from the tray; requests already made go on |
+
+**Asking**
+
+* **From the tray** (Windows): *Request Equipment* lists the catalogue with *In stock* or *Not in stock — may take
+  longer*; the person says what it is for (and how many, for accessories) and sees their requests, with *Cancel
+  Request* while they are open. The menu appears when the tray setting *Request Equipment* is on (Software Deployment ›
+  Self-Service › Tray Icon) and the catalogue has items. The request is for the person in *People* whose e-mail starts
+  with the Windows account name (`CONTOSO\anna.rao` → `anna.rao@…`), else for the device's custodian, else for the
+  Windows user; their location is used first when reserving.
+* **By IT** (*New Request*): for a person from *People* (or a new name), with e-mail, location and *needed by*. A request
+  entered by IT is approved at once.
+* One open request per person and item.
+
+**States**
+
+| State | |
+|---|---|
+| Waiting for approval | Asked for an item that needs approval. Integration event **Equipment requested** (`lifecycle.request`) for e-mail, Teams, Slack, ServiceNow, Jira… |
+| Waiting for stock | Approved, nothing free in stock. Every 5 minutes (and *Reserve Now*) Zentriq reserves stock for these, oldest first (*needed by* first) |
+| Ready to hand over | **Reserved**: an IT asset in stock (*New*, *Refurbished* or *Awaiting deployment*, of the class and models; at the person's location first, *Awaiting deployment* first, then the longest in stock) becomes **In stock · Reserved**; for an accessory the quantity is held at a location with enough free stock (stock minus what other requests hold) |
+| Handed over | **Hand Over**: the IT asset is assigned to the person (In use · Assigned; another asset in stock can be chosen instead, which releases the reserved one) or the accessory is issued from stock (movement *Issue*, reference REQ-number; serial numbers are taken from stock when not given). Needs *Manage IT Accessories* for accessories |
+| Declined | With the reason the person sees |
+| Cancelled | By IT or by the person in the tray; what was reserved goes back to stock (the asset to its earlier status) |
+
+**Telling the person:** when the request is ready, waits for stock, is declined or cancelled by IT — a notification in
+the tray of the device it was asked from (Windows agent) and an e-mail when the e-mail is known and e-mail is set up.
+How the person was told is shown on the request.
+
+**Stock Needed** lists the items requests are waiting for: waiting, free in stock, planned or on order (IT assets) and
+**to order**. Adding IT assets to stock (*Add new assets*) or receiving accessories fills them within 5 minutes.
+
+The tiles show requests waiting for approval and for stock, ready to hand over, handed over in 30 days, the average days
+from request to hand-over and the share handed over without waiting for stock (90 days); the last two are also key
+figures of the [Executive Summary](executive-summary.md).
+
 ## Console
 **Infrastructure › Asset Lifecycle**
+- **Requests** (build 164): equipment requests from stock and the request catalogue (see above).
 - **Overview:** assets per stage, book value, warranty and contracts ending, refresh due, missing assets, and items needing attention (no tag, not assigned, no warranty, overdue loans), plus recent changes.
 - **IT assets:** filters (stage, status, class, department, location, warranty), sort, column chooser.
   - Bulk actions: change stage, give tags, add to contract, look up warranty, print labels.
@@ -216,10 +265,19 @@ API: `GET /api/v1/lifecycle/warranty` (keys without secrets, status per manufact
 | GET / POST / PUT / DELETE | `/contracts`, `/contracts/{id}`, POST `/contracts/{id}/assets` | contracts |
 | GET | `/refresh`, `/events` | refresh candidates and forecast; history |
 | PUT | `/policies/{class}`, `/settings` | *settings.manage* |
+| GET / POST / PUT / DELETE | `/request-items`, `/request-items/{id}` | request catalogue (with stock free, on order, open and handed-over requests) |
+| GET | `/requests/summary`, `/requests?state=open\|submitted\|waiting_stock\|reserved\|fulfilled\|done\|all&q=&person=` | equipment requests |
+| POST | `/requests`, `/requests/{id}/approve\|deny\|cancel\|fulfil`, `/requests/allocate` · GET `/requests/{id}/candidates` | create (IT), decide, hand over; reserve now; IT assets that could be handed over |
 
 **Permissions:** reading needs *assets.view*; changes need *assets.manage*.
 
 ## Tests
+- **Build 164 (equipment requests):** unit tests (model patterns, account names, catalogue validation, messages),
+  PostgreSQL tests (a laptop asked from the tray for the person found by the Windows account, approved and reserved at
+  their location, a request entered by IT reserved at once, another waiting for stock and reserved when a cancelled one
+  releases its laptop, hand-over assigns it; declining needs a reason; accessories reserved from free stock, issued on
+  hand-over and reserved when stock is received) and the Windows acceptance test T110 (tray request, approval,
+  reservation, notice on the device, hand-over; an accessory without approval cancelled from the tray).
 - **Build 113:** unit tests for the Dell, Lenovo and HP answers (sign-in, excluded entitlements, product number), PostgreSQL test of the lookup (no key, key stored encrypted, warranty filled, hand-entered dates kept and replaced when set, background due list) and the Windows acceptance test T89.
 - **Unit tests:** book value (straight-line, declining balance, none), schedule, allowed transitions.
 - **PostgreSQL tests:**

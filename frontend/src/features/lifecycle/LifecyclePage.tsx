@@ -13,14 +13,15 @@ import { useLocations } from '../locations/Locations';
 import { AddToContractDialog, BulkStageDialog, ContractDialog, StockDialog, useLcMeta } from './LifecycleDialogs';
 import { CustomFieldsPanel, ImportDialog, PersonDialog, TagSettingsPanel, type ImportKind } from './LifecycleExtras';
 import { LifecyclePanel } from './LifecyclePanel';
+import { RequestsTab } from './RequestsTab';
 import { lookUpWarranty, WarrantyKeysPanel, WarrantyLookupPanel } from './Warranty';
 import {
   CONTRACT_KIND, KIND_LABEL, money, moneyShort, STAGE_ORDER, STAGE_TONE, stageLabel, statusLabel,
   type LcAsset, type LcContract, type LcEvent, type LcMeta, type LcPerson, type LcPolicy, type LcRefresh, type LcSummary,
 } from './types';
 
-type Tab = 'overview' | 'assets' | 'people' | 'contracts' | 'refresh' | 'history' | 'settings';
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['assets', 'IT Assets'], ['people', 'People'], ['contracts', 'Warranty & Contracts'], ['refresh', 'Refresh Planning'], ['history', 'History'], ['settings', 'Settings']];
+type Tab = 'overview' | 'assets' | 'requests' | 'people' | 'contracts' | 'refresh' | 'history' | 'settings';
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['assets', 'IT Assets'], ['requests', 'Requests'], ['people', 'People'], ['contracts', 'Warranty & Contracts'], ['refresh', 'Refresh Planning'], ['history', 'History'], ['settings', 'Settings']];
 
 export function LifecyclePage() {
   const { query, navigate } = useRouter();
@@ -48,6 +49,7 @@ export function LifecyclePage() {
       {!m ? <Loading /> : <>
         {tab === 'overview' && <Overview meta={m} tick={tick} />}
         {tab === 'assets' && <Assets meta={m} tick={tick} onMsg={done} />}
+        {tab === 'requests' && <RequestsTab meta={m} tick={tick} onMsg={(t) => setMsg({ tone: 'info', text: t })} />}
         {tab === 'people' && <People meta={m} tick={tick} onMsg={done} onUpload={() => setUpload('people')} />}
         {tab === 'contracts' && <Contracts meta={m} tick={tick} onMsg={done} onUpload={() => setUpload('contracts')} />}
         {tab === 'refresh' && <Refresh meta={m} />}
