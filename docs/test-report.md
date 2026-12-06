@@ -1,6 +1,44 @@
 # Test report
 
-Latest: GitHub Actions run 47569950720, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 47617484327, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.164` (pre-release, **unsigned**), package version **1.1.1.164**, commit `d67d06a`.
+Results: unit + PostgreSQL integration tests **581 PASS** (583, 2 skipped); installer acceptance **102 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 53);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.463.629.0) **clean**.
+
+New in build 164: equipment requests from stock and the executive summary with goals. **Equipment requests**
+(Asset Lifecycle → Requests): IT lists what people may ask for (a laptop or other device class, optionally only some
+models, or an IT accessory) and whether IT approves first. People ask from **Request Equipment** in the Zentriq tray
+on Windows, or IT enters a request in the console. An approved request reserves a matching asset in stock (status
+Reserved) or a quantity of the accessory; when nothing is in stock it waits, Stock Needed shows the shortage, and
+stock that arrives later is reserved automatically. The person is told in the tray and by e-mail, and the hand-over
+assigns the asset or issues the accessory (T110). **Executive Summary**: 12 key figures of the licensed modules
+(agent coverage, patch compliance, critical vulnerabilities, vulnerability SLA, security score, licence compliance,
+reclaimed savings, warranty coverage, refresh due, missing assets, request turnaround, requests met from stock), each
+with a goal (target, due date, owner), status (met, close, behind), the 12-month trend and a monthly e-mail to chosen
+recipients; the page prints as a one-page report (T111).
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `f00991e8475baef49aa4958555e5f3f21e5567e1ded4d0db0571b60e413876ed` |
+| Zentriq.msi | `307c08e658859224e7207277e3bc5b36b9dc0898b3e2079be5ad090d563f5ad3` |
+| ZentriqAgent-x64.msi | `884ce9015b84c94645e5960b72e279d1342ea24278eacb37596dccef7aa8fe0f` |
+| zentriq-agent-macos-arm64.pkg | `bf86c8f234956e4f0e2216281f99eb39c5002ea8c0b55fb8cbc2eb3e420ad439` |
+| zentriq-agent-macos-x64.pkg | `1c595279e3383b40c320fc38b4623ceea0ecdf859c02633ef7fa13c12f2be324` |
+| zentriq-agent-linux-x64.deb | `f23317a2b796117d6704af3c65aacec85cd4b555fa94ca94b864d970f9566c37` |
+| zentriq-agent-linux-x64.rpm | `89d1bfbb78315678808bc9bf66b0e74ad6be94ae89a6e1f101f54b8e6a83ad60` |
+| zentriq-agent-linux-x64.tar.gz | `f43dcb842db6397ce03e6d115571875c71c56379a129c7b1be46368667a207e7` |
+| zentriq-agent-linux-arm64.deb | `e8acbba9741c3fa3ebcf77cd2ac83602c60e2915995e551ac45db5def1ee2711` |
+| zentriq-agent-linux-arm64.rpm | `ed666515d0501f1478c3569311274c88f135538baec9b81c958eb64a663ba911` |
+| zentriq-agent-linux-arm64.tar.gz | `8f2d1db2a1c69ccdc238336357db3f8811098b9e5771b7b93e4aed5555247ea0` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `b4ce10d891554b220d98d81b0ca335e9921133d3c7e170028bc30db40bdea5f7` |
+| Zentriq-1.1.1-docs.zip | `34d8a893de38d29ce7fd762b6bdfefc9faa79a6dedc78bd2be2b48f6fee00ae6` |
+
+## Build 163
+
+GitHub Actions run 47569950720, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.163` (pre-release, **unsigned**), package version **1.1.1.163**, commit `559204d`.
 Results: unit + PostgreSQL integration tests **572 PASS** (574, 2 skipped); installer acceptance **100 passed, 0
