@@ -1,0 +1,186 @@
+﻿2026-12-06T07:09:01.1318541Z INFO zentriqctl 1.1.1 provisioning (mode install), data directory C:\ProgramData\Zentriq
+2026-12-06T07:09:01.1571581Z STEP 1/16 System compatibility and prerequisite checks
+2026-12-06T07:09:01.1582108Z PROGRESS 0 System compatibility and prerequisite checks
+2026-12-06T07:09:01.1812051Z INFO Windows 10.0.20348.0, 4 CPUs, 69 GB free on C:\
+2026-12-06T07:09:01.1813416Z INFO OK  System compatibility and prerequisite checks (23 ms)
+2026-12-06T07:09:01.1813648Z STEP 2/16 Prepare data directories and permissions
+2026-12-06T07:09:01.1813781Z PROGRESS 6 Prepare data directories and permissions
+2026-12-06T07:09:01.2021745Z INFO Data root C:\ProgramData\Zentriq secured (services: ZentriqApi, ZentriqWorker).
+2026-12-06T07:09:01.2022139Z INFO OK  Prepare data directories and permissions (19 ms)
+2026-12-06T07:09:01.2022203Z STEP 3/16 Install or connect to PostgreSQL
+2026-12-06T07:09:01.2022678Z PROGRESS 12 Install or connect to PostgreSQL
+2026-12-06T07:09:01.2384711Z WARN The PostgreSQL data folder C:\ZentriqTestData\postgresql was left by an earlier, incomplete installation (no postgresql-x64-17 service). Moved it to C:\ZentriqTestData\postgresql.incomplete-20261206-123901.
+2026-12-06T07:09:01.2388677Z INFO Installing PostgreSQL to C:\Program Files\PostgreSQL\17 (data: C:\ZentriqTestData\postgresql, port 5432, service postgresql-x64-17).
+2026-12-06T07:10:18.8621624Z INFO Restarting PostgreSQL to apply the local-only listener.
+2026-12-06T07:10:19.7081883Z INFO Connected to PostgreSQL 17.11 at localhost:5432.
+2026-12-06T07:10:19.7093338Z INFO OK  Install or connect to PostgreSQL (78504 ms)
+2026-12-06T07:10:19.7093987Z STEP 4/16 Create database, roles and protected credentials
+2026-12-06T07:10:19.7094111Z PROGRESS 18 Create database, roles and protected credentials
+2026-12-06T07:10:19.7582319Z INFO Created role zentriq_owner.
+2026-12-06T07:10:19.7679867Z INFO Created role zentriq_app.
+2026-12-06T07:10:19.9412371Z INFO Created database zentriq.
+2026-12-06T07:10:20.1052654Z WARN Backup recovery key written to C:\ProgramData\Zentriq\Secrets\backup-recovery-key.txt. Move it to offline storage.
+2026-12-06T07:10:20.1370294Z INFO PostgreSQL accepts authenticated connections for the application role.
+2026-12-06T07:10:20.1382249Z INFO OK  Create database, roles and protected credentials (428 ms)
+2026-12-06T07:10:20.1382798Z STEP 5/16 Pre-upgrade backup
+2026-12-06T07:10:20.1382962Z PROGRESS 25 Pre-upgrade backup
+2026-12-06T07:10:20.2874765Z INFO New database; no backup needed.
+2026-12-06T07:10:20.2876027Z INFO OK  Pre-upgrade backup (149 ms)
+2026-12-06T07:10:20.2876139Z STEP 6/16 Apply database migrations
+2026-12-06T07:10:20.2876208Z PROGRESS 31 Apply database migrations
+2026-12-06T07:10:20.3372802Z INFO Applying migration V0001__baseline.sql
+2026-12-06T07:10:20.4810491Z INFO Applied migration V0001__baseline.sql in 143 ms
+2026-12-06T07:10:20.4812698Z INFO Applying migration V0002__reference_data.sql
+2026-12-06T07:10:20.4880379Z INFO Applied migration V0002__reference_data.sql in 6 ms
+2026-12-06T07:10:20.4880726Z INFO Applying migration V0003__privileges.sql
+2026-12-06T07:10:20.4907460Z INFO Applied migration V0003__privileges.sql in 2 ms
+2026-12-06T07:10:20.4907788Z INFO Applying migration V0004__agents_inventory_profile.sql
+2026-12-06T07:10:20.5059100Z INFO Applied migration V0004__agents_inventory_profile.sql in 15 ms
+2026-12-06T07:10:20.5059532Z INFO Applying migration V0005__directory_password_reset.sql
+2026-12-06T07:10:20.5167799Z INFO Applied migration V0005__directory_password_reset.sql in 10 ms
+2026-12-06T07:10:20.5168312Z INFO Applying migration V0006__asset_actions_ipv4.sql
+2026-12-06T07:10:20.5246658Z INFO Applied migration V0006__asset_actions_ipv4.sql in 7 ms
+2026-12-06T07:10:20.5247081Z INFO Applying migration V0007__software_uninstall.sql
+2026-12-06T07:10:20.5280893Z INFO Applied migration V0007__software_uninstall.sql in 3 ms
+2026-12-06T07:10:20.5281212Z INFO Applying migration V0008__agent_update.sql
+2026-12-06T07:10:20.5306731Z INFO Applied migration V0008__agent_update.sql in 2 ms
+2026-12-06T07:10:20.5307416Z INFO Applying migration V0009__agent_replaced.sql
+2026-12-06T07:10:20.5335448Z INFO Applied migration V0009__agent_replaced.sql in 2 ms
+2026-12-06T07:10:20.5335751Z INFO Applying migration V0010__reports_vulnerabilities.sql
+2026-12-06T07:10:20.5687813Z INFO Applied migration V0010__reports_vulnerabilities.sql in 35 ms
+2026-12-06T07:10:20.5688362Z INFO Applying migration V0011__os_vulns_workflow_report_pdf.sql
+2026-12-06T07:10:20.5855457Z INFO Applied migration V0011__os_vulns_workflow_report_pdf.sql in 16 ms
+2026-12-06T07:10:20.5856116Z INFO Applying migration V0012__security_config_integrations.sql
+2026-12-06T07:10:20.6306728Z INFO Applied migration V0012__security_config_integrations.sql in 45 ms
+2026-12-06T07:10:20.6307413Z INFO Applying migration V0013__departments_inventory_changes.sql
+2026-12-06T07:10:20.6435002Z INFO Applied migration V0013__departments_inventory_changes.sql in 12 ms
+2026-12-06T07:10:20.6435473Z INFO Applying migration V0014__remote_support.sql
+2026-12-06T07:10:20.6577904Z INFO Applied migration V0014__remote_support.sql in 14 ms
+2026-12-06T07:10:20.6578366Z INFO Applying migration V0015__device_types_duplicates.sql
+2026-12-06T07:10:20.6637800Z INFO Applied migration V0015__device_types_duplicates.sql in 5 ms
+2026-12-06T07:10:20.6638254Z INFO Applying migration V0016__network_inventory.sql
+2026-12-06T07:10:20.6934241Z INFO Applied migration V0016__network_inventory.sql in 29 ms
+2026-12-06T07:10:20.6935026Z INFO Applying migration V0017__network_health_nonit_assets.sql
+2026-12-06T07:10:20.7163889Z INFO Applied migration V0017__network_health_nonit_assets.sql in 22 ms
+2026-12-06T07:10:20.7164501Z INFO Applying migration V0018__remote_quick_support.sql
+2026-12-06T07:10:20.7289305Z INFO Applied migration V0018__remote_quick_support.sql in 12 ms
+2026-12-06T07:10:20.7289804Z INFO Applying migration V0019__agent_schedule_uninstall_codes.sql
+2026-12-06T07:10:20.7344909Z INFO Applied migration V0019__agent_schedule_uninstall_codes.sql in 5 ms
+2026-12-06T07:10:20.7345456Z INFO Applying migration V0020__asset_ipv4.sql
+2026-12-06T07:10:20.7370599Z INFO Applied migration V0020__asset_ipv4.sql in 2 ms
+2026-12-06T07:10:20.7371002Z INFO Applying migration V0021__locations_accessories.sql
+2026-12-06T07:10:20.7611934Z INFO Applied migration V0021__locations_accessories.sql in 24 ms
+2026-12-06T07:10:20.7612626Z INFO Applying migration V0022__manual_hardware_identity.sql
+2026-12-06T07:10:20.7704948Z INFO Applied migration V0022__manual_hardware_identity.sql in 9 ms
+2026-12-06T07:10:20.7705509Z INFO Applying migration V0023__asset_lifecycle.sql
+2026-12-06T07:10:20.7993883Z INFO Applied migration V0023__asset_lifecycle.sql in 28 ms
+2026-12-06T07:10:20.7994352Z INFO Applying migration V0024__cloud_infrastructure.sql
+2026-12-06T07:10:20.8227926Z INFO Applied migration V0024__cloud_infrastructure.sql in 23 ms
+2026-12-06T07:10:20.8228429Z INFO Applying migration V0025__cloud_more_platforms.sql
+2026-12-06T07:10:20.8274218Z INFO Applied migration V0025__cloud_more_platforms.sql in 4 ms
+2026-12-06T07:10:20.8274575Z INFO Applying migration V0026__lifecycle_tags_people_import.sql
+2026-12-06T07:10:20.8392185Z INFO Applied migration V0026__lifecycle_tags_people_import.sql in 11 ms
+2026-12-06T07:10:20.8392678Z INFO Applying migration V0027__backup_destinations_and_runs.sql
+2026-12-06T07:10:20.8500244Z INFO Applied migration V0027__backup_destinations_and_runs.sql in 10 ms
+2026-12-06T07:10:20.8500713Z INFO Applying migration V0028__roles_groups_log_retention.sql
+2026-12-06T07:10:20.8706122Z INFO Applied migration V0028__roles_groups_log_retention.sql in 20 ms
+2026-12-06T07:10:20.8706576Z INFO Applying migration V0029__agent_tamper_protection_auto_update.sql
+2026-12-06T07:10:20.8739732Z INFO Applied migration V0029__agent_tamper_protection_auto_update.sql in 3 ms
+2026-12-06T07:10:20.8740103Z INFO Applying migration V0030__licensing_plans.sql
+2026-12-06T07:10:20.8765474Z INFO Applied migration V0030__licensing_plans.sql in 2 ms
+2026-12-06T07:10:20.8765783Z INFO Applying migration V0031__accessory_categories.sql
+2026-12-06T07:10:20.8822268Z INFO Applied migration V0031__accessory_categories.sql in 5 ms
+2026-12-06T07:10:20.8822603Z INFO Applying migration V0032__agent_platform.sql
+2026-12-06T07:10:20.8854426Z INFO Applied migration V0032__agent_platform.sql in 3 ms
+2026-12-06T07:10:20.8854701Z INFO Applying migration V0033__software_deployment.sql
+2026-12-06T07:10:20.9171591Z INFO Applied migration V0033__software_deployment.sql in 31 ms
+2026-12-06T07:10:20.9172083Z INFO Applying migration V0034__app_control_details.sql
+2026-12-06T07:10:20.9196458Z INFO Applied migration V0034__app_control_details.sql in 2 ms
+2026-12-06T07:10:20.9196816Z INFO Applying migration V0035__network_ipam_licenses_webapps.sql
+2026-12-06T07:10:20.9649039Z INFO Applied migration V0035__network_ipam_licenses_webapps.sql in 45 ms
+2026-12-06T07:10:20.9649712Z INFO Applying migration V0036__warranty_recording_directory_signin.sql
+2026-12-06T07:10:20.9884789Z INFO Applied migration V0036__warranty_recording_directory_signin.sql in 23 ms
+2026-12-06T07:10:20.9885304Z INFO Applying migration V0037__patches_scripts.sql
+2026-12-06T07:10:21.0270115Z INFO Applied migration V0037__patches_scripts.sql in 38 ms
+2026-12-06T07:10:21.0270787Z INFO Applying migration V0038__self_service_tray.sql
+2026-12-06T07:10:21.0393618Z INFO Applied migration V0038__self_service_tray.sql in 12 ms
+2026-12-06T07:10:21.0394113Z INFO Applying migration V0039__license_reachable_devices.sql
+2026-12-06T07:10:21.0419681Z INFO Applied migration V0039__license_reachable_devices.sql in 2 ms
+2026-12-06T07:10:21.0420179Z INFO Applying migration V0040__metering_device_experience.sql
+2026-12-06T07:10:21.1000069Z INFO Applied migration V0040__metering_device_experience.sql in 57 ms
+2026-12-06T07:10:21.1000861Z INFO Applying migration V0041__security_pack.sql
+2026-12-06T07:10:21.1499176Z INFO Applied migration V0041__security_pack.sql in 49 ms
+2026-12-06T07:10:21.1499966Z INFO Applying migration V0042__retail_license_product_keys.sql
+2026-12-06T07:10:21.1600230Z INFO Applied migration V0042__retail_license_product_keys.sql in 10 ms
+2026-12-06T07:10:21.1600740Z INFO Applying migration V0043__access_rules_data_scope.sql
+2026-12-06T07:10:21.1725067Z INFO Applied migration V0043__access_rules_data_scope.sql in 12 ms
+2026-12-06T07:10:21.1725497Z INFO Applying migration V0044__software_updates.sql
+2026-12-06T07:10:21.1766332Z INFO Applied migration V0044__software_updates.sql in 4 ms
+2026-12-06T07:10:21.1766705Z INFO Applying migration V0045__idle_signout.sql
+2026-12-06T07:10:21.1790973Z INFO Applied migration V0045__idle_signout.sql in 2 ms
+2026-12-06T07:10:21.1791275Z INFO Applying migration V0046__software_usage_sessions.sql
+2026-12-06T07:10:21.1851603Z INFO Applied migration V0046__software_usage_sessions.sql in 6 ms
+2026-12-06T07:10:21.1851885Z INFO Applying migration V0047__agent_platform_macos.sql
+2026-12-06T07:10:21.1884775Z INFO Applied migration V0047__agent_platform_macos.sql in 3 ms
+2026-12-06T07:10:21.1885067Z INFO Applying migration V0048__assistant.sql
+2026-12-06T07:10:21.1953285Z INFO Applied migration V0048__assistant.sql in 6 ms
+2026-12-06T07:10:21.1953654Z INFO Applying migration V0049__account_detection.sql
+2026-12-06T07:10:21.3179522Z INFO Applied migration V0049__account_detection.sql in 122 ms
+2026-12-06T07:10:21.3180234Z INFO Applying migration V0050__patch_staging.sql
+2026-12-06T07:10:21.3372434Z INFO Applied migration V0050__patch_staging.sql in 19 ms
+2026-12-06T07:10:21.3372819Z INFO Applying migration V0051__linux_patch_staging.sql
+2026-12-06T07:10:21.3410530Z INFO Applied migration V0051__linux_patch_staging.sql in 3 ms
+2026-12-06T07:10:21.3410881Z INFO Applying migration V0052__license_reclamation.sql
+2026-12-06T07:10:21.3604655Z INFO Applied migration V0052__license_reclamation.sql in 19 ms
+2026-12-06T07:10:21.3605021Z INFO Applying migration V0053__equipment_requests_executive_goals.sql
+2026-12-06T07:10:21.3917647Z INFO Applied migration V0053__equipment_requests_executive_goals.sql in 31 ms
+2026-12-06T07:10:21.4923704Z INFO Applied 53 migration(s).
+2026-12-06T07:10:21.4939433Z INFO OK  Apply database migrations (1206 ms)
+2026-12-06T07:10:21.4939896Z STEP 7/16 Record the installed sections
+2026-12-06T07:10:21.4939969Z PROGRESS 37 Record the installed sections
+2026-12-06T07:10:21.5009388Z INFO Advanced installation: Overview, Discovery & Inventory, Remote Support, Infrastructure, Secure & Remediate, Security Pack, Insight & Admin.
+2026-12-06T07:10:21.5009975Z INFO OK  Record the installed sections (6 ms)
+2026-12-06T07:10:21.5010054Z STEP 8/16 Configure HTTPS certificate
+2026-12-06T07:10:21.5010121Z PROGRESS 43 Configure HTTPS certificate
+2026-12-06T07:10:21.7231533Z INFO Created the local certificate authority "Zentriq Local CA (runnervmoglh7)" (Secrets\https-ca.pfx).
+2026-12-06T07:10:21.7452124Z INFO Trusted Zentriq Local CA (runnervmoglh7) on this server (LocalMachine\Root). Install it once on technician PCs (Zentriq console: Remote Support › Deployment & settings › Trust this server), or use a CA-issued certificate.
+2026-12-06T07:10:21.9592447Z INFO Issued HTTPS certificate 6CB85AFC298C09FC7F3BCC3CB37FA7C4BB2162AE from the local CA for localhost, runnervmoglh7, 10.1.0.105, 127.0.0.1, 172.24.176.1.
+2026-12-06T07:10:21.9765400Z INFO Created the agent certificate authority (Secrets\agent-ca.pfx).
+2026-12-06T07:10:21.9776223Z INFO OK  Configure HTTPS certificate (476 ms)
+2026-12-06T07:10:21.9776454Z STEP 9/16 Write configuration
+2026-12-06T07:10:21.9776545Z PROGRESS 50 Write configuration
+2026-12-06T07:10:21.9857234Z INFO Configuration written to C:\ProgramData\Zentriq\Config\zentriq.json (no secrets).
+2026-12-06T07:10:21.9857555Z INFO OK  Write configuration (8 ms)
+2026-12-06T07:10:21.9857621Z STEP 10/16 Configure and start Zentriq services
+2026-12-06T07:10:21.9857712Z PROGRESS 56 Configure and start Zentriq services
+2026-12-06T07:10:23.2144414Z INFO ZentriqWorker: Running, ZentriqApi: Running
+2026-12-06T07:10:23.2145306Z INFO OK  Configure and start Zentriq services (1228 ms)
+2026-12-06T07:10:23.2145773Z STEP 11/16 Configure remote support
+2026-12-06T07:10:23.2145943Z PROGRESS 62 Configure remote support
+2026-12-06T07:10:23.6887646Z INFO Remote support service account: Done.
+2026-12-06T07:10:23.9889379Z INFO Remote support administrator rights: Done. This command will only work if MeshCentral is stopped.
+2026-12-06T07:10:34.8859309Z INFO Remote support uses the console's HTTPS certificate.
+2026-12-06T07:10:36.3400176Z INFO Remote support is running on port 8446.
+2026-12-06T07:10:36.3400742Z INFO OK  Configure remote support (13125 ms)
+2026-12-06T07:10:36.3400832Z STEP 12/16 Verify API readiness over HTTPS
+2026-12-06T07:10:36.3401195Z PROGRESS 68 Verify API readiness over HTTPS
+2026-12-06T07:10:39.0476386Z INFO API ready: 200 {"status":"ready","checks":{"database":"ok","schemaVersion":53,"expectedSchemaVersion":53,"initialized":false,"worker":"ok"}}
+2026-12-06T07:10:39.0479944Z INFO OK  Verify API readiness over HTTPS (2707 ms)
+2026-12-06T07:10:39.0480163Z STEP 13/16 Verify the worker processes a test job
+2026-12-06T07:10:39.0480230Z PROGRESS 75 Verify the worker processes a test job
+2026-12-06T07:10:41.0870323Z INFO Worker processed self-test job e1be5383-21b0-415f-a86a-c43329108b1e.
+2026-12-06T07:10:41.0889058Z INFO OK  Verify the worker processes a test job (2040 ms)
+2026-12-06T07:10:41.0889389Z STEP 14/16 Create the first administrator and start the trial
+2026-12-06T07:10:41.0889467Z PROGRESS 81 Create the first administrator and start the trial
+2026-12-06T07:10:41.6509298Z INFO Initialization: {"outcome":"initialized","trialStartedAt":"2026-12-06T07:10:41.275+00:00","trialExpiresAt":"2026-12-20T07:10:41.275+00:00"}
+2026-12-06T07:10:41.6512967Z INFO OK  Create the first administrator and start the trial (562 ms)
+2026-12-06T07:10:41.6513215Z STEP 15/16 Verify the web console and trial state
+2026-12-06T07:10:41.6513268Z PROGRESS 87 Verify the web console and trial state
+2026-12-06T07:10:41.7320675Z INFO Web console loads; license mode Trial; trial committed.
+2026-12-06T07:10:41.7324644Z INFO OK  Verify the web console and trial state (81 ms)
+2026-12-06T07:10:41.7324888Z STEP 16/16 Register maintenance and backup tasks
+2026-12-06T07:10:41.7324952Z PROGRESS 93 Register maintenance and backup tasks
+2026-12-06T07:10:41.7910418Z INFO Registered scheduled task \Zentriq\Maintenance (every 5 min; also runs the backup schedule).
+2026-12-06T07:10:41.7910973Z INFO OK  Register maintenance and backup tasks (58 ms)
+2026-12-06T07:10:41.7911062Z PROGRESS 100 Zentriq is ready
+2026-12-06T07:10:41.8043053Z INFO Zentriq 1.1.1 is ready at https://localhost/

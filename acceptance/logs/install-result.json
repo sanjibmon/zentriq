@@ -1,0 +1,33 @@
+{
+  "succeeded": true,
+  "mode": "repair",
+  "productVersion": "1.1.2",
+  "url": "https://runnervmoglh7/",
+  "failedStep": null,
+  "error": null,
+  "remedy": null,
+  "logPath": "C:\\ProgramData\\Zentriq\\Logs\\provision-20261206-080906.log",
+  "trialExpiresAt": "2026-12-20T07:10:41.275+00:00",
+  "checks": {
+    "System compatibility and prerequisite checks": "PASS",
+    "Prepare data directories and permissions": "PASS",
+    "Install or connect to PostgreSQL": "PASS",
+    "Create database, roles and protected credentials": "PASS",
+    "Pre-upgrade backup": "PASS",
+    "Apply database migrations": "PASS",
+    "Record the installed sections": "PASS",
+    "Configure HTTPS certificate": "PASS",
+    "Write configuration": "PASS",
+    "Configure and start Zentriq services": "PASS",
+    "remote support": "PASS",
+    "Configure remote support": "PASS",
+    "https": "PASS",
+    "Verify API readiness over HTTPS": "PASS",
+    "Verify the worker processes a test job": "PASS",
+    "Create the first administrator and start the trial": "PASS",
+    "trial": "Trial",
+    "Verify the web console and trial state": "PASS",
+    "Register maintenance and backup tasks": "PASS"
+  },
+  "completedAt": "2026-12-06T08:09:06.8854685+00:00"
+}

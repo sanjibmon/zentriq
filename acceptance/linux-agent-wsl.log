@@ -1,0 +1,220 @@
+---- mkdir -p /tmp/zqdummy/DEBIAN
+printf 'Package: zq-ci-dummy\nVersion: 1.0\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nDescription: Zentriq CI test package\n' > /tmp/zqdummy/DEBIAN/control
+dpkg-deb --build /tmp/zqdummy /tmp/zq-ci-dummy.deb >/dev/null && dpkg -i /tmp/zq-ci-dummy.deb >/dev/null
+
+---- curl -fsSLk --pinnedpubkey 'sha256//xI+9DgvtUVFYpwN8COeFoIruNiezEJp7/rdpD14047I=' https://localhost:8444/api/agent/v1/linux/install.sh | sudo sh -s -- --server https://localhost:8444 --code QG3MM-3JQYV-5Z9XP-BFJDN --checkin 2 --inventory 30 --pin 'xI+9DgvtUVFYpwN8COeFoIruNiezEJp7/rdpD14047I='
+zentriq-agent --identify
+zentriq-agent --status || true
+Downloading the Zentriq Agent (linux-x64, deb) from https://localhost:8444 ...
+Installing ...
+2026-12-06 07:58:54Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:58:54Z INFO  Uninstall and tamper protection is on: removing or stopping the agent needs a one-hour code from the Zentriq console.
+2026-12-06 07:58:54Z INFO  Enrolled as agent 130de9fa-218c-4316-9d78-a00cfcf1e32f; certificate 8BCF02DC7EFF5E57D492BF705AC374B3C16B859C expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:58:54Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:58:54Z INFO  Application control policy 16: off, 2 rule(s).
+2026-12-06 07:58:54Z INFO  Detection rules 3593082042408: 0 rule(s) for this system.
+2026-12-06 07:58:56Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:58:56Z INFO  Inventory collected: runnervmoglh7, Ubuntu 24.04.5 LTS (Ubuntu Server, Server), 525 packages, 0 section error(s)
+2026-12-06 07:58:57Z INFO  Inventory uploaded (7 KB compressed).
+Checked in and sent inventory.
+Done. Check with: sudo zentriq-agent --status   (what it detected: sudo zentriq-agent --identify)
+Distribution:  ubuntu (debian family)
+Name:          Ubuntu 24.04.5 LTS
+Version:       24.04 (noble) LTS
+Edition:       Ubuntu Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        4.4.0-20348-Microsoft
+Architecture:  x86_64
+Packages:      525 (dpkg)
+Device:          (virtual, server)
+Zentriq Agent 1.1.2.164 (linux-x64, installed as deb)
+Status:        enrolled (agent 130de9fa-218c-4316-9d78-a00cfcf1e32f)
+Server:        https://localhost:8444
+Last check-in: 2026-12-06 07:58:54Z
+Last inventory: 2026-12-06 07:58:57Z
+Intervals:     check-in 2 min, inventory 30 min
+Protection:    on
+
+
+---- setsid nohup /opt/zentriq-agent/zentriq-agent --run >/var/log/zentriq-agent/run.out 2>&1 < /dev/null &
+sleep 3
+
+---- dpkg-query -W -f='${Status}' zq-ci-dummy 2>/dev/null || echo gone
+gone
+
+---- mkdir -p /srv/zqrepo /tmp/zqs1/DEBIAN /tmp/zqs2/DEBIAN /tmp/zq-apt-saved /tmp/zqs1/usr/share/zq-ci-staged /tmp/zqs2/usr/share/zq-ci-staged
+printf 'Package: zq-ci-staged\nVersion: 1.0\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nDescription: Zentriq CI staging test package\n' > /tmp/zqs1/DEBIAN/control
+printf 'Package: zq-ci-staged\nVersion: 1.1\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nDescription: Zentriq CI staging test package\n' > /tmp/zqs2/DEBIAN/control
+echo 1.0 > /tmp/zqs1/usr/share/zq-ci-staged/version
+echo 1.1 > /tmp/zqs2/usr/share/zq-ci-staged/version
+dpkg-deb --build /tmp/zqs1 /tmp/zq-ci-staged_1.0_all.deb >/dev/null
+dpkg-deb --build /tmp/zqs2 /srv/zqrepo/zq-ci-staged_1.1_all.deb >/dev/null
+dpkg -i /tmp/zq-ci-staged_1.0_all.deb >/dev/null
+cd /srv/zqrepo
+f=zq-ci-staged_1.1_all.deb
+printf 'Package: zq-ci-staged\nVersion: 1.1\nArchitecture: all\nMaintainer: Zentriq CI <ci@example.com>\nFilename: %s\nSize: %s\nSHA256: %s\nDescription: Zentriq CI staging test package\n\n' "$f" "$(stat -c %s $f)" "$(sha256sum $f | cut -d' ' -f1)" > Packages
+if [ -f /etc/apt/sources.list ]; then mv /etc/apt/sources.list /tmp/zq-apt-saved/; fi
+for x in /etc/apt/sources.list.d/*; do if [ -f "$x" ]; then mv "$x" /tmp/zq-apt-saved/; fi; done
+echo 'deb [trusted=yes] http://127.0.0.1:8099/ ./' > /etc/apt/sources.list.d/zq-ci.list
+setsid nohup python3 -m http.server 8099 --bind 127.0.0.1 --directory /srv/zqrepo >/tmp/zqrepo.log 2>&1 < /dev/null &
+echo $! > /tmp/zqrepo.pid
+sleep 2
+apt-get update -q >/dev/null 2>&1
+apt list --upgradable 2>/dev/null | grep -q 'zq-ci-staged'
+
+---- stat -c %a /var/lib/zentriq-agent/patch-store /var/lib/zentriq-agent/patch-store/files
+700
+700
+
+---- grep -E 'staging|Patch management|health' /var/log/zentriq-agent/agent.log | tail -16 || true
+2026-12-06 08:01:29Z INFO  Patch staging: certificate created for runnervmoglh7.
+2026-12-06 08:01:29Z INFO  Patch staging: serving package files on https port 8447 (key pin US0NNwGkEmV+T22yDJZZt6tiIcv4G4YUi3S/WcfaZGM=).
+2026-12-06 08:01:29Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:01:30Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:01:30Z INFO  Patch management: listed the package files of 1 of 1 upgrade(s) for the staging server.
+2026-12-06 08:02:29Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:02:29Z WARN  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb BLOCKED by the antivirus: sh exit code 3: no output
+
+---- grep -E 'staging|Patch management|health' /var/log/zentriq-agent/agent.log | tail -16 || true
+2026-12-06 08:01:29Z INFO  Patch staging: certificate created for runnervmoglh7.
+2026-12-06 08:01:29Z INFO  Patch staging: serving package files on https port 8447 (key pin US0NNwGkEmV+T22yDJZZt6tiIcv4G4YUi3S/WcfaZGM=).
+2026-12-06 08:01:29Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:01:30Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:01:30Z INFO  Patch management: listed the package files of 1 of 1 upgrade(s) for the staging server.
+2026-12-06 08:02:29Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:02:29Z WARN  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb BLOCKED by the antivirus: sh exit code 3: no output
+2026-12-06 08:03:33Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: stored (1 file(s)), checksums verified, antivirus clean.
+
+---- sha256sum /srv/zqrepo/zq-ci-staged_1.1_all.deb | cut -d" " -f1
+f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87
+
+---- test -f /var/lib/zentriq-agent/patch-store/files/f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87 && echo yes
+yes
+
+---- grep -E 'staging|Patch management|health' /var/log/zentriq-agent/agent.log | tail -16 || true
+2026-12-06 08:01:30Z INFO  Patch management: listed the package files of 1 of 1 upgrade(s) for the staging server.
+2026-12-06 08:02:29Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:02:29Z WARN  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb BLOCKED by the antivirus: sh exit code 3: no output
+2026-12-06 08:03:33Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: stored (1 file(s)), checksums verified, antivirus clean.
+2026-12-06 08:04:36Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:05:30Z INFO  Patch management: upgrading 1 package(s) from the staging server: zq-ci-staged.
+2026-12-06 08:05:30Z INFO  Patch staging: f88e73646c06… sent to ::ffff:127.0.0.1 (device 3dbfc39e-0721-463e-8499-732de4964900).
+2026-12-06 08:05:30Z INFO  Patch management: zq-ci-staged_1.1_all.deb from the staging server: SHA-256 verified, matches this device's apt index.
+2026-12-06 08:05:30Z INFO  Patch management: installing 1 package file(s) from the staging server.
+2026-12-06 08:05:31Z INFO  Patch management: listed the package files of 0 of 0 upgrade(s) for the staging server.
+2026-12-06 08:05:31Z INFO  Action patch install: OK - 1 of 1 package(s) upgraded from the staging server.
+2026-12-06 08:06:35Z INFO  Action health health: OK - Started on the device.
+2026-12-06 08:06:35Z INFO  Patch management: health check: Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+2026-12-06 08:06:35Z INFO  Action patch health: OK - Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+
+---- cat /var/log/zentriq-agent/agent.log
+﻿2026-12-06 07:58:54Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:58:54Z INFO  Uninstall and tamper protection is on: removing or stopping the agent needs a one-hour code from the Zentriq console.
+2026-12-06 07:58:54Z INFO  Enrolled as agent 130de9fa-218c-4316-9d78-a00cfcf1e32f; certificate 8BCF02DC7EFF5E57D492BF705AC374B3C16B859C expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:58:54Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:58:54Z INFO  Application control policy 16: off, 2 rule(s).
+2026-12-06 07:58:54Z INFO  Detection rules 3593082042408: 0 rule(s) for this system.
+2026-12-06 07:58:56Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:58:56Z INFO  Inventory collected: runnervmoglh7, Ubuntu 24.04.5 LTS (Ubuntu Server, Server), 525 packages, 0 section error(s)
+2026-12-06 07:58:57Z INFO  Inventory uploaded (7 KB compressed).
+2026-12-06 07:58:59Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:58:59Z INFO  Zentriq Agent 1.1.2.164 started (linux-x64).
+2026-12-06 07:59:17Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:59:19Z INFO  Action uninstall zq-ci-dummy: OK - 'zq-ci-dummy' was uninstalled.
+2026-12-06 07:59:19Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:01:29Z INFO  Patch staging: certificate created for runnervmoglh7.
+2026-12-06 08:01:29Z INFO  Patch staging: serving package files on https port 8447 (key pin US0NNwGkEmV+T22yDJZZt6tiIcv4G4YUi3S/WcfaZGM=).
+2026-12-06 08:01:29Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:01:29Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:01:30Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:01:30Z INFO  Action scan scan: OK - Started on the device.
+2026-12-06 08:01:30Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:01:30Z INFO  Patch management: listed the package files of 1 of 1 upgrade(s) for the staging server.
+2026-12-06 08:01:30Z INFO  Action patch scan: OK - 1 missing update(s) found.
+2026-12-06 08:02:29Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:02:29Z WARN  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb BLOCKED by the antivirus: sh exit code 3: no output
+2026-12-06 08:03:33Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:03:33Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: stored (1 file(s)), checksums verified, antivirus clean.
+2026-12-06 08:04:36Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:05:30Z INFO  Action install 2973b471-8180-4e5c-ab8d-21ac56a4e1ae: OK - Started on the device.
+2026-12-06 08:05:30Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:05:30Z INFO  Patch management: upgrading 1 package(s) from the staging server: zq-ci-staged.
+2026-12-06 08:05:30Z INFO  Patch staging: f88e73646c06… sent to ::ffff:127.0.0.1 (device 3dbfc39e-0721-463e-8499-732de4964900).
+2026-12-06 08:05:30Z INFO  Patch management: zq-ci-staged_1.1_all.deb from the staging server: SHA-256 verified, matches this device's apt index.
+2026-12-06 08:05:30Z INFO  Patch management: installing 1 package file(s) from the staging server.
+2026-12-06 08:05:31Z INFO  Patch management: listed the package files of 0 of 0 upgrade(s) for the staging server.
+2026-12-06 08:05:31Z INFO  Action patch install: OK - 1 of 1 package(s) upgraded from the staging server.
+2026-12-06 08:05:31Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 08:05:31Z INFO  Inventory collected: runnervmoglh7, Ubuntu 24.04.5 LTS (Ubuntu Server, Server), 525 packages, 0 section error(s)
+2026-12-06 08:05:31Z INFO  Inventory uploaded (7 KB compressed).
+2026-12-06 08:05:31Z INFO  Checked in and sent inventory. Next in 2 min.
+2026-12-06 08:06:35Z INFO  Action health health: OK - Started on the device.
+2026-12-06 08:06:35Z INFO  Checked in. Next in 2 min.
+2026-12-06 08:06:35Z INFO  Patch management: health check: Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+2026-12-06 08:06:35Z INFO  Action patch health: OK - Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+
+---- grep -E 'staging|Patch management|health' /var/log/zentriq-agent/agent.log | tail -16 || true
+2026-12-06 08:01:30Z INFO  Patch management: listed the package files of 1 of 1 upgrade(s) for the staging server.
+2026-12-06 08:02:29Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:02:29Z WARN  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb BLOCKED by the antivirus: sh exit code 3: no output
+2026-12-06 08:03:33Z INFO  Patch staging: this device is the Linux staging server (port 8447, store /var/lib/zentriq-agent/patch-store, antivirus command).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: zq-ci-staged_1.1_all.deb downloaded (0 KB, SHA-256 f88e73646c06df34c93fb3ab4907a2027245bf9c166c58d8eb0c83cf00a81d87).
+2026-12-06 08:04:33Z INFO  Patch staging: zq-ci-staged 1.1: stored (1 file(s)), checksums verified, antivirus clean.
+2026-12-06 08:04:36Z WARN  Patch staging: download refused for ::ffff:127.0.0.1 (no valid ticket).
+2026-12-06 08:05:30Z INFO  Patch management: upgrading 1 package(s) from the staging server: zq-ci-staged.
+2026-12-06 08:05:30Z INFO  Patch staging: f88e73646c06… sent to ::ffff:127.0.0.1 (device 3dbfc39e-0721-463e-8499-732de4964900).
+2026-12-06 08:05:30Z INFO  Patch management: zq-ci-staged_1.1_all.deb from the staging server: SHA-256 verified, matches this device's apt index.
+2026-12-06 08:05:30Z INFO  Patch management: installing 1 package file(s) from the staging server.
+2026-12-06 08:05:31Z INFO  Patch management: listed the package files of 0 of 0 upgrade(s) for the staging server.
+2026-12-06 08:05:31Z INFO  Action patch install: OK - 1 of 1 package(s) upgraded from the staging server.
+2026-12-06 08:06:35Z INFO  Action health health: OK - Started on the device.
+2026-12-06 08:06:35Z INFO  Patch management: health check: Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+2026-12-06 08:06:35Z INFO  Action patch health: OK - Healthy: 0 critical journal entries, 0 of 0 service(s) active.
+
+---- dpkg-query -W -f='${Version}' zq-ci-staged
+1.1
+
+---- dpkg -i /tmp/zq-ci-staged_1.0_all.deb >/dev/null
+dpkg: warning: downgrading zq-ci-staged from 1.1 to 1.0
+
+---- dpkg-query -W -f='${Version}' zq-ci-staged
+1.0
+
+---- dpkg-query -W -f='${Version}' zq-ci-staged
+1.0
+
+---- dpkg-query -W -f='${Version}' zq-ci-staged
+1.0
+
+---- dpkg-query -W -f='${Version}' zq-ci-staged
+1.1
+
+---- if [ -f /tmp/zqrepo.pid ]; then kill "$(cat /tmp/zqrepo.pid)" 2>/dev/null || true; rm -f /tmp/zqrepo.pid; fi
+rm -f /etc/apt/sources.list.d/zq-ci.list
+if [ -f /tmp/zq-apt-saved/sources.list ]; then mv /tmp/zq-apt-saved/sources.list /etc/apt/sources.list; fi
+for x in /tmp/zq-apt-saved/*; do if [ -f "$x" ]; then mv "$x" /etc/apt/sources.list.d/; fi; done
+dpkg -r zq-ci-staged >/dev/null 2>&1 || true
+
+---- zentriq-agent --protection
+Tamper protection: on (stop with 'zentriq-agent --stop <code>', remove with 'zentriq-agent --uninstall <code>') - not applied yet
+Code for all agents: received, valid until 2026-12-06 08:15 UTC
+
+---- apt-get remove -y zentriq-agent >/tmp/rm.log 2>&1 && echo REMOVED || echo REFUSED; grep -m1 "is protected" /tmp/rm.log || tail -5 /tmp/rm.log
+REFUSED
+[?1h=The Zentriq Agent is protected: removing it needs a one-hour code from the Zentriq console (Agents › Uninstall code).
+
+---- zentriq-agent --protection
+Tamper protection: on (stop with 'zentriq-agent --stop <code>', remove with 'zentriq-agent --uninstall <code>') - not applied yet
+Code for all agents: received, valid until 2026-12-06 09:07 UTC
+
+---- pkill -f 'zentriq-agent --run' || true; zentriq-agent --uninstall 5VZW-Z1V7-CFFD-Z57H 2>&1 || true; test -e /opt/zentriq-agent/zentriq-agent && echo STILL || echo GONE
+The Zentriq Agent was removed.
+GONE
+

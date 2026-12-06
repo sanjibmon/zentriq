@@ -1,0 +1,132 @@
+{
+  "product": "Zentriq",
+  "version": "1.1.1",
+  "build": 164,
+  "packageVersion": "1.1.1.164",
+  "builtAtUtc": "2026-12-06T06:41:42.6539788Z",
+  "gitCommit": "d67d06a787e1f297ff8c226d73a9aef0b69a91b6",
+  "builder": {
+    "wix": "5.0.2",
+    "dotnetSdk": "10.0.404",
+    "os": "Microsoft Windows NT 10.0.20348.0"
+  },
+  "signed": false,
+  "signingMode": null,
+  "files": [
+    {
+      "name": "Zentriq-1.1.1-docs.zip",
+      "bytes": 149965,
+      "sha256": "34d8a893de38d29ce7fd762b6bdfefc9faa79a6dedc78bd2be2b48f6fee00ae6",
+      "signature": null
+    },
+    {
+      "name": "Zentriq-1.1.1-msi-offline-kit.zip",
+      "bytes": 777547479,
+      "sha256": "b4ce10d891554b220d98d81b0ca335e9921133d3c7e170028bc30db40bdea5f7",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-arm64.deb",
+      "bytes": 29025224,
+      "sha256": "e8acbba9741c3fa3ebcf77cd2ac83602c60e2915995e551ac45db5def1ee2711",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-arm64.rpm",
+      "bytes": 29043868,
+      "sha256": "ed666515d0501f1478c3569311274c88f135538baec9b81c958eb64a663ba911",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-arm64.tar.gz",
+      "bytes": 30469182,
+      "sha256": "8f2d1db2a1c69ccdc238336357db3f8811098b9e5771b7b93e4aed5555247ea0",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-x64.deb",
+      "bytes": 31063768,
+      "sha256": "f23317a2b796117d6704af3c65aacec85cd4b555fa94ca94b864d970f9566c37",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-x64.rpm",
+      "bytes": 31071404,
+      "sha256": "89d1bfbb78315678808bc9bf66b0e74ad6be94ae89a6e1f101f54b8e6a83ad60",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-linux-x64.tar.gz",
+      "bytes": 32294019,
+      "sha256": "f43dcb842db6397ce03e6d115571875c71c56379a129c7b1be46368667a207e7",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-macos-arm64.pkg",
+      "bytes": 29992360,
+      "sha256": "bf86c8f234956e4f0e2216281f99eb39c5002ea8c0b55fb8cbc2eb3e420ad439",
+      "signature": null
+    },
+    {
+      "name": "zentriq-agent-macos-x64.pkg",
+      "bytes": 32167951,
+      "sha256": "1c595279e3383b40c320fc38b4623ceea0ecdf859c02633ef7fa13c12f2be324",
+      "signature": null
+    },
+    {
+      "name": "Zentriq-Setup-x64.exe",
+      "bytes": 778140134,
+      "sha256": "f00991e8475baef49aa4958555e5f3f21e5567e1ded4d0db0571b60e413876ed",
+      "signature": "NotSigned"
+    },
+    {
+      "name": "Zentriq.msi",
+      "bytes": 385951644,
+      "sha256": "307c08e658859224e7207277e3bc5b36b9dc0898b3e2079be5ad090d563f5ad3",
+      "signature": "NotSigned"
+    },
+    {
+      "name": "ZentriqAgent-x64.msi",
+      "bytes": 4005888,
+      "sha256": "884ce9015b84c94645e5960b72e279d1342ea24278eacb37596dccef7aa8fe0f",
+      "signature": "NotSigned"
+    }
+  ],
+  "prerequisites": {
+    "postgresql": {
+      "file": "postgresql-17.11-1-windows-x64.exe",
+      "product": "PostgreSQL",
+      "version": "17.11-1",
+      "fileVersion": "1.0.0.0",
+      "productVersion": "17",
+      "sha256": "f104c552d8495a6f20738c2a03f643164bc64b9985363329e314dec24559f0b7",
+      "pinned": true,
+      "signer": "CN=EnterpriseDB Corporation, O=EnterpriseDB Corporation, L=Wilmington, S=Delaware, C=US",
+      "signerThumbprint": "7BEDD1269FCCF7A5D95F18274750B79893C06C70",
+      "timestamped": true,
+      "bytes": 373033224,
+      "license": "PostgreSQL License (https://www.postgresql.org/about/licence/); installer by EnterpriseDB"
+    },
+    "vcredist": {
+      "file": "vc_redist.x64.exe",
+      "product": "Microsoft Visual C++ 2015-2022 Redistributable (x64)",
+      "version": "14.44.35211.0",
+      "fileVersion": "14.44.35211.0",
+      "productVersion": "14.44.35211.0",
+      "sha256": "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b",
+      "pinned": true,
+      "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "signerThumbprint": "8F985BE8FD256085C90A95D3C74580511A1DB975",
+      "timestamped": true,
+      "bytes": 25635768,
+      "license": "Microsoft Software License Terms - Visual C++ Redistributable (redistribution permitted)"
+    }
+  },
+  "notes": [
+    "Zentriq-Setup-x64.exe: offline bootstrapper (VC++ runtime + PostgreSQL + Zentriq.msi).",
+    "Zentriq.msi: Zentriq only; uses prereqs\\ next to the MSI (see the offline kit) or an existing PostgreSQL server.",
+    "ZentriqAgent-x64.msi: Zentriq Agent for Windows devices (also served by the console at /downloads).",
+    "zentriq-agent-linux-{x64,arm64}.{deb,rpm,tar.gz}: Zentriq Agent for Linux (also served by the server, with the one-line installer).",
+    "zentriq-agent-macos-{x64,arm64}.pkg: Zentriq Agent for macOS 12+ (Intel, Apple silicon; also served by the server, with the one-line installer)."
+  ]
+}

@@ -1,0 +1,577 @@
+﻿2026-12-06 07:11:55Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:11:55Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:11:55Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:11:56Z INFO  Enrolled as agent 3c12712f-4c90-4c9a-b4b5-08ebc4d40b96; certificate 65E43AA6FF5A1BCFF62F8CA4A86F00027F199100 expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:11:56Z INFO  Application control policy 1: off, 0 rule(s), WDAC off.
+2026-12-06 07:11:56Z INFO  Security Pack policy 1: privilege off, BitLocker off, USB off
+2026-12-06 07:11:56Z INFO  Detection rules 3593082042408: 8 rule(s).
+2026-12-06 07:11:57Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:11:57Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:11:57Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:11:57Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:12:05Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:12:10Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:12:15Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:12:15Z INFO  Tray icon started for session 2.
+2026-12-06 07:12:15Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:12:15Z INFO  Tamper protection: Agent service restart requested on the device.
+2026-12-06 07:12:17Z INFO  Stopping: restart requested on the device (--restart).
+2026-12-06 07:12:17Z INFO  Zentriq Agent stopped.
+2026-12-06 07:12:20Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:12:20Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:12:20Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:12:33Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:12:33Z INFO  Zentriq Agent stopped.
+2026-12-06 07:12:34Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:12:35Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:12:35Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:12:50Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:12:55Z INFO  Tray icon started for session 2.
+2026-12-06 07:12:55Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:12:56Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:12:57Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:12:57Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:12:57Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:12:57Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:13:20Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:13:20Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:13:20Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:13:20Z WARN  Inventory queued for the next check-in: Server unreachable: no answer within 45 seconds
+2026-12-06 07:13:20Z INFO  Zentriq Agent stopped.
+2026-12-06 07:13:22Z INFO  Action restart W32Time: OK - Service restarted.
+2026-12-06 07:13:22Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:13:22Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:13:22Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:13:27Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:13:27Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:13:28Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:13:28Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:13:28Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:13:28Z WARN  Security Pack: A task was canceled.
+2026-12-06 07:13:28Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:13:28Z INFO  Zentriq Agent stopped.
+2026-12-06 07:13:29Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:13:29Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 75 software, 5 updates, 0 section error(s)
+2026-12-06 07:13:29Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:13:33Z INFO  Action scan scan: OK - Started on the device.
+2026-12-06 07:13:33Z INFO  Patch management: scanning with the Windows Update Agent.
+2026-12-06 07:13:33Z INFO  Action uninstall CI Dummy App: OK - 'CI Dummy App 1.0' was uninstalled.
+2026-12-06 07:13:38Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:13:38Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:13:38Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:13:53Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:13:58Z INFO  Tray icon started for session 2.
+2026-12-06 07:13:58Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:14:03Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:15:48Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:15:48Z INFO  Uninstall protection is on: removing the agent needs a one-hour code from the Zentriq console.
+2026-12-06 07:15:48Z INFO  Action scan scan: OK - Started on the device.
+2026-12-06 07:15:48Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:15:48Z INFO  Patch management: scanning with the Windows Update Agent.
+2026-12-06 07:15:48Z INFO  Stop requested while tamper protection is on: waiting up to 2 minutes for a code (1 dialog(s) shown).
+2026-12-06 07:15:51Z INFO  Patch management: the Windows Update Agent answered after 2 s (exit code 0).
+2026-12-06 07:15:51Z INFO  Patch management: winget (App Installer) is not installed on this device, so third-party application updates are not checked.
+2026-12-06 07:15:51Z INFO  Action patch scan: OK - 1 missing update(s) found.
+2026-12-06 07:15:52Z WARN  Tamper protection: Someone tried to stop the agent service (Services console, net stop or sc stop) without a code: the code dialog was cancelled. It was started again at once.
+2026-12-06 07:15:52Z INFO  The agent service starts again after this stop: stop without a code.
+2026-12-06 07:15:52Z INFO  Stopping: stop without a code (starting again).
+2026-12-06 07:15:52Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:15:52Z INFO  Zentriq Agent stopped.
+2026-12-06 07:15:54Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:15:54Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:15:55Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:15:55Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:15:55Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:15:55Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:15:55Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:16:06Z INFO  Stop requested while tamper protection is on: waiting up to 2 minutes for a code (1 dialog(s) shown).
+2026-12-06 07:16:09Z WARN  Tamper protection: Wrong code entered to stop the agent service: The code is not valid for this device. Get a current code from the Zentriq console (valid for one hour).
+2026-12-06 07:16:09Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:09Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:16:10Z WARN  Tamper protection: Someone tried to stop the agent service (Services console, net stop or sc stop) without a code: the code dialog was cancelled. It was started again at once.
+2026-12-06 07:16:10Z INFO  The agent service starts again after this stop: stop without a code.
+2026-12-06 07:16:10Z INFO  Stopping: stop without a code (starting again).
+2026-12-06 07:16:10Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:16:10Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:12Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:12Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:12Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:16:12Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:13Z WARN  Tamper protection: Refused to stop the agent service: The code is not valid for this device. Get a current code from the Zentriq console (valid for one hour).
+2026-12-06 07:16:14Z INFO  Stop requested while tamper protection is on: waiting up to 2 minutes for a code (1 dialog(s) shown).
+2026-12-06 07:16:17Z INFO  Tamper protection: Agent service restarted with a code entered in the dialog (Services console, net stop or sc stop).
+2026-12-06 07:16:17Z INFO  The agent service starts again after this stop: restart with a code entered on the device.
+2026-12-06 07:16:17Z INFO  Stopping: restart with a code entered on the device.
+2026-12-06 07:16:17Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:19Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:19Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:20Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:16:20Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:20Z INFO  Stop requested while tamper protection is on: waiting up to 2 minutes for a code (1 dialog(s) shown).
+2026-12-06 07:16:23Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:16:23Z INFO  Tamper protection: Agent service stopped with a code entered in the dialog (Services console, net stop or sc stop); it starts again when the device restarts, or with --enable.
+2026-12-06 07:16:24Z INFO  Stopping: stopped with a code entered on the device.
+2026-12-06 07:16:24Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:26Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:26Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:26Z INFO  Tamper protection: Agent service started again after it was stopped with a code.
+2026-12-06 07:16:27Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:16:27Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:30Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:16:30Z INFO  Tamper protection: Agent service stopped (code entered on the device); it starts again when the device restarts or when started by hand.
+2026-12-06 07:16:31Z INFO  Stopping: stopped with a code.
+2026-12-06 07:16:31Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:33Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:33Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:33Z INFO  Tamper protection: Agent service started again after it was stopped with a code.
+2026-12-06 07:16:33Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:16:33Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:16:36Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:16:36Z INFO  Tamper protection: Agent service disabled (code entered on the device); the device stays offline in the console until it is enabled again.
+2026-12-06 07:16:38Z INFO  Stopping: disabled with a code.
+2026-12-06 07:16:38Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:40Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:40Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:40Z INFO  Tamper protection: Agent service started again after it was disabled with a code.
+2026-12-06 07:16:40Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:16:41Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:43Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:16:50Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:16:50Z INFO  Tamper protection: Tamper protection paused until 2026-12-06 08:16 UTC (from the Zentriq console).
+2026-12-06 07:16:50Z INFO  Agent control pause: OK - Tamper protection is paused until 13:46. Administrators can stop or disable the agent service until then.
+2026-12-06 07:16:50Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:52Z INFO  Stopping: tamper protection is paused, or the agent was stopped or disabled with a code.
+2026-12-06 07:16:52Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:16:52Z INFO  Zentriq Agent stopped.
+2026-12-06 07:16:53Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:16:53Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:16:53Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:16:53Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:16:56Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:17:03Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:17:03Z INFO  Tamper protection: Tamper protection resumed (from the Zentriq console).
+2026-12-06 07:17:03Z INFO  Agent control resume: OK - Tamper protection is on again.
+2026-12-06 07:17:03Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:17:05Z INFO  Stop requested while tamper protection is on: waiting up to 2 minutes for a code (1 dialog(s) shown).
+2026-12-06 07:17:08Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:17:09Z WARN  Tamper protection: Someone tried to stop the agent service (Services console, net stop or sc stop) without a code: the code dialog was cancelled. It was started again at once.
+2026-12-06 07:17:09Z INFO  The agent service starts again after this stop: stop without a code.
+2026-12-06 07:17:09Z INFO  Stopping: stop without a code (starting again).
+2026-12-06 07:17:09Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:17:09Z INFO  Zentriq Agent stopped.
+2026-12-06 07:17:11Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:17:11Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:17:11Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:17:11Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:17:12Z INFO  Stopping: Windows Installer is updating or removing the agent.
+2026-12-06 07:17:12Z INFO  Zentriq Agent stopped.
+2026-12-06 07:17:13Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:17:22Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:17:22Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:17:23Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:17:23Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:17:23Z INFO  Uninstall protection is on: removing the agent needs a one-hour code from the Zentriq console.
+2026-12-06 07:17:23Z INFO  Enrolled as agent d9341433-0ac1-4502-9a73-cf92e1527e39; certificate 182DC1EBFD1049FD0B7C780E41D2797659C0262E expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:17:23Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:17:23Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:17:24Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:17:24Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:17:24Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:17:24Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:17:33Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:17:33Z INFO  Uninstall protection turned off by the server.
+2026-12-06 07:17:33Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:17:37Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:17:38Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:17:38Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:17:38Z INFO  Zentriq Agent stopped.
+2026-12-06 07:17:39Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:17:39Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:17:39Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:17:39Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:17:49Z INFO  Application control policy 5: audit, 70 rule(s), WDAC off (was off).
+2026-12-06 07:17:49Z INFO  Application control: watching for installations (audit mode).
+2026-12-06 07:17:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:17:54Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:17:59Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:17:59Z INFO  Tray icon started for session 2.
+2026-12-06 07:17:59Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:18:00Z WARN  Application control (audit): runnervmoglh7\runneradmin installs Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation), which is not approved (Not on the approved software list.).
+2026-12-06 07:18:09Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:18:19Z INFO  Application control policy 6: block, 70 rule(s), WDAC off (was audit).
+2026-12-06 07:18:19Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:18:29Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:18:30Z WARN  Application control: blocked Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation) started by runnervmoglh7\runneradmin (Not on the approved software list.).
+2026-12-06 07:18:39Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:18:43Z INFO  Application control: runnervmoglh7\runneradmin asked for approval of Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation).
+2026-12-06 07:18:43Z WARN  Application control: blocked Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation) started by runnervmoglh7\runneradmin (Not on the approved software list.); the same attempt, no new message.
+2026-12-06 07:18:49Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:18:49Z WARN  Application control: blocked Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation) started by runnervmoglh7\runneradmin (Not on the approved software list.).
+2026-12-06 07:18:56Z WARN  Application control: blocked Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation) started by runnervmoglh7\runneradmin (Not on the approved software list.); the same attempt, no new message.
+2026-12-06 07:18:59Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:19:09Z INFO  Application control policy 7: block, 71 rule(s), WDAC off.
+2026-12-06 07:19:09Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:19:13Z INFO  Application control: Microsoft® Windows® Operating System 10.0.20348.3451 (Microsoft Corporation) allowed (Approved by 'Microsoft® Windows® Operating System'.).
+2026-12-06 07:19:19Z INFO  Deployment: install ZQ CI Tool 1.0 (C:\ProgramData\Zentriq\Agent\Deploy\a96fbf55-224f-4523-b8bf-6549dbdc8890\zq-ci-tool-setup.exe /c echo deployed> "C:\ProgramData\zq-ci-deploy.txt").
+2026-12-06 07:19:19Z INFO  Action install a96fbf55-224f-4523-b8bf-6549dbdc8890: OK - ZQ CI Tool 1.0 installed.
+2026-12-06 07:19:19Z INFO  Application control policy 8: block, 73 rule(s), WDAC off.
+2026-12-06 07:19:19Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:19:29Z INFO  Deployment: install ZQ CI Broken 1.0 (C:\ProgramData\Zentriq\Agent\Deploy\4563d31d-0369-4874-9502-cf0275fe09ee\zq-ci-tool-setup.exe /c exit 7).
+2026-12-06 07:19:29Z INFO  Action install 4563d31d-0369-4874-9502-cf0275fe09ee: FAILED - The setup program ended with exit code 7.
+2026-12-06 07:19:30Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:19:30Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:19:30Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:19:30Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:19:39Z INFO  Deployment: install ZQ CI Broken 1.0 (C:\ProgramData\Zentriq\Agent\Deploy\4563d31d-0369-4874-9502-cf0275fe09ee\zq-ci-tool-setup.exe /c exit 7).
+2026-12-06 07:19:39Z INFO  Action install 4563d31d-0369-4874-9502-cf0275fe09ee: FAILED - The setup program ended with exit code 7.
+2026-12-06 07:19:39Z INFO  Action uninstall a96fbf55-224f-4523-b8bf-6549dbdc8890: OK - 'ZQ CI Tool' is not installed on this device (already removed).
+2026-12-06 07:19:40Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:19:40Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:19:40Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:19:49Z INFO  Application control policy 9: audit, 73 rule(s), WDAC audit (was block).
+2026-12-06 07:19:50Z INFO  WDAC: the Zentriq policy is active in audit mode (Windows logs what it would block: Event Viewer › Applications and Services › Microsoft › Windows › CodeIntegrity).
+2026-12-06 07:19:50Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:19:50Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:19:50Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:19:59Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:20:09Z INFO  Application control policy 10: audit, 73 rule(s), WDAC off.
+2026-12-06 07:20:11Z INFO  WDAC: the Zentriq policy was removed (Windows removes it completely at the next restart).
+2026-12-06 07:20:11Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:20:19Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:20:29Z INFO  Application control policy 12: off, 73 rule(s), WDAC off (was audit).
+2026-12-06 07:20:29Z INFO  Application control is off: installations are not checked.
+2026-12-06 07:20:30Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:20:30Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:20:30Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:20:39Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:20:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:20:59Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:21:09Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:21:19Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:21:29Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:21:39Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:21:49Z INFO  Action scan scan: OK - Started on the device.
+2026-12-06 07:21:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:21:49Z INFO  Patch management: scanning with the Windows Update Agent.
+2026-12-06 07:21:52Z INFO  Patch management: the Windows Update Agent answered after 3 s (exit code 0).
+2026-12-06 07:21:52Z INFO  Patch management: winget (App Installer) is not installed on this device, so third-party application updates are not checked.
+2026-12-06 07:21:52Z INFO  Action patch scan: OK - 1 missing update(s) found.
+2026-12-06 07:21:59Z INFO  Action run 27182863-83c7-405f-9cb1-0473e3b55605: OK - Started on the device.
+2026-12-06 07:21:59Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:21:59Z INFO  Script: running CI Hello (powershell, time limit 120 s).
+2026-12-06 07:22:00Z INFO  Action script run: FAILED - CI Hello ended with exit code 3 after 876 ms.
+2026-12-06 07:22:09Z INFO  Action run 94b4c597-d3df-4b99-a87c-02308ac3d90e: OK - Started on the device.
+2026-12-06 07:22:09Z INFO  Script: running Disk Space Report (powershell, time limit 60 s).
+2026-12-06 07:22:09Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:22:10Z INFO  Action script run: OK - Disk Space Report ended with exit code 0 after 905 ms.
+2026-12-06 07:22:19Z INFO  Action run 8228c459-ea91-49ad-abe8-31ee1cbc6149: OK - Started on the device.
+2026-12-06 07:22:19Z INFO  Script: running CI Detect (powershell, time limit 60 s).
+2026-12-06 07:22:19Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:22:20Z INFO  Script: running CI Fix (cmd, time limit 60 s).
+2026-12-06 07:22:20Z INFO  Script: running CI Detect (powershell, time limit 60 s).
+2026-12-06 07:22:21Z INFO  Action script run: OK - Remediated: CI Fix fixed what CI Detect found.
+2026-12-06 07:22:29Z INFO  Action run 706561f9-c944-4ae6-be0b-a1f3346e1de3: OK - Started on the device.
+2026-12-06 07:22:29Z INFO  Script: running CI Detect (powershell, time limit 60 s).
+2026-12-06 07:22:29Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:22:30Z INFO  Action script run: OK - Compliant: CI Detect found nothing to fix.
+2026-12-06 07:22:39Z INFO  Action run 167ec77a-866e-4260-a0b4-e0ad36bd4b5e: OK - Started on the device.
+2026-12-06 07:22:39Z INFO  Script: running CI Slow (powershell, time limit 10 s).
+2026-12-06 07:22:39Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:22:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:22:49Z INFO  Action script run: FAILED - CI Slow did not finish within 10 seconds and was stopped.
+2026-12-06 07:22:59Z INFO  Deployment: install ZQ Notepad Plus 8.6 (C:\ProgramData\Zentriq\Agent\Deploy\bf142dbb-abe1-4759-b91e-5051eebc060c\zq-ss-tool-setup.exe /c echo ok> "C:\ProgramData\zq-ss-1.txt").
+2026-12-06 07:22:59Z INFO  Action install bf142dbb-abe1-4759-b91e-5051eebc060c: OK - ZQ Notepad Plus 8.6 installed.
+2026-12-06 07:22:59Z INFO  Application control policy 14: off, 77 rule(s), WDAC off.
+2026-12-06 07:22:59Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:23:09Z INFO  Deployment: install ZQ Visio Viewer 2024 (C:\ProgramData\Zentriq\Agent\Deploy\f2b49510-a281-48d7-91af-760885fb4931\zq-ss-tool-setup.exe /c echo ok> "C:\ProgramData\zq-ss-2.txt").
+2026-12-06 07:23:09Z INFO  Action install f2b49510-a281-48d7-91af-760885fb4931: OK - ZQ Visio Viewer 2024 installed.
+2026-12-06 07:23:10Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:23:10Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:23:10Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:23:20Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:23:20Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:23:20Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:23:29Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:23:39Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:23:49Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:23:59Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:24:09Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:24:19Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:24:29Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:24:39Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:24:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:24:59Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:25:09Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:25:19Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:25:29Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:25:39Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:25:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:25:59Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:26:10Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:26:10Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:26:10Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:26:19Z INFO  Software metering turned off; the metering totals on this device were removed.
+2026-12-06 07:26:20Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:26:20Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:26:20Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:26:29Z INFO  Software metering turned on.
+2026-12-06 07:26:30Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:26:30Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:26:30Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:26:39Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:26:49Z INFO  Security Pack policy 2: privilege enforce, BitLocker off, USB off
+2026-12-06 07:26:50Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:26:50Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:26:50Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:26:59Z INFO  Security Pack policy 3: privilege enforce, BitLocker off, USB off
+2026-12-06 07:27:00Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:27:00Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:27:00Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:27:09Z INFO  Security Pack policy 4: privilege enforce, BitLocker off, USB off
+2026-12-06 07:27:10Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:27:10Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:27:10Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:27:19Z INFO  Security Pack policy 7: privilege enforce, BitLocker off, USB off
+2026-12-06 07:27:20Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:27:20Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:27:20Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:27:29Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:27:39Z INFO  Security Pack policy 10: privilege off, BitLocker report, USB off
+2026-12-06 07:27:40Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:27:40Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:27:40Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:27:49Z INFO  Security Pack policy 11: privilege off, BitLocker report, USB off
+2026-12-06 07:27:50Z INFO  BitLocker: E:: recovery password 9AA09BB7-37CF-49E9-945E-DAF0BC041BBD replaced
+2026-12-06 07:27:50Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:27:59Z INFO  Security Pack policy 12: privilege off, BitLocker enforce, USB off
+2026-12-06 07:28:00Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:28:00Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:28:00Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:28:09Z INFO  Security Pack policy 14: privilege off, BitLocker off, USB audit
+2026-12-06 07:28:10Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:28:10Z INFO  USB device control: recording files written to E: (Microsoft Virtual Disk).
+2026-12-06 07:28:10Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:28:10Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:28:19Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:28:29Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:28:39Z INFO  Security Pack policy 15: privilege off, BitLocker off, USB readonly
+2026-12-06 07:28:40Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:28:40Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:28:40Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:28:49Z INFO  Security Pack policy 16: privilege off, BitLocker off, USB readonly
+2026-12-06 07:28:50Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:28:50Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:28:50Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:28:51Z INFO  USB device control: recording files written to E: (Microsoft Virtual Disk).
+2026-12-06 07:28:59Z INFO  Security Pack policy 18: privilege off, BitLocker off, USB block
+2026-12-06 07:29:00Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:29:00Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:29:00Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:29:09Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:29:19Z INFO  Security Pack policy 19: privilege off, BitLocker off, USB off
+2026-12-06 07:29:20Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:29:20Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:29:20Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:29:29Z INFO  Security Pack policy 20: privilege off, BitLocker off, USB off
+2026-12-06 07:29:30Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:29:30Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:29:30Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:29:40Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:29:40Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:29:40Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:29:49Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:30:17Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:30:17Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:30:17Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:30:26Z INFO  Detection rules 3593084441610: 11 rule(s).
+2026-12-06 07:30:27Z INFO  Detection rules applied in 0.0 s: 2 account(s), 1 key(s).
+2026-12-06 07:30:27Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:30:27Z INFO  Inventory uploaded (9 KB compressed).
+2026-12-06 07:30:27Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:30:37Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:30:37Z INFO  Inventory uploaded (9 KB compressed).
+2026-12-06 07:30:37Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:30:46Z INFO  Detection rules 3593082042408: 8 rule(s).
+2026-12-06 07:30:47Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:30:47Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 75 software, 5 updates, 0 section error(s)
+2026-12-06 07:30:47Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:30:47Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:30:56Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:31:06Z INFO  Action show IT is removing CI Reclaim App from this computer because it has not been used, so its licence can be used by someone else. Contact IT if you need it back.: OK - Shown to the signed-in user(s) in the Zentriq tray.
+2026-12-06 07:31:06Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:31:16Z INFO  Action uninstall CI Reclaim App: OK - 'CI Reclaim App 2.0' was uninstalled.
+2026-12-06 07:31:16Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:31:27Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 76 software, 5 updates, 0 section error(s)
+2026-12-06 07:31:27Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:31:27Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:31:36Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:31:46Z INFO  Action show IT has chosen 7-Zip as the standard and is removing WinRAR 6.24 (CI) from this computer. Please use 7-Zip instead; contact IT if you need WinRAR 6.24 (CI) for your work.: OK - Shown to the signed-in user(s) in the Zentriq tray.
+2026-12-06 07:31:46Z INFO  Application control policy 15: off, 78 rule(s), WDAC off.
+2026-12-06 07:31:46Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:31:56Z INFO  Action uninstall WinRAR 6.24 (CI): OK - 'WinRAR 6.24 (CI) 6.24' was uninstalled.
+2026-12-06 07:31:56Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:32:06Z INFO  Action show Your request REQ-000001 for CI Standard Laptop is ready. Collect it from IT at CI request store.: OK - Shown to the signed-in user(s) in the Zentriq tray.
+2026-12-06 07:32:06Z INFO  Application control policy 16: off, 77 rule(s), WDAC off.
+2026-12-06 07:32:06Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:32:15Z INFO  Saved detection rules (detection.json): content changed (2606 instead of 2605 characters); putting it back.
+2026-12-06 07:32:15Z WARN  Tamper protection: The saved detection rules was changed or deleted on the device. Restored.
+2026-12-06 07:32:16Z INFO  Action show Your request REQ-000002 for CI Headset is ready. Collect it from IT at CI request store.: OK - Shown to the signed-in user(s) in the Zentriq tray.
+2026-12-06 07:32:17Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:32:17Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:32:17Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:32:29Z INFO  Patch staging: certificate created for 'runnervmoglh7' (475415D14143D5A5B468DE8C4CBA377F5CBAC50A).
+2026-12-06 07:32:30Z INFO  Patch staging: serving updates on https port 8445 (certificate 475415D14143D5A5B468DE8C4CBA377F5CBAC50A, key pin QaUh7wWSc+Wrt5IeJaU+boleoDcugZkKF8PynQFH8Ds=).
+2026-12-06 07:32:30Z INFO  Patch staging: this device is the staging server (port 8445, store C:\ProgramData\Zentriq\PatchStore, antivirus command).
+2026-12-06 07:32:30Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:32:30Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:32:30Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:32:33Z WARN  Patch staging: download refused for ::1 (no valid ticket).
+2026-12-06 07:32:36Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:33:30Z INFO  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: looking up the files.
+2026-12-06 07:33:30Z INFO  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: windows10.0-kb5035962-x64_153effc8090bf97d75246c19a95e0b5582e3b1d7.msu downloaded (11978 KB, SHA-256 56434776d4625ad1f7f1cf2ba9dc02c2439d491fc268094cc7ea9dc49d7b7ddb).
+2026-12-06 07:33:34Z WARN  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: windows10.0-kb5035962-x64_153effc8090bf97d75246c19a95e0b5582e3b1d7.msu BLOCKED by the antivirus: powershell.exe exit code 3: no output
+2026-12-06 07:33:38Z INFO  Patch staging: this device is the staging server (port 8445, store C:\ProgramData\Zentriq\PatchStore, antivirus defender).
+2026-12-06 07:33:39Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:33:39Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:33:39Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:34:40Z INFO  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: looking up the files.
+2026-12-06 07:34:41Z INFO  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: windows10.0-kb5035962-x64_153effc8090bf97d75246c19a95e0b5582e3b1d7.msu downloaded (11978 KB, SHA-256 56434776d4625ad1f7f1cf2ba9dc02c2439d491fc268094cc7ea9dc49d7b7ddb).
+2026-12-06 07:34:43Z INFO  Patch staging: Catalog update 0a1b8702-b768-44dc-a4af-bc75aeca7df6: stored (1 file(s)), signature verified, antivirus clean.
+2026-12-06 07:34:46Z WARN  Patch staging: download refused for ::1 (no valid ticket).
+2026-12-06 07:34:47Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:34:47Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:34:47Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:35:37Z INFO  Action install 2211e577-867e-4ad0-a6a1-c837fb9b7549: OK - Started on the device.
+2026-12-06 07:35:37Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:35:37Z INFO  Patch staging: 56434776d462… sent to ::1 (device 3dbfc39e-0721-463e-8499-732de4964900).
+2026-12-06 07:35:37Z INFO  Patch management: windows10.0-kb5035962-x64_153effc8090bf97d75246c19a95e0b5582e3b1d7.msu downloaded from the staging server, SHA-256 verified.
+2026-12-06 07:35:37Z INFO  Patch management: installing windows10.0-kb5035962-x64_153effc8090bf97d75246c19a95e0b5582e3b1d7.msu with DISM.
+2026-12-06 07:35:38Z INFO  Patch management: DISM exit code 50: DISM failed (0x00000032). Error: 50
+2026-12-06 07:35:38Z INFO  Patch management: scanning with the Windows Update Agent.
+2026-12-06 07:35:43Z INFO  Patch management: the Windows Update Agent answered after 4 s (exit code 0).
+2026-12-06 07:35:43Z INFO  Patch management: winget (App Installer) is not installed on this device, so third-party application updates are not checked.
+2026-12-06 07:35:43Z INFO  Action patch install: FAILED - 0 of 1 update(s) installed; 1 failed (DISM failed (0x00000032). Error: 50).
+2026-12-06 07:35:48Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:35:48Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:35:48Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:36:35Z INFO  Action health health: OK - Started on the device.
+2026-12-06 07:36:35Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:36:36Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:36:36Z INFO  Checked in and sent inventory. Next run in 1 min.
+2026-12-06 07:36:37Z INFO  Patch management: health check: Healthy: no crash or unexpected shutdown, 0 critical event(s), 1 service(s) running.
+2026-12-06 07:36:37Z INFO  Action patch health: OK - Healthy: no crash or unexpected shutdown, 0 critical event(s), 1 service(s) running.
+2026-12-06 07:36:45Z INFO  Patch staging: this device is no longer the staging server; the port and firewall rule were removed (stored files stay in C:\ProgramData\Zentriq\PatchStore).
+2026-12-06 07:36:45Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:36:45Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:36:45Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:36:47Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:36:47Z INFO  Could not say goodbye to the server: Server returned 403: This agent has been revoked.
+2026-12-06 07:36:47Z INFO  Zentriq Agent stopped.
+2026-12-06 07:36:48Z WARN  Server refused this agent: Server returned 403: This agent has been revoked.
+2026-12-06 07:36:50Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:45:34Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:45:34Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:45:35Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:45:35Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:45:35Z INFO  Enrolled as agent c16e2423-2933-4c80-a07f-001fc4e8dc46; certificate D1F4676ACFA8C8D510CD944EFDD14535659EE699 expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:45:36Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:45:36Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:45:36Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:45:36Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:45:46Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:45:46Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:45:49Z INFO  Action uninstall Zentriq Remote Support: OK - Zentriq Remote Support removed.
+2026-12-06 07:45:49Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:45:50Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:45:55Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:45:55Z INFO  Tray icon started for session 2.
+2026-12-06 07:45:56Z WARN  Remote support protection (folder): C:\Program Files\Zentriq\ZentriqRemoteSupport
+2026-12-06 07:45:56Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:45:57Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:45:57Z INFO  Action install Zentriq Remote Support: OK - Zentriq Remote Support installed; the device appears online in Remote Support within a minute.
+2026-12-06 07:45:57Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:46:06Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:46:16Z INFO  Tamper protection is on: stopping, disabling or changing the agent needs a code from the Zentriq console.
+2026-12-06 07:46:16Z INFO  Uninstall protection is on: removing the agent needs a one-hour code from the Zentriq console.
+2026-12-06 07:46:16Z INFO  New uninstall code from the console received (valid until 2026-12-06 08:15 UTC).
+2026-12-06 07:46:16Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:46:26Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:46:36Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:46:46Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:46:56Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:47:06Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:47:16Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:47:26Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:47:36Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:47:46Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:47:55Z INFO  Remote support agent protected: stopping, disabling or removing it on the device needs a code from the Zentriq console.
+2026-12-06 07:47:56Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:48:06Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:48:06Z INFO  Uninstall protection turned off by the server.
+2026-12-06 07:48:06Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:48:16Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:48:26Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:48:36Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:48:46Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:48:56Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:49:06Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:49:16Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:49:26Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:49:36Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:49:46Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:49:55Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:49:56Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:50:01Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:50:01Z INFO  Could not say goodbye to the server: Server returned 403: This agent has been revoked.
+2026-12-06 07:50:01Z INFO  Zentriq Agent stopped.
+2026-12-06 07:50:03Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:57:37Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:57:37Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:57:38Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:57:38Z INFO  Enrolled as agent a41b4efd-ed7b-4418-8c5a-7b5054d96226; certificate 8845A800EC0630C3214E0DB04A446FC50BDE347D expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:57:40Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:57:40Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 74 software, 5 updates, 0 section error(s)
+2026-12-06 07:57:41Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:57:41Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:57:43Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:57:51Z INFO  Stopping: agent update.
+2026-12-06 07:57:51Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:57:53Z INFO  Updating the agent 1.1.1.164 -> 1.1.2.164 (Windows Installer log: C:\ProgramData\Zentriq\Agent\Logs\update-1.1.2.164.log).
+2026-12-06 07:57:53Z INFO  Agent update to 1.1.2.164: started - Installing version 1.1.2.164; the agent restarts and reports the new version at its next check-in.
+2026-12-06 07:57:53Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:57:53Z INFO  Zentriq Agent stopped.
+2026-12-06 07:57:54Z INFO  Zentriq Agent 1.1.2.164 starting.
+2026-12-06 07:57:54Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:57:54Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:57:54Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:57:59Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:57:59Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:57:59Z INFO  Zentriq Agent stopped.
+2026-12-06 07:58:00Z INFO  Remote support agent protection is off on this device.
+2026-12-06 07:58:02Z INFO  Zentriq Agent 1.1.1.164 starting.
+2026-12-06 07:58:02Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:58:02Z INFO  Enrolling with https://localhost:8444 as runnervmoglh7.
+2026-12-06 07:58:02Z INFO  Enrolled as agent 150dbced-705b-4739-a952-4ab84163223e; certificate 7AAF0A957AD6A27E3BC9358C36256A0110CF3B22 expires 2027-12-06; checks in every 2 min, sends inventory every 30 min.
+2026-12-06 07:58:03Z INFO  Detection rules applied in 0.0 s: 0 account(s), 0 key(s).
+2026-12-06 07:58:03Z INFO  Inventory collected: runnervmoglh7, Windows Server 2022 Datacenter, 73 software, 5 updates, 0 section error(s)
+2026-12-06 07:58:03Z INFO  Inventory uploaded (8 KB compressed).
+2026-12-06 07:58:03Z INFO  Checked in and sent inventory. Next run in 2 min.
+2026-12-06 07:58:17Z INFO  Saved policies checked: 3 file(s), all as the agent saved them unless reported.
+2026-12-06 07:58:22Z INFO  Tamper protection is off on this device: administrators can stop or disable the agent service.
+2026-12-06 07:58:22Z INFO  Tray icon started for session 2.
+2026-12-06 07:58:27Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:58:31Z INFO  Stopping: agent update.
+2026-12-06 07:58:31Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:58:32Z INFO  Updating the agent 1.1.1.164 -> 1.1.2.164 (Windows Installer log: C:\ProgramData\Zentriq\Agent\Logs\update-1.1.2.164.log).
+2026-12-06 07:58:32Z INFO  Agent update to 1.1.2.164: started - Installing version 1.1.2.164; the agent restarts and reports the new version at its next check-in.
+2026-12-06 07:58:32Z INFO  Checked in. Next run in 1 min.
+2026-12-06 07:58:32Z INFO  Zentriq Agent stopped.
+2026-12-06 07:58:34Z INFO  Zentriq Agent 1.1.2.164 starting.
+2026-12-06 07:58:34Z INFO  Agent data folder: SYSTEM and Administrators only.
+2026-12-06 07:58:34Z INFO  Live connection to the server at https://localhost:8444.
+2026-12-06 07:58:34Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:58:44Z INFO  Checked in. Next run in 2 min.
+2026-12-06 07:58:48Z INFO  Stopping: tamper protection is off.
+2026-12-06 07:58:48Z INFO  Live connection closed (agent stopping).
+2026-12-06 07:58:48Z INFO  Zentriq Agent stopped.
+2026-12-06 07:58:50Z INFO  Remote support agent protection is off on this device.
