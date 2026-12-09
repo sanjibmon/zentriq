@@ -7,7 +7,7 @@ import { Icon } from '../../components/Icon';
 import { Callout, DataTable, ErrorBox, fmt, Panel, Pill } from '../../components/ui';
 import { errorText, type Remediation } from './types';
 
-/** The remediation route (build 166) and the remediation servers (the patch staging servers). */
+/** The remediation route (build 167) and the remediation servers (the patch staging servers). */
 export interface RouteView {
   defaultRoute: 'direct' | 'server'; serverOnly: boolean;
   windows: { name: string; ready: boolean; state: string } | null; linux: { name: string; ready: boolean; state: string } | null;

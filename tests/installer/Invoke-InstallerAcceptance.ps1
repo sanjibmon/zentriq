@@ -756,6 +756,62 @@ if (-not $installed) {
         } | Out-Null
     } else { Record 'T67' 'Agent uninstall protection' 'BLOCKED' 'agent install failed' }
 
+    # T50 runs before the agent block so T112 (remediation) finds its Windows finding while the agent is installed.
+    Check 'T50' 'Windows vulnerabilities: Microsoft file import, build matching, KB, workflow (in progress, ticket, note, history), remediation plan' {
+        $s = Login
+        $o = Api GET '/vulnerabilities/overview' -Session $s
+        Assert ($o.kpi.windowsDevices -ge 1) 'no Windows device with an inventory document (T28 agentless inventory of this server)'
+        Assert ($o.kpi.windowsNoBuild -lt $o.kpi.windowsDevices) "no Windows device reports a full build (UBR): $($o.kpi.windowsNoBuild) of $($o.kpi.windowsDevices) without"
+        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022, 10.0.20348).
+        $cvrf = @{
+            DocumentTitle = @{ Value = 'Zentriq CI Security Updates' }
+            DocumentTracking = @{ Identification = @{ ID = @{ Value = '2099-Dec' } }; CurrentReleaseDate = '2099-12-08T08:00:00Z' }
+            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = 'Windows Server 2022' }, @{ ProductID = '90002'; Value = 'Windows Server 2022 (Server Core installation)' }) }
+            Vulnerability = @(@{
+                Title = @{ Value = 'Zentriq CI Windows Kernel Elevation of Privilege Vulnerability' }
+                CVE = 'CVE-2099-5050'
+                Notes = @(@{ Title = 'Description'; Type = 2; Value = '<p>CI test vulnerability.</p>' })
+                Threats = @(@{ Type = 3; Description = @{ Value = 'Important' }; ProductID = @('90001') }, @{ Type = 1; Description = @{ Value = 'Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected' } })
+                CVSSScoreSets = @(@{ BaseScore = 7.8; Vector = 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'; ProductID = @('90001') })
+                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = '10.0.20348.99999'; RestartRequired = @{ Value = 'Yes' } })
+                RevisionHistory = @(@{ Number = '1.0'; Date = '2099-12-08T08:00:00' })
+            })
+        } | ConvertTo-Json -Depth 12
+        $up = Invoke-RestMethod "$base/api/v1/vulnerabilities/import?source=msrc&name=ci-msrc.json" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/octet-stream' -Body ([Text.Encoding]::UTF8.GetBytes($cvrf))
+        $deadline = (Get-Date).AddMinutes(4)
+        do { Start-Sleep 5; $imp = @(Api GET '/vulnerabilities/imports' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $up.id } while ($imp.status -in 'queued', 'running' -and (Get-Date) -lt $deadline)
+        Assert ($imp.status -eq 'done') "import $($imp.status): $($imp.message)"
+        $deadline = (Get-Date).AddMinutes(2)
+        do { Start-Sleep 5; $f = Api GET '/vulnerabilities/findings?cve=CVE-2099-5050&status=all' -Session $s } while ($f.total -eq 0 -and (Get-Date) -lt $deadline)
+        $o = Api GET '/vulnerabilities/overview' -Session $s
+        Assert ($f.total -ge 1) "no Windows finding (Windows devices $($o.kpi.windowsDevices), without build $($o.kpi.windowsNoBuild); evaluation: $(($o.feeds | Where-Object source -eq 'evaluate').message))"
+        $x = $f.items[0]
+        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq '10.0.20348.99999') "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
+        Assert ($x.priority -eq 'P1' -and $x.exploited) "priority $($x.priority) (Microsoft 'exploited' must give P1)"
+        $cve = Api GET '/vulnerabilities/cves/CVE-2099-5050' -Session $s
+        Assert ($cve.cve.msExploited -and $cve.cve.msSeverity -eq 'Important' -and @($cve.windows).Count -eq 2) 'CVE detail lacks the Microsoft data'
+        # Workflow: start (assigns to me), ticket, note; history keeps all three.
+        Assert ((Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'start' } -Session $s).updated -eq 1) 'start remediation failed'
+        Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'ticket'; ticket = 'CHG-CI-1' } -Session $s | Out-Null
+        Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'note'; note = 'Patch window Saturday' } -Session $s | Out-Null
+        $d = Api GET "/vulnerabilities/findings/$($x.id)" -Session $s
+        Assert ($d.finding.status -eq 'in_progress' -and $d.finding.assignee -and $d.finding.ticket -eq 'CHG-CI-1') "after workflow: $($d.finding.status), $($d.finding.assignee), $($d.finding.ticket)"
+        Assert (@($d.events).Count -ge 3) "history has $(@($d.events).Count) entries"
+        Assert ($d.finding.remediation -match 'KB5999999') "remediation text: $($d.finding.remediation)"
+        $mine = Api GET '/vulnerabilities/findings?assignee=me&status=in_progress' -Session $s
+        Assert ($mine.total -ge 1) 'not listed under assigned to me'
+        # Re-evaluation keeps the workflow state.
+        Api POST '/vulnerabilities/evaluate' -Session $s | Out-Null
+        Start-Sleep 20
+        Assert ((Api GET "/vulnerabilities/findings/$($x.id)" -Session $s).finding.status -eq 'in_progress') 're-evaluation reset the status'
+        $plan = Api GET '/vulnerabilities/remediations?source=os' -Session $s
+        $line = @($plan.items) | Where-Object { $_.product -eq 'Windows Server 2022' } | Select-Object -First 1
+        Assert ($line -and $line.kb -eq '5999999' -and $line.action -match 'KB5999999') "remediation plan: $(@($plan.items).Count) line(s)"
+        $o = Api GET '/vulnerabilities/overview' -Session $s
+        Assert ($o.kpi.osOpen -ge 1 -and $o.kpi.inProgress -ge 1 -and @($o.aging).Count -ge 1) 'overview lacks OS / workflow / aging figures'
+        "$($f.total) Windows finding(s) on $($x.hostname) ($($x.version)); P1 risk $($x.risk); workflow + history ($(@($d.events).Count) entries); plan: $($line.action)"
+    } | Out-Null
+
     # ---- Software Deployment: approved software, application control, push deployment (Windows agent) ------------
     if ($agentInstalled) {
         function Dep-Wait([scriptblock] $Cond, [int] $Seconds, [string] $What) {
@@ -1927,7 +1983,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T112: remediation from Vulnerability Management (build 166) ----
+        # ---- T112: remediation from Vulnerability Management (build 167) ----
         Check 'T112' 'Vulnerability remediation: the update that fixes a finding on the device is found, "only through the remediation server" refuses direct installs (also in Patch Management), a remediation sent directly becomes a patch deployment the agent answers, findings in progress' {
             $s = Login
             $route0 = Api GET '/vulnerabilities/remediation-route' -Session $s
@@ -1991,7 +2047,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 166) ----
+        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 167) ----
         Check 'T113' 'Executive layout and SSO Login: a user''s own layout (figures, order, width, chart, months; checked; reset); SSO Login is offered when turned on, asks the browser for the Windows login, and a Windows account is looked up in Active Directory (clear message when the directory cannot be read)' {
             $s = Login
             $ex = Api GET '/executive' -Session $s
@@ -2024,7 +2080,7 @@ if (-not $installed) {
                 Api PUT '/auth/sign-in/ldap' @{ enabled = $false; host = '127.0.0.1'; port = 389; ldaps = $false; windowsSso = $false } -Session $s | Out-Null
                 Assert (-not (Invoke-RestMethod "$base/api/v1/auth/options").windowsSso) 'SSO Login still offered after turning it off'
                 $off = Invoke-WebRequest "$base/api/v1/auth/sso/windows" -SkipHttpErrorCheck -MaximumRedirection 0
-                Assert ((Body $off) -match 'not turned on') "turned off: $($off.StatusCode) $(Body $off)"
+                Assert ([uri]::UnescapeDataString((Body $off)) -match 'not turned on') "turned off: $($off.StatusCode) $(Body $off)"
                 "layout: 2 figures in my order, columns and number only, 6 months, reset; SSO Login: Negotiate asked without a Windows login, the runner's Windows account looked up in the directory (not reachable here: explained), turned off again"
             } finally {
                 try { $ldap0.windowsSso = $false; Api PUT '/auth/sign-in/ldap' $ldap0 -Session $s | Out-Null } catch { }
@@ -2399,61 +2455,6 @@ if (-not $installed) {
         Assert ($o.kpi.cveCatalogue -ge 1) 'overview does not count the CVE'
         foreach ($m in $pick) { Api PUT "/vulnerabilities/products/$($m.id)" @{ status = 'auto' } -Session $s | Out-Null }
         $detail
-    } | Out-Null
-
-    Check 'T50' 'Windows vulnerabilities: Microsoft file import, build matching, KB, workflow (in progress, ticket, note, history), remediation plan' {
-        $s = Login
-        $o = Api GET '/vulnerabilities/overview' -Session $s
-        Assert ($o.kpi.windowsDevices -ge 1) 'no Windows device with an inventory document (T28 agentless inventory of this server)'
-        Assert ($o.kpi.windowsNoBuild -lt $o.kpi.windowsDevices) "no Windows device reports a full build (UBR): $($o.kpi.windowsNoBuild) of $($o.kpi.windowsDevices) without"
-        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022, 10.0.20348).
-        $cvrf = @{
-            DocumentTitle = @{ Value = 'Zentriq CI Security Updates' }
-            DocumentTracking = @{ Identification = @{ ID = @{ Value = '2099-Dec' } }; CurrentReleaseDate = '2099-12-08T08:00:00Z' }
-            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = 'Windows Server 2022' }, @{ ProductID = '90002'; Value = 'Windows Server 2022 (Server Core installation)' }) }
-            Vulnerability = @(@{
-                Title = @{ Value = 'Zentriq CI Windows Kernel Elevation of Privilege Vulnerability' }
-                CVE = 'CVE-2099-5050'
-                Notes = @(@{ Title = 'Description'; Type = 2; Value = '<p>CI test vulnerability.</p>' })
-                Threats = @(@{ Type = 3; Description = @{ Value = 'Important' }; ProductID = @('90001') }, @{ Type = 1; Description = @{ Value = 'Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected' } })
-                CVSSScoreSets = @(@{ BaseScore = 7.8; Vector = 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'; ProductID = @('90001') })
-                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = '10.0.20348.99999'; RestartRequired = @{ Value = 'Yes' } })
-                RevisionHistory = @(@{ Number = '1.0'; Date = '2099-12-08T08:00:00' })
-            })
-        } | ConvertTo-Json -Depth 12
-        $up = Invoke-RestMethod "$base/api/v1/vulnerabilities/import?source=msrc&name=ci-msrc.json" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/octet-stream' -Body ([Text.Encoding]::UTF8.GetBytes($cvrf))
-        $deadline = (Get-Date).AddMinutes(4)
-        do { Start-Sleep 5; $imp = @(Api GET '/vulnerabilities/imports' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $up.id } while ($imp.status -in 'queued', 'running' -and (Get-Date) -lt $deadline)
-        Assert ($imp.status -eq 'done') "import $($imp.status): $($imp.message)"
-        $deadline = (Get-Date).AddMinutes(2)
-        do { Start-Sleep 5; $f = Api GET '/vulnerabilities/findings?cve=CVE-2099-5050&status=all' -Session $s } while ($f.total -eq 0 -and (Get-Date) -lt $deadline)
-        $o = Api GET '/vulnerabilities/overview' -Session $s
-        Assert ($f.total -ge 1) "no Windows finding (Windows devices $($o.kpi.windowsDevices), without build $($o.kpi.windowsNoBuild); evaluation: $(($o.feeds | Where-Object source -eq 'evaluate').message))"
-        $x = $f.items[0]
-        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq '10.0.20348.99999') "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
-        Assert ($x.priority -eq 'P1' -and $x.exploited) "priority $($x.priority) (Microsoft 'exploited' must give P1)"
-        $cve = Api GET '/vulnerabilities/cves/CVE-2099-5050' -Session $s
-        Assert ($cve.cve.msExploited -and $cve.cve.msSeverity -eq 'Important' -and @($cve.windows).Count -eq 2) 'CVE detail lacks the Microsoft data'
-        # Workflow: start (assigns to me), ticket, note; history keeps all three.
-        Assert ((Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'start' } -Session $s).updated -eq 1) 'start remediation failed'
-        Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'ticket'; ticket = 'CHG-CI-1' } -Session $s | Out-Null
-        Api POST '/vulnerabilities/findings/workflow' @{ ids = @($x.id); action = 'note'; note = 'Patch window Saturday' } -Session $s | Out-Null
-        $d = Api GET "/vulnerabilities/findings/$($x.id)" -Session $s
-        Assert ($d.finding.status -eq 'in_progress' -and $d.finding.assignee -and $d.finding.ticket -eq 'CHG-CI-1') "after workflow: $($d.finding.status), $($d.finding.assignee), $($d.finding.ticket)"
-        Assert (@($d.events).Count -ge 3) "history has $(@($d.events).Count) entries"
-        Assert ($d.finding.remediation -match 'KB5999999') "remediation text: $($d.finding.remediation)"
-        $mine = Api GET '/vulnerabilities/findings?assignee=me&status=in_progress' -Session $s
-        Assert ($mine.total -ge 1) 'not listed under assigned to me'
-        # Re-evaluation keeps the workflow state.
-        Api POST '/vulnerabilities/evaluate' -Session $s | Out-Null
-        Start-Sleep 20
-        Assert ((Api GET "/vulnerabilities/findings/$($x.id)" -Session $s).finding.status -eq 'in_progress') 're-evaluation reset the status'
-        $plan = Api GET '/vulnerabilities/remediations?source=os' -Session $s
-        $line = @($plan.items) | Where-Object { $_.product -eq 'Windows Server 2022' } | Select-Object -First 1
-        Assert ($line -and $line.kb -eq '5999999' -and $line.action -match 'KB5999999') "remediation plan: $(@($plan.items).Count) line(s)"
-        $o = Api GET '/vulnerabilities/overview' -Session $s
-        Assert ($o.kpi.osOpen -ge 1 -and $o.kpi.inProgress -ge 1 -and @($o.aging).Count -ge 1) 'overview lacks OS / workflow / aging figures'
-        "$($f.total) Windows finding(s) on $($x.hostname) ($($x.version)); P1 risk $($x.risk); workflow + history ($(@($d.events).Count) entries); plan: $($line.action)"
     } | Out-Null
 
     Check 'T51' "Live Microsoft data: 'Update now' loads Windows fixed builds from api.msrc.microsoft.com and evaluates this server" {

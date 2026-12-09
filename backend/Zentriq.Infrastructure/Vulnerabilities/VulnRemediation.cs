@@ -7,7 +7,7 @@ using Zentriq.Infrastructure.Secrets;
 
 namespace Zentriq.Infrastructure.Vulnerabilities;
 
-/// <summary>Which way remediation takes (system setting remediation.route, build 166).</summary>
+/// <summary>Which way remediation takes (system setting remediation.route, build 167).</summary>
 public sealed class RemediationRoute
 {
     /// <summary>direct: each device's own update source (Windows Update / WSUS, its repositories, winget: the internet);
@@ -33,7 +33,7 @@ public sealed record RemediationDevice(Guid AssetId, string Name, string Family,
 public sealed record RemediationRequest(string Source, string Vendor, string Product, string? Route, bool Urgent, string? Reboot, string? Note, Guid[]? AssetIds);
 
 /// <summary>
-/// Remediation from Vulnerability Management (build 166): an action of the remediation plan becomes a patch deployment of
+/// Remediation from Vulnerability Management (build 167): an action of the remediation plan becomes a patch deployment of
 /// the missing updates that close its findings on the affected devices, directly from each device's update source or
 /// through the remediation server (the patch staging server: downloaded once, verified, scanned, tested, approved).
 /// </summary>
