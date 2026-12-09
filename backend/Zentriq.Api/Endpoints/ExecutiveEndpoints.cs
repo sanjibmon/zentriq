@@ -18,7 +18,7 @@ namespace Zentriq.Api.Endpoints;
 ///   PUT    /executive/settings        monthly e-mail and its recipients                     settings.manage
 ///   POST   /executive/email           send the summary to the recipients now                settings.manage
 ///   POST   /executive/snapshot        record today's values now (the worker does it hourly)  settings.manage
-///   PUT    /executive/layout          the user's own layout (build 167); DELETE: back to the default
+///   PUT    /executive/layout          the user's own layout (build 168); DELETE: back to the default
 /// Users whose access is limited to part of the devices see the live values of their devices only, without trends
 /// and goals (those are for the whole organisation).
 /// </summary>
@@ -68,7 +68,7 @@ public static class ExecutiveEndpoints
                 layout = layout ?? ExecLayout.Default, customized = layout is not null });
         });
 
-        // Build 167: each user lays out the summary for themselves (figures, order, width, chart, grouping, months).
+        // Build 168: each user lays out the summary for themselves (figures, order, width, chart, grouping, months).
         g.MapPut("/layout", async (ExecLayout body, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
         {
             if (rc.UserId is not { } uid) return Results.Unauthorized();

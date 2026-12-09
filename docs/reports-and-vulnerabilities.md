@@ -150,7 +150,7 @@ The **Remediation plan** tab groups open findings by the action that closes them
 
 Each line shows the devices, findings, CVEs, exploited and overdue counts, and the **risk removed** (the sum of the risk scores it closes). Lines are sorted by priority, then risk removed, so the top lines are the best use of a patch window.
 
-### Remediate (build 167)
+### Remediate (build 168)
 
 **Remediate…** on a line of the plan installs the updates that close its findings, from Vulnerability Management (permissions
 *vuln.manage* and *patch.deploy*; it uses Patch Management, so the licence needs it).

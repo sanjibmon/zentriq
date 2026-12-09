@@ -1983,7 +1983,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T112: remediation from Vulnerability Management (build 167) ----
+        # ---- T112: remediation from Vulnerability Management (build 168) ----
         Check 'T112' 'Vulnerability remediation: the update that fixes a finding on the device is found, "only through the remediation server" refuses direct installs (also in Patch Management), a remediation sent directly becomes a patch deployment the agent answers, findings in progress' {
             $s = Login
             $route0 = Api GET '/vulnerabilities/remediation-route' -Session $s
@@ -2047,7 +2047,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 167) ----
+        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 168) ----
         Check 'T113' 'Executive layout and SSO Login: a user''s own layout (figures, order, width, chart, months; checked; reset); SSO Login is offered when turned on, asks the browser for the Windows login, and a Windows account is looked up in Active Directory (clear message when the directory cannot be read)' {
             $s = Login
             $ex = Api GET '/executive' -Session $s
@@ -4101,9 +4101,13 @@ dpkg -r zq-ci-staged >/dev/null 2>&1 || true
                 $code = Api POST '/agents/uninstall-code' @{} -Session $s
                 # The code for all agents reaches the device at its next check-in. Wait for it with the agent running:
                 # every try before that is a wrong code, and five wrong codes lock the device for 15 minutes.
+                # An earlier test's code can still be on the device, so wait for this code's expiry time, not just "received".
+                $exp = $code.expiresAt
+                $exp = if ($exp -is [string]) { [datetimeoffset]::Parse($exp, [cultureinfo]::InvariantCulture) } else { [datetimeoffset]$exp }
+                $want = 'valid until ' + $exp.UtcDateTime.ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture)
                 $deadline = (Get-Date).AddMinutes(3)
-                do { Start-Sleep 5; $p = Wsl 'zentriq-agent --protection' } while ($p -notmatch 'Code for all agents: received' -and (Get-Date) -lt $deadline)
-                Assert ($p -match 'Code for all agents: received') "the device did not receive the code for all agents: $p"
+                do { Start-Sleep 5; $p = Wsl 'zentriq-agent --protection' } while (-not ($p -match 'Code for all agents: received' -and $p -match [regex]::Escape($want)) -and (Get-Date) -lt $deadline)
+                Assert ($p -match 'Code for all agents: received' -and $p -match [regex]::Escape($want)) "the device did not receive this code for all agents ($want): $p"
                 $rm = Wsl "pkill -f 'zentriq-agent --run' || true; zentriq-agent --uninstall $($code.code) 2>&1 || true; test -e /opt/zentriq-agent/zentriq-agent && echo STILL || echo GONE"
                 Assert ($rm -match 'GONE') "removal with the code: $rm"
                 "$($os.name) $($os.version) · $($os.editionId) · $($os.installationType) · packages listed · $($lin.Count) Linux checks · live connection · package removed via console · removal refused without a code, done with it"

@@ -102,7 +102,7 @@ builder.Services.AddAuthentication(AuthSchemes.Smart)
         o.SlidingExpiration = true;
         o.Events = SessionEvents.Create();
     });
-// Windows single sign-on (build 167): Kerberos / NTLM for /api/v1/auth/sso/windows only; the session itself stays the cookie.
+// Windows single sign-on (build 168): Kerberos / NTLM for /api/v1/auth/sso/windows only; the session itself stays the cookie.
 if (OperatingSystem.IsWindows()) builder.Services.AddAuthentication().AddNegotiate();
 builder.Services.AddAuthorization(o =>
 {

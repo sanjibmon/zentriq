@@ -25,7 +25,7 @@ public sealed class LdapSignInSettings
     public string? Domain { get; set; }
     /// <summary>Create the Zentriq account at the first sign-in of a user in a mapped group.</summary>
     public bool CreateUsers { get; set; } = true;
-    /// <summary>Windows single sign-on (build 167): people on domain computers sign in with their Windows login (Kerberos,
+    /// <summary>Windows single sign-on (build 168): people on domain computers sign in with their Windows login (Kerberos,
     /// NTLM as a fallback) with "SSO Login"; the account and its groups are read with the Zentriq server's own computer account.</summary>
     public bool WindowsSso { get; set; }
 }
@@ -159,7 +159,7 @@ public static class LdapSignIn
     }
 
     /// <summary>
-    /// Windows single sign-on (build 167): the person the browser authenticated with Kerberos / NTLM (their Windows
+    /// Windows single sign-on (build 168): the person the browser authenticated with Kerberos / NTLM (their Windows
     /// account's SID) is read from Active Directory with the Zentriq server's own identity (its computer account), with
     /// the same groups and checks as a sign-in with the directory account.
     /// </summary>

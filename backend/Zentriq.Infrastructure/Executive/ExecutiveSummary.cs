@@ -384,10 +384,10 @@ public static class ExecutiveSummary
     }
 }
 
-/// <summary>A figure on a user's executive summary: shown in this order, wide or not, drawn as a line, columns or the number only (build 167).</summary>
+/// <summary>A figure on a user's executive summary: shown in this order, wide or not, drawn as a line, columns or the number only (build 168).</summary>
 public sealed record ExecLayoutItem(string Key, bool Wide, string Chart);
 
-/// <summary>A user's executive summary layout (build 167). Figures not in <see cref="Items"/> are hidden; figures not in
+/// <summary>A user's executive summary layout (build 168). Figures not in <see cref="Items"/> are hidden; figures not in
 /// <see cref="Seen"/> (added in later releases) appear at the end until the user saves the layout.</summary>
 public sealed record ExecLayout(bool GroupByArea, int Months, List<ExecLayoutItem> Items, string[] Seen)
 {

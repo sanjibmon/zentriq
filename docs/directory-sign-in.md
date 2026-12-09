@@ -23,11 +23,11 @@ Console: *Users, Roles & Groups › Sign-in* (permission *users.manage*).
 * **Test with an account** (Sign-in tab) signs in without changing anything and lists the person's groups with a
   *Map to a Role* button.
 * On the sign-in page the person enters `DOMAIN\name`, `name@domain` or `name` with their password in the same form as
-  Zentriq accounts (from build 167 there is no separate *Directory Account* choice): a name that is not a Zentriq account
+  Zentriq accounts (from build 168 there is no separate *Directory Account* choice): a name that is not a Zentriq account
   is tried in Active Directory. Accounts that already sign in with Active Directory are recognised by their e-mail address too.
 * Zentriq two-step verification applies to directory accounts like local ones (and *MFA required* too).
 
-## SSO Login: Windows single sign-on (build 167)
+## SSO Login: Windows single sign-on (build 168)
 
 With **SSO Login** ticked (Sign-in tab, under Active Directory), the sign-in page shows an **SSO Login** button. People on
 domain computers click it and are signed in with their **Windows login**, without typing a password:

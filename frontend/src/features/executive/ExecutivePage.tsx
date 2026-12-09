@@ -48,7 +48,7 @@ function points(k: Kpi, months: number): { label: string; value: number }[] {
   return pts;
 }
 
-/** Executive Summary (build 164; customizable and interactive from build 167): key figures with goals and trends. */
+/** Executive Summary (build 164; customizable and interactive from build 168): key figures with goals and trends. */
 export function ExecutivePage() {
   const { can } = useAuth();
   const { navigate } = useRouter();

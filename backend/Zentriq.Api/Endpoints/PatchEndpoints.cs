@@ -266,7 +266,7 @@ public static class PatchEndpoints
             // platform (default: Staging settings).
             var stagingSettings = await StagingStore.SettingsAsync(ds, ct);
             var source = body.Source is "direct" or "staging" ? body.Source : platform == "linux" ? stagingSettings.LinuxDefaultSource : stagingSettings.DefaultSource;
-            // Build 167: with "only through the remediation server" the source is always the staging (remediation) server.
+            // Build 168: with "only through the remediation server" the source is always the staging (remediation) server.
             if (body.Source is null && (await Zentriq.Infrastructure.Vulnerabilities.VulnRemediation.RouteAsync(ds, ct)).ServerOnly) source = "staging";
             PatchJobResult res;
             try
