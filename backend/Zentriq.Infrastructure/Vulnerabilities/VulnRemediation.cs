@@ -452,7 +452,7 @@ public static class VulnRemediation
         // Findings that were only in progress because of this remediation go back to open.
         await using (var f = new NpgsqlCommand("""
             WITH c AS (UPDATE zentriq.vuln_findings SET status = 'open', status_changed_at = now()
-                        WHERE id = ANY((SELECT finding_ids FROM zentriq.vuln_remediations WHERE id = @id)) AND status = 'in_progress' AND @nojob RETURNING id)
+                        WHERE id IN (SELECT unnest(finding_ids) FROM zentriq.vuln_remediations WHERE id = @id) AND status = 'in_progress' AND @nojob RETURNING id)
             INSERT INTO zentriq.vuln_finding_events (finding_id, kind, text) SELECT id, 'status', @t FROM c
             """, conn, tx))
         {

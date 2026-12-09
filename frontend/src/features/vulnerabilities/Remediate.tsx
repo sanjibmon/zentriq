@@ -97,7 +97,7 @@ function RouteDialog({ route, onClose, onSaved }: { route: RouteView; onClose: (
             </label>
           ))}
           {mode !== 'direct' && noServer && <Callout tone="warn" icon="alert">No remediation server is set up yet. Set one up in Patch Management › Staging (a Windows server for Windows updates, a Linux machine for Linux packages); until then nothing can be remediated through it.</Callout>}
-          <ErrorBox error={error} />
+          <ErrorBox error={error ? new Error(error) : null} />
         </div>
         <div className="modal-f">
           <button className="btn" onClick={onClose}>Cancel</button>
@@ -200,7 +200,7 @@ export function RemediateDialog({ item, onClose, onStarted }: { item: Remediatio
               <label>Note (optional)<input className="in" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Change ticket, reason…" /></label>
             </div>
           </>}
-          <ErrorBox error={error} />
+          <ErrorBox error={error ? new Error(error) : null} />
         </div>
         <div className="modal-f">
           <span className="faint" style={{ marginRight: 'auto', fontSize: 12 }}>The findings become <i>In progress</i> and close at each device's next inventory after the update.</span>
@@ -227,7 +227,7 @@ export function RunsPanel({ runs, onChanged }: { runs: RemediationRun[]; onChang
   return (
     <>
       <h3 className="rem-h" style={{ marginTop: 18 }}>Remediations</h3>
-      <ErrorBox error={error} />
+      <ErrorBox error={error ? new Error(error) : null} />
       <Panel flush>
         <DataTable rows={runs} columns={[
           { key: 'n', label: 'Remediation', className: 'wrap', render: (x) => <><button className="link mono" onClick={() => setOpen(x)}>{x.number}</button>
