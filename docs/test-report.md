@@ -1,6 +1,48 @@
 # Test report
 
-Latest: GitHub Actions run 47617484327, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 48262706708, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.168` (pre-release, **unsigned**), package version **1.1.1.168**, commit `73e22d7`.
+Results: unit + PostgreSQL integration tests **587 PASS** (589, 2 skipped); installer acceptance **104 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 54);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.465.8.0) **clean**.
+
+New in builds 165 to 168: remediation from Vulnerability Management, a customizable Executive Summary and SSO Login.
+**Remediate** (Vulnerability Management → Remediation plan): each line of the plan can be remediated from the plan
+itself. Zentriq finds, per affected device, the update that fixes the finding (by its CVEs, the Windows cumulative
+update, or the same software at the fixed version or later) and sends it as a patch deployment, either **directly
+from the internet** or **through a remediation server** (the Windows or Linux patch staging server), where it is
+downloaded, scanned and approved first; urgent remediations can be fast-tracked by someone allowed to approve.
+**Only through the remediation server** makes every update, also in Patch Management, go through that server. The
+findings are set to in progress and their history names the remediation (REM-number) (T112). **Executive Summary**:
+no tagline; each user can choose, order and size the figures, pick a line, bar or number chart and 3, 6 or 12 months,
+filter by status or area, and open any figure for its 12-month detail (T113). **SSO Login**: the sign-in page offers
+SSO Login (Windows single sign-on with Kerberos) when it is turned on in Sign-in settings; Active Directory users can
+still type their user name and password in the normal form, and Sign in with Microsoft stays (T113). Integrations ›
+Channels lists channels by name only. Build 165's release stopped at the package audit (a security advisory for the
+Negotiate package, fixed by moving to 10.0.16); builds 166 and 167 failed on test timing only (T112's order after
+T50, T113's encoded text, T81's uninstall code), fixed in the tests.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `f4f05cf093a7615b8036f5bab806f499345c3c7e5dd51dfee7fa3581ce96dcd3` |
+| Zentriq.msi | `044567669931f239d10b333f8a480518aaa1b24539fea0209b7fa43d0fea65f0` |
+| ZentriqAgent-x64.msi | `61c267bed6da180585fb7b510fcd7a47da9328b50cc11973e64ff067ece93d9f` |
+| zentriq-agent-macos-arm64.pkg | `3f0f0013dca753686e7f7a2e91058e7f2e0079bbe0d8f6cb81473b176c68fa7a` |
+| zentriq-agent-macos-x64.pkg | `9187c8d6247b2e7785d427ae7a53cb242ccb37bc2ac6d59cd9327278215774b4` |
+| zentriq-agent-linux-x64.deb | `99ecd771dcdef0d50a3f2a2b54f27043c9ce3eef78caa4b204085ffbc9bd85d5` |
+| zentriq-agent-linux-x64.rpm | `7a8ca9e222984a3fc3b259f68c50cd3549621b2f9cd81c73c35ff9d06ac1e943` |
+| zentriq-agent-linux-x64.tar.gz | `cc3da64ce1fab75827bdc16e3f38f44e56c823c2a3a5c51e3db9e3b1759eaae8` |
+| zentriq-agent-linux-arm64.deb | `d89450e5064234208fb21d459387e679ec3f376bac6df6daa9f15408e171ff74` |
+| zentriq-agent-linux-arm64.rpm | `73b464ada0ae361087b3e7a481eea6aeb2cfd618ee2ebcb87dbf73d759289eb3` |
+| zentriq-agent-linux-arm64.tar.gz | `e1e78e8211d957c3d908a12f020116a670538359dbda96a625bba1becba37a94` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `a40148f878fde081bbc00a90a153322b728eec917775dcffe6578ad53fab970f` |
+| Zentriq-1.1.1-docs.zip | `e2c19e39bf60acc0967a1ce97840cf78b72222a2648cec9bd81e3e993e49f3cf` |
+
+## Build 164
+
+GitHub Actions run 47617484327, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.164` (pre-release, **unsigned**), package version **1.1.1.164**, commit `d67d06a`.
 Results: unit + PostgreSQL integration tests **581 PASS** (583, 2 skipped); installer acceptance **102 passed, 0
