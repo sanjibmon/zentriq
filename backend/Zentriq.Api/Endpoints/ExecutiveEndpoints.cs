@@ -18,6 +18,7 @@ namespace Zentriq.Api.Endpoints;
 ///   PUT    /executive/settings        monthly e-mail and its recipients                     settings.manage
 ///   POST   /executive/email           send the summary to the recipients now                settings.manage
 ///   POST   /executive/snapshot        record today's values now (the worker does it hourly)  settings.manage
+///   PUT    /executive/layout          the user's own layout (build 165); DELETE: back to the default
 /// Users whose access is limited to part of the devices see the live values of their devices only, without trends
 /// and goals (those are for the whole organisation).
 /// </summary>
@@ -62,7 +63,25 @@ public static class ExecutiveEndpoints
                 var s = await ExecutiveSummary.SettingsAsync(ds, ct);
                 settings = new { s.MonthlyEmail, s.Recipients, s.LastSent };
             }
-            return Results.Ok(new { asOf = DateTimeOffset.UtcNow, scoped, areas = ExecutiveSummary.Areas, kpis, settings, hidden = ExecutiveSummary.All.Count - defs.Count });
+            var layout = rc.UserId is { } uid ? await ExecutiveLayouts.GetAsync(ds, uid, ct) : null;
+            return Results.Ok(new { asOf = DateTimeOffset.UtcNow, scoped, areas = ExecutiveSummary.Areas, kpis, settings, hidden = ExecutiveSummary.All.Count - defs.Count,
+                layout = layout ?? ExecLayout.Default, customized = layout is not null });
+        });
+
+        // Build 165: each user lays out the summary for themselves (figures, order, width, chart, grouping, months).
+        g.MapPut("/layout", async (ExecLayout body, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        {
+            if (rc.UserId is not { } uid) return Results.Unauthorized();
+            if (ExecLayout.Validate(body, out var clean) is { } why) return Validation.Problem("layout", why);
+            await ExecutiveLayouts.SaveAsync(ds, uid, clean, ct);
+            return Results.Ok(new { layout = clean, message = "Your layout of the executive summary was saved." });
+        });
+
+        g.MapDelete("/layout", async (NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        {
+            if (rc.UserId is not { } uid) return Results.Unauthorized();
+            await ExecutiveLayouts.ResetAsync(ds, uid, ct);
+            return Results.Ok(new { layout = ExecLayout.Default, message = "The executive summary is back to the default layout." });
         });
 
         g.MapPut("/goals/{kpi}", async (string kpi, GoalBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>

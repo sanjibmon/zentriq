@@ -12,6 +12,7 @@ import {
   cap, errorText, pct, prioTone, PRIORITY_COLOR, PRIORITY_HELP, PRIORITY_SHORT, SEVERITY_COLOR, sevTone, STATUS_LABEL, statusTone,
   type Finding, type ProductMapping, type Remediation, type VulnImport, type VulnOverview, type VulnSettings, cvssText } from './types';
 import { CveDialog, ExceptionDialog, FindingDrawer, WorkflowDialog } from './VulnDialogs';
+import { RemediateDialog, RouteCard, RUN_STATE, RunsPanel, type RemediationRun, type RouteView } from './Remediate';
 
 type Tab = 'overview' | 'findings' | 'remediation' | 'products' | 'feeds';
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['findings', 'Findings'], ['remediation', 'Remediation Plan'], ['products', 'Software Mapping'], ['feeds', 'Feeds & Settings']];
@@ -310,16 +311,32 @@ function Findings({ onCve }: { onCve: (c: string) => void }) {
 
 /** Open findings grouped by the action that closes them, ranked by priority and the risk removed. */
 function RemediationPlan() {
+  const { can } = useAuth();
   const [source, setSource] = useSticky('VulnerabilitiesPage.RemediationPlan.source', '');
   const plan = useApi(() => api.get<{ items: Remediation[]; total: number }>('/vulnerabilities/remediations', { source: source || undefined }), [source]);
+  const route = useApi(() => api.get<RouteView>('/vulnerabilities/remediation-route'), []);
+  const runs = useApi(() => api.get<RemediationRun[]>('/vulnerabilities/remediations/runs'), []);
+  const [remediate, setRemediate] = useState<Remediation | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const active = new Map<string, RemediationRun>();
+  (runs.data ?? []).filter((x) => x.state === 'waiting' || x.state === 'deploying').forEach((x) => { const k = `${x.source}|${x.vendor}|${x.product}`; if (!active.has(k)) active.set(k, x); });
+  const canRemediate = can('vuln.manage') && can('patch.deploy');
+  // Follow running remediations while the tab is open.
+  useEffect(() => {
+    if (!(runs.data ?? []).some((x) => x.state === 'waiting' || x.state === 'deploying')) return;
+    const t = window.setInterval(() => runs.reload(), 20000);
+    return () => window.clearInterval(t);
+  }, [runs.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = plan.data?.items ?? [];
   const maxRisk = Math.max(1, ...items.map((x) => x.riskReduction));
   const totals = items.reduce((a, x) => ({ findings: a.findings + x.findings, risk: a.risk + x.riskReduction }), { findings: 0, risk: 0 });
   const top5 = items.slice(0, 5).reduce((a, x) => a + x.riskReduction, 0);
   return (
     <>
+      <RouteCard route={route.data} onChanged={() => route.reload()} />
+      {notice && <Callout tone="ok" icon="check">{notice}</Callout>}
       <Callout tone="info" icon="info">
-        Each line is one action. Doing it closes every listed finding on every device where it applies; findings close automatically at the next inventory.
+        Each line is one action. <b>Remediate</b> installs the updates that close its findings on the affected devices, directly or through the remediation server; findings close automatically at the next inventory.
         {items.length > 5 && totals.risk > 0 && <> The first five actions remove <b>{Math.round((100 * top5) / totals.risk)}%</b> of the total risk.</>}
       </Callout>
       <div className="toolbar-row">
@@ -347,8 +364,16 @@ function RemediationPlan() {
           { key: 'o', label: 'Overdue', render: (x) => x.overdue ? <span style={{ color: 'var(--crit)', fontWeight: 600 }}>{x.overdue}</span> : '0' },
           { key: 'r', label: 'Risk removed', render: (x) => <span className="risk-bar" title={`Sum of the risk scores of the findings it closes: ${x.riskReduction}`}>
             <span className="track"><i style={{ width: `${(100 * x.riskReduction) / maxRisk}%`, background: PRIORITY_COLOR[x.topPriority] }} /></span><b>{x.riskReduction.toLocaleString()}</b></span> },
+          { key: 'x', label: '', render: (x) => {
+            const run = active.get(`${x.source}|${x.vendor}|${x.product}`);
+            if (run) return <span title={run.message ?? ''}><Pill tone={RUN_STATE[run.state][1]}>{run.number}</Pill></span>;
+            return canRemediate ? <button className="btn sm primary" onClick={() => { setNotice(null); setRemediate(x); }}>Remediate…</button> : null;
+          } },
         ]} />
       </Panel>
+      <RunsPanel runs={runs.data ?? []} onChanged={() => { runs.reload(); plan.reload(); }} />
+      {remediate && <RemediateDialog item={remediate} onClose={() => setRemediate(null)}
+        onStarted={(msg) => { setRemediate(null); setNotice(msg); runs.reload(); plan.reload(); }} />}
     </>
   );
 }

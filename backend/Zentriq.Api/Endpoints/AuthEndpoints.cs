@@ -21,6 +21,10 @@ public static class AuthEndpoints
     private sealed record OidcState(string State, string Nonce, string Verifier, DateTimeOffset Expires);
     private const string OidcCookie = "zentriq.oidc";
     private const string OidcPurpose = "Zentriq.Oidc.v1";
+    private const string SsoMfaCookie = "zentriq.sso";
+    private const string SsoMfaPurpose = "Zentriq.SsoMfa.v1";
+    private sealed record SsoMfaState(Guid UserId, DateTimeOffset Expires);
+    public sealed record SsoMfaBody(string MfaCode);
 
     /// <summary>The redirect URI registered in the Entra app: this console's address.</summary>
     public static string RedirectUri(HttpContext http) => $"https://{http.Request.Host}/api/v1/auth/oidc/callback";
@@ -43,6 +47,19 @@ public static class AuthEndpoints
     }
 
     private static IResult SsoError(string message) => Html("/?ssoError=" + Uri.EscapeDataString(message));
+
+    /// <summary>Shown when the browser does not answer the Windows sign-in (not a domain computer, or the console's address
+    /// is not trusted for Windows sign-in), or the person cancels the browser's own sign-in box.</summary>
+    private const string SsoHelpPage = """
+        <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SSO Login - Zentriq</title>
+        <style>body{font-family:system-ui,Segoe UI,sans-serif;max-width:560px;margin:60px auto;padding:0 20px;color:#14212b;line-height:1.5}h1{font-size:20px}a{color:#0a7385}li{margin:4px 0}</style></head>
+        <body><h1>SSO Login did not work on this computer</h1>
+        <p>Your browser did not sign you in with your Windows login. This happens when:</p>
+        <ul><li>this computer is not joined to the domain, or you are signed in to Windows with a local account;</li>
+        <li>the Zentriq console's address is not in the browser's <b>Local intranet</b> sites (your IT team adds it by Group Policy);</li>
+        <li>the browser asked for a user name and you cancelled.</li></ul>
+        <p><a href="/">Back to the sign-in page</a> to sign in with your user name instead.</p></body></html>
+        """;
     public sealed record ChangePasswordBody(string CurrentPassword, string NewPassword);
     public sealed record MfaConfirmBody(string Code);
 
@@ -72,6 +89,8 @@ public static class AuthEndpoints
             // Active Directory: chosen on the sign-in page, or the account signs in with the directory. DOMAIN\user names
             // are always directory names.
             var useDirectory = body.Directory == true || source == "ldap" || (user is null && email.Contains('\\'));
+            // Build 165: the sign-in page has one form; a name that is no Zentriq account is tried in Active Directory when that is on.
+            if (!useDirectory && user is null && body.Directory is null && email.Length > 0 && (await signIn.LdapAsync(ct)).Enabled) useDirectory = true;
             if (useDirectory)
             {
                 var ldap = await signIn.LdapAsync(ct);
@@ -196,6 +215,88 @@ public static class AuthEndpoints
             await SignInAsync(http, db, user, ct);
             await audit.WriteAsync(new AuditActor(user.Id, user.Email, ip), "auth.login", user.Email, "Success", new { method = "entra", roles = outcome.Roles }, ct: ct);
             return Html("/");
+        }).AllowAnonymous().RequireRateLimiting("login");
+
+        // ---- SSO Login: Windows single sign-on (Kerberos / NTLM, build 165) ------------------------------------------
+        // The browser authenticates with the person's Windows login; the account and its groups come from Active Directory
+        // (read with the server's own computer account), with the same group mapping and checks as other directory sign-ins.
+        g.MapGet("/sso/windows", async (SignInStore signIn, NpgsqlDataSource ds, ZentriqDbContext db, AuditWriter audit, IDataProtectionProvider dp,
+            LicensingService licensing, HttpContext http, CancellationToken ct) =>
+        {
+            var ip = http.Connection.RemoteIpAddress?.ToString();
+            async Task<IResult> Failed(string reason, string message, string? who = null)
+            {
+                await audit.WriteAsync(new AuditActor(null, who ?? "unknown", ip), "auth.login", who ?? "Windows", "Failure", new { reason, method = "windows", message }, ct: ct);
+                return SsoError(message);
+            }
+            if (!OperatingSystem.IsWindows()) return SsoError("SSO Login needs the Zentriq server on Windows.");
+            var ldap = await signIn.LdapAsync(ct);
+            if (!ldap.Enabled || !ldap.WindowsSso) return SsoError("SSO Login is not turned on (Users, Roles & Groups › Sign-in).");
+            var result = await http.AuthenticateAsync(Microsoft.AspNetCore.Authentication.Negotiate.NegotiateDefaults.AuthenticationScheme);
+            if (!result.Succeeded || result.Principal?.Identity is not { IsAuthenticated: true } identity)
+            {
+                // Ask the browser for the Windows login. A browser that cannot answer (not a domain computer, or the console's
+                // address is not trusted for Windows sign-in) shows this page.
+                await http.ChallengeAsync(Microsoft.AspNetCore.Authentication.Negotiate.NegotiateDefaults.AuthenticationScheme);
+                return Results.Content(SsoHelpPage, "text/html", System.Text.Encoding.UTF8, StatusCodes.Status401Unauthorized);
+            }
+            var account = identity.Name ?? "unknown";
+            var sid = result.Principal.FindFirst(ClaimTypes.PrimarySid)?.Value;
+            DirectoryIdentity who;
+            try { who = await Task.Run(() => LdapSignIn.LookupWindows(ldap, sid ?? "", account), ct); }
+            catch (DirectorySignInException ex) { return await Failed(ex.Reason, ex.Message, account); }
+            DirectoryUsers.Outcome outcome;
+            try { outcome = await DirectoryUsers.ResolveAsync(ds, who, ldap.CreateUsers, ct); }
+            catch (DirectorySignInException ex) { return await Failed(ex.Reason, ex.Message, account); }
+            var user = await db.Users.FirstAsync(u => u.Id == outcome.UserId, ct);
+            var now = DateTimeOffset.UtcNow;
+            if (user.LockedUntil is { } lu && lu > now) return await Failed("locked", "The account is locked. Try again later.", user.Email);
+            if (user.Rules().Denied(now, http.Connection.RemoteIpAddress, TimeZoneInfo.Local) is { } denied)
+                return await Failed(denied, AccessRules.Message(denied), user.Email);
+            if (outcome.Created) await audit.WriteAsync(new AuditActor(user.Id, user.Email, ip), "user.create", user.Email, "Success", new { method = "windows", roles = outcome.Roles }, ct: ct);
+            // Zentriq two-step verification applies as to other directory accounts: the code is asked on the sign-in page.
+            if (user.MfaEnabled)
+            {
+                http.Response.Cookies.Append(SsoMfaCookie, dp.CreateProtector(SsoMfaPurpose).Protect(JsonSerializer.Serialize(new SsoMfaState(user.Id, now.AddMinutes(5)))), new CookieOptions
+                {
+                    HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/api/v1/auth/sso", MaxAge = TimeSpan.FromMinutes(5), IsEssential = true,
+                });
+                return Html("/?ssoMfa=1");
+            }
+            var mfaRequired = (await db.SystemSettings.AsNoTracking().Where(x => x.Key == "security.mfa_required").Select(x => x.Value).FirstOrDefaultAsync(ct))?.Trim() == "true"
+                || await RoleRequiresMfaAsync(ds, user.Id, ct);
+            user.FailedAttempts = 0; user.LastLoginAt = now;
+            await db.SaveChangesAsync(ct);
+            await SignInAsync(http, db, user, ct, mfaPending: mfaRequired);
+            await audit.WriteAsync(new AuditActor(user.Id, user.Email, ip), "auth.login", user.Email, "Success", new { method = "windows", account, roles = outcome.Roles }, ct: ct);
+            return Html("/");
+        }).AllowAnonymous().RequireRateLimiting("login");
+
+        // The two-step verification code after SSO Login (the person was identified by Windows within the last 5 minutes).
+        g.MapPost("/sso/mfa", async (SsoMfaBody body, ZentriqDbContext db, AuditWriter audit, IDataProtectionProvider dp, HttpContext http, CancellationToken ct) =>
+        {
+            var ip = http.Connection.RemoteIpAddress?.ToString();
+            SsoMfaState? st = null;
+            try { if (http.Request.Cookies[SsoMfaCookie] is { } raw) st = JsonSerializer.Deserialize<SsoMfaState>(dp.CreateProtector(SsoMfaPurpose).Unprotect(raw)); }
+            catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException or JsonException) { }
+            if (st is null || st.Expires < DateTimeOffset.UtcNow) return Results.Problem(statusCode: 401, title: "The SSO Login took too long. Click SSO Login again.");
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Id == st.UserId, ct);
+            if (user is null || user.Status != "active" || !user.MfaEnabled || user.MfaSecretProtected is null) return Results.Problem(statusCode: 401, title: "Click SSO Login again.");
+            if (user.LockedUntil is { } lu && lu > DateTimeOffset.UtcNow) return Results.Problem(statusCode: 401, title: "The account is locked. Try again later.");
+            var key = dp.CreateProtector(MfaPurpose).Unprotect(Convert.FromBase64String(user.MfaSecretProtected));
+            if (!Totp.Verify(key, body.MfaCode ?? "", DateTimeOffset.UtcNow))
+            {
+                user.FailedAttempts++;
+                await db.SaveChangesAsync(ct);
+                await audit.WriteAsync(new AuditActor(user.Id, user.Email, ip), "auth.login", user.Email, "Failure", new { reason = "bad-mfa", method = "windows" }, ct: ct);
+                return Results.Problem(statusCode: 401, title: "The code is not correct. Enter the current code from your authenticator app.");
+            }
+            http.Response.Cookies.Delete(SsoMfaCookie, new CookieOptions { Path = "/api/v1/auth/sso", Secure = true, SameSite = SameSiteMode.Strict });
+            user.FailedAttempts = 0; user.LastLoginAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            await SignInAsync(http, db, user, ct);
+            await audit.WriteAsync(new AuditActor(user.Id, user.Email, ip), "auth.login", user.Email, "Success", new { method = "windows", mfa = true }, ct: ct);
+            return Results.Ok(new { ok = true });
         }).AllowAnonymous().RequireRateLimiting("login");
 
         g.MapPost("/logout", async (HttpContext http, RequestContext rc) =>

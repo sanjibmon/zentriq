@@ -482,6 +482,14 @@ public static partial class PatchStore
         Zentriq.Infrastructure.Secrets.CredentialProtector? protector = null)
     {
         var settings = await SettingsAsync(ds, ct);
+        // Build 165: "only through the remediation server": nothing is installed directly from the internet. Policies take the
+        // remediation (staging) server instead; a manual deployment straight from each device's update source is refused.
+        if (req.Source != "staging" && (await Zentriq.Infrastructure.Vulnerabilities.VulnRemediation.RouteAsync(ds, ct)).ServerOnly)
+        {
+            if (req.PolicyId is null)
+                throw new InvalidOperationException("Updates are installed through the remediation server only (Vulnerability Management › Remediation Plan › Remediation Route): choose the staging server as the source.");
+            req = req with { Source = "staging" };
+        }
         var targets = await DeviceTargets.ResolveAsync(ds, req.Targets, Capability, ct);
         if (targets.Count > 10000) throw new InvalidOperationException("Deploy to at most 10 000 devices at a time.");
         var staged = req.Source == "staging";

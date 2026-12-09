@@ -156,10 +156,11 @@ function Channels() {
   return (
     <>
       {msg && <Callout tone={msg.tone} icon={msg.tone === 'crit' ? 'alert' : 'info'}>{msg.text}</Callout>}
-      <Panel flush title="Channels" sub="Where notifications go" right={<button className="btn sm primary" onClick={() => setEdit('new')}><Icon name="plus" size={12} /> Add channel</button>}>
+      <Panel flush title="Channels" right={<button className="btn sm primary" onClick={() => setEdit('new')}><Icon name="plus" size={12} /> Add channel</button>}>
         <ErrorBox error={list.error} />
         <DataTable rows={list.data ?? []} empty="No channels yet." columns={[
-          { key: 'n', label: 'Name', className: 'wrap', render: (c) => <><b>{c.name}</b><div className="faint" style={{ fontSize: 11.5 }}>{KIND[c.kind]?.name ?? c.kind} · {describe(c)}</div></> },
+          { key: 'n', label: 'Name', className: 'wrap', render: (c) => <b title={describe(c)}>{c.name}</b> },
+          { key: 'k', label: 'Type', render: (c) => KIND[c.kind]?.name ?? c.kind },
           { key: 's', label: 'Status', className: 'wrap', render: (c) => !c.enabled ? <Pill>Off</Pill>
             : c.lastErrorAt && (!c.lastOkAt || c.lastErrorAt > c.lastOkAt) ? <span title={c.lastError ?? ''}><Pill tone="crit">Failing</Pill><div className="faint clamp-2" style={{ fontSize: 11, maxWidth: 260 }}>{c.lastError}</div></span>
             : c.lastOkAt ? <Pill tone="ok">OK · {fmt.ago(c.lastOkAt)}</Pill> : <Pill tone="info">Not used yet</Pill> },
@@ -234,7 +235,7 @@ function ChannelDialog({ channel, onClose, onSaved }: { channel: Channel | null;
           {error && <Callout tone="crit" icon="alert">{error}</Callout>}
           {!channel && <label>Type
             <select className="in" value={kind} onChange={(e) => setKind(e.target.value)}>
-              {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v.name} — {v.desc}</option>)}
+              {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
             </select>
           </label>}
           <label>Name<input className="in" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={`e.g. ${kind === 'teams' ? 'IT Security channel' : kind === 'syslog' ? 'Sentinel collector' : kind === 'servicenow' ? 'ServiceNow incidents' : 'Security team'}`} /></label>

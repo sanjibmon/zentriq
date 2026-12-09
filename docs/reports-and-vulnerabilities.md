@@ -150,6 +150,52 @@ The **Remediation plan** tab groups open findings by the action that closes them
 
 Each line shows the devices, findings, CVEs, exploited and overdue counts, and the **risk removed** (the sum of the risk scores it closes). Lines are sorted by priority, then risk removed, so the top lines are the best use of a patch window.
 
+### Remediate (build 165)
+
+**Remediate…** on a line of the plan installs the updates that close its findings, from Vulnerability Management (permissions
+*vuln.manage* and *patch.deploy*; it uses Patch Management, so the licence needs it).
+
+1. Zentriq finds, on each affected device, the **missing update that fixes it**, from the device's last scan for missing
+   updates (Patch Management): an update that lists one of the device's CVEs or its KB; for Windows findings also the
+   missing Windows **cumulative update**; for applications the winget update of the same application, and for Linux the
+   package update of the same package, at the fixed version or later. A device without one says why: no Zentriq Agent,
+   not scanned yet, the last scan failed, or its update source offers nothing that fixes it.
+2. You choose **how the updates reach the devices**:
+
+   | Route | What happens |
+   |---|---|
+   | **Directly from the internet** | Each device downloads the update from its own source (Windows Update or WSUS, its Linux repositories, winget) at once. |
+   | **Through the remediation server** | The **remediation server** (the patch staging server of Patch Management › Staging: a Windows server for Windows updates, a Linux machine for Linux packages) downloads each update once, checks its signature, scans it with the antivirus and installs it on the test machines; then devices install the **same file from that server**, never from the internet. The remediation waits until the updates are approved there. **Urgent** (permission *patch.approve*) approves them as soon as they are downloaded, verified and scanned (testing and the waiting period skipped). |
+
+   Applications from winget come from the internet only and cannot take the remediation server; deploy the fixed version
+   as a Software Deployment package instead (from the Zentriq server).
+3. You untick devices if needed, choose the restart (when the updates need it, users warned; or not) and add a note.
+
+The remediation (**REM-000123**) becomes a patch deployment of exactly those updates to those devices; its findings become
+*In progress* with the remediation in their history, and close at each device's next inventory after the update.
+*Remediations* (below the plan) shows each one: route, state (*Waiting for the remediation server*, *Installing*,
+*Installed*, *Failed*, *Cancelled*), devices installed / failed / waiting, findings fixed, and the deployment in Patch
+Management; a remediation still waiting or installing can be cancelled (devices that have not started stop).
+
+#### Remediation route
+
+The card at the top of the plan shows the route and the remediation servers (Windows, Linux) with *Set Up Remediation
+Server* (Patch Management › Staging). *Change…* (*vuln.manage* and *patch.approve*):
+
+| Setting | Effect |
+|---|---|
+| Directly from the internet (default) | New remediations go directly; the remediation server can be chosen for each one. |
+| Through the remediation server | New remediations go through the remediation server; direct stays possible when chosen. |
+| **Only through the remediation server** | Nothing is installed directly from the internet: vulnerability remediation, **patch deployments and automatic deployment policies** all take the remediation server (a manual deployment from each device's source is refused; policies switch to the server). Defender definition updates still come from each device's source; winget applications cannot be remediated. |
+
+Audit: `vulnerability.remediate`, `vulnerability.remediate_cancel`, `vulnerability.remediation_route`.
+API: `GET|PUT /vulnerabilities/remediation-route`, `GET /vulnerabilities/remediations/devices?source&vendor&product`,
+`POST /vulnerabilities/remediations/start` (`source`, `vendor`, `product`, `action`, `route` direct | server, `urgent`,
+`reboot`, `note`, `assetIds`), `GET /vulnerabilities/remediations/runs`, `POST /vulnerabilities/remediations/runs/{id}/cancel`.
+Tests: unit tests (which updates close findings, application names, what can take the server), a PostgreSQL test (devices,
+updates and reasons, a direct remediation becoming a deployment, findings in progress, server only refusing direct here
+and in Patch Management, waiting for the remediation server, urgent approval, cancel) and the Windows acceptance test T112.
+
 ### Overview
 
 - **Figures:** open, critical, known exploited (KEV or Microsoft), overdue, affected devices, mean time to remediate and SLA met.

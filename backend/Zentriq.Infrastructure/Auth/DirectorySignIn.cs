@@ -25,6 +25,9 @@ public sealed class LdapSignInSettings
     public string? Domain { get; set; }
     /// <summary>Create the Zentriq account at the first sign-in of a user in a mapped group.</summary>
     public bool CreateUsers { get; set; } = true;
+    /// <summary>Windows single sign-on (build 165): people on domain computers sign in with their Windows login (Kerberos,
+    /// NTLM as a fallback) with "SSO Login"; the account and its groups are read with the Zentriq server's own computer account.</summary>
+    public bool WindowsSso { get; set; }
 }
 
 /// <summary>Console sign-in with Microsoft Entra ID (OpenID Connect, authorization code with PKCE).</summary>
@@ -150,7 +153,39 @@ public static class LdapSignIn
         }
         catch (Zentriq.Infrastructure.ActiveDirectory.DirectoryException ex) { throw new DirectorySignInException(ex.Message, "directory-unavailable"); }
         catch (LdapException ex) { throw new DirectorySignInException("The domain controller cannot be reached: " + ex.Message, "directory-unavailable"); }
-        using (conn)
+        using (conn) return Read(conn, s, upn is null
+            ? $"(&(objectCategory=person)(objectClass=user)(sAMAccountName={Escape(sam)}))"
+            : $"(&(objectCategory=person)(objectClass=user)(|(userPrincipalName={Escape(upn)})(sAMAccountName={Escape(sam)})))", sam);
+    }
+
+    /// <summary>
+    /// Windows single sign-on (build 165): the person the browser authenticated with Kerberos / NTLM (their Windows
+    /// account's SID) is read from Active Directory with the Zentriq server's own identity (its computer account), with
+    /// the same groups and checks as a sign-in with the directory account.
+    /// </summary>
+    public static DirectoryIdentity LookupWindows(LdapSignInSettings s, string sid, string accountName)
+    {
+        if (string.IsNullOrWhiteSpace(s.Host)) throw new DirectorySignInException("Active Directory sign-in is not set up.", "not-configured");
+        if (!IsDomainSid(sid))
+            throw new DirectorySignInException($"{accountName} is not a domain account: sign in to Windows with your domain account to use SSO Login.", "not-domain");
+        LdapConnection conn;
+        try { conn = DirectoryClient.Connect(new DirectorySettings(s.Host, s.DcName, s.Port, s.Ldaps, s.VerifyCertificate, s.BaseDn ?? "", "", ""), TimeSpan.FromSeconds(15)); }
+        catch (Zentriq.Infrastructure.ActiveDirectory.DirectoryException ex)
+        {
+            throw new DirectorySignInException("The Zentriq server could not read Active Directory with its own computer account: " + ex.Message, "directory-unavailable");
+        }
+        catch (LdapException ex) { throw new DirectorySignInException("The domain controller cannot be reached: " + ex.Message, "directory-unavailable"); }
+        var slash = accountName.IndexOf('\\');
+        using (conn) return Read(conn, s, $"(&(objectCategory=person)(objectClass=user)(objectSid={Escape(sid)}))", slash > 0 ? accountName[(slash + 1)..] : accountName);
+    }
+
+    /// <summary>A domain account's SID (S-1-5-21-a-b-c-rid); local accounts of a computer have the same form but are
+    /// simply not found in the directory.</summary>
+    public static bool IsDomainSid(string? sid) => sid is not null && System.Text.RegularExpressions.Regex.IsMatch(sid, @"^S-1-5-21-\d+-\d+-\d+-\d+$");
+
+    /// <summary>Reads the one account <paramref name="filter"/> finds, checks it is enabled, and reads its groups (nested).</summary>
+    private static DirectoryIdentity Read(LdapConnection conn, LdapSignInSettings s, string filter, string sam)
+    {
         {
             var baseDn = s.BaseDn;
             if (string.IsNullOrWhiteSpace(baseDn))
@@ -159,9 +194,6 @@ public static class LdapSignIn
                 baseDn = root.Entries.Count > 0 && root.Entries[0].Attributes.Contains("defaultNamingContext") ? root.Entries[0].Attributes["defaultNamingContext"][0]?.ToString() : null;
                 if (string.IsNullOrEmpty(baseDn)) throw new DirectorySignInException("The domain's naming context could not be read; enter the base DN.", "directory-unavailable");
             }
-            var filter = upn is null
-                ? $"(&(objectCategory=person)(objectClass=user)(sAMAccountName={Escape(sam)}))"
-                : $"(&(objectCategory=person)(objectClass=user)(|(userPrincipalName={Escape(upn)})(sAMAccountName={Escape(sam)})))";
             var req = new SearchRequest(baseDn, filter, SearchScope.Subtree, "objectGUID", "distinguishedName", "mail", "userPrincipalName", "displayName", "sAMAccountName", "userAccountControl") { SizeLimit = 2 };
             SearchResponse resp;
             try { resp = (SearchResponse)conn.SendRequest(req); }

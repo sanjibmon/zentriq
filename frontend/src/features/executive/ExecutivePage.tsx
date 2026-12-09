@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useSticky } from '../../app/sticky';
 import { api } from '../../api/client';
 import { useAuth } from '../../app/auth';
 import { useRouter } from '../../app/router';
@@ -17,8 +18,11 @@ export interface Kpi {
   key: string; label: string; area: string; unit: Unit; higherIsBetter: boolean; description: string; link: string; value: number | null; detail: string | null;
   currency: string | null; goal: Goal | null; status: Status; overdue: boolean; trend: { month: string; value: number | null }[]; monthAgo: number | null;
 }
+interface LayoutItem { key: string; wide: boolean; chart: ChartStyle }
+type ChartStyle = 'line' | 'bar' | 'number';
+interface Layout { groupByArea: boolean; months: 3 | 6 | 12; items: LayoutItem[]; seen: string[] }
 interface ExecData {
-  asOf: string; scoped: boolean; areas: string[]; kpis: Kpi[]; hidden: number;
+  asOf: string; scoped: boolean; areas: string[]; kpis: Kpi[]; hidden: number; layout: Layout; customized: boolean;
   settings: { monthlyEmail: boolean; recipients: string[]; lastSent: string | null } | null;
 }
 
@@ -35,27 +39,49 @@ export function formatKpi(v: number | null | undefined, unit: Unit, currency?: s
   }
 }
 
-/** Executive Summary (build 164): key figures across Zentriq with goals and trends; printable, e-mailed monthly. */
+const monthLabel = (m: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y!, (mo ?? 1) - 1, 1).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }); };
+
+/** The points of a figure's trend: the last value of each of the last <months> months, then today's. */
+function points(k: Kpi, months: number): { label: string; value: number }[] {
+  const pts = k.trend.slice(-months).filter((p) => p.value != null).map((p) => ({ label: monthLabel(p.month), value: p.value as number }));
+  if (k.value != null) pts.push({ label: 'Today', value: k.value });
+  return pts;
+}
+
+/** Executive Summary (build 164; customizable and interactive from build 165): key figures with goals and trends. */
 export function ExecutivePage() {
   const { can } = useAuth();
   const { navigate } = useRouter();
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [goalFor, setGoalFor] = useState<Kpi | null>(null);
+  const [detail, setDetail] = useState<Kpi | null>(null);
   const [mail, setMail] = useState(false);
+  const [customize, setCustomize] = useState(false);
+  const [status, setStatus] = useSticky<Status | ''>('ExecutivePage.status', '');
+  const [area, setArea] = useSticky('ExecutivePage.area', '');
   const data = useApi(() => api.get<ExecData>('/executive'), [tick]);
   const d = data.data;
   const canGoal = can('settings.manage') && !d?.scoped;
-  const done = (t: string) => { setMsg(t); setGoalFor(null); setMail(false); setTick((x) => x + 1); };
+  const done = (t: string) => { setMsg(t); setGoalFor(null); setMail(false); setCustomize(false); setDetail(null); setTick((x) => x + 1); };
 
+  const layout = d?.layout;
+  const byKey = new Map((d?.kpis ?? []).map((k) => [k.key, k]));
+  // Figures in the user's order (only those the user may see), then the visible subset after the filters.
+  const shown = (layout?.items ?? []).filter((i) => byKey.has(i.key)).map((i) => ({ item: i, k: byKey.get(i.key)! }));
   const counts = { met: 0, close: 0, behind: 0, none: 0 } as Record<Status, number>;
-  for (const k of d?.kpis ?? []) counts[k.status]++;
+  for (const x of shown) counts[x.k.status]++;
+  const visible = shown.filter((x) => (!status || x.k.status === status) && (!area || x.k.area === area));
+  const groups = layout?.groupByArea ? (d?.areas ?? []).map((a) => ({ title: a, list: visible.filter((x) => x.k.area === a) })) : [{ title: '', list: visible }];
+
+  const chip = (on: boolean, label: ReactNode, onClick: () => void, dot?: string) =>
+    <button className={`ex-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>{dot && <span className={`ex-dot ${dot}`} />}{label}</button>;
 
   return (
     <>
       <PageHead title="Executive Summary" icon="target"
-        desc={d ? <>Key figures across IT, with goals and trends — as of {fmt.ago(d.asOf)}.</> : undefined}
         actions={<>
+          {d && <button className="btn" onClick={() => setCustomize(true)}><Icon name="sliders" size={13} /> Customize</button>}
           {canGoal && <button className="btn" onClick={() => setMail(true)}><Icon name="mail" size={13} /> E-mail</button>}
           <button className="btn" onClick={() => window.print()}><Icon name="report" size={13} /> Print / PDF</button>
         </>} />
@@ -67,55 +93,71 @@ export function ExecutivePage() {
       {msg && <Callout tone="info" icon="info">{msg}</Callout>}
       {d?.scoped && <Callout tone="info" icon="info">Your access is limited to part of the devices, so these figures are for your devices only. Goals and trends are for the whole organisation and are not shown.</Callout>}
       {!d ? <Loading /> : d.kpis.length === 0 ? <Callout tone="info" icon="info">No figure is available: they come from modules your licence includes and that you may view.</Callout> : <>
-        <div className="ex-strip">
-          <span><b>{d.kpis.length}</b> figures</span>
-          <span className="ex-dot ok" /> <span><b>{counts.met}</b> goals met</span>
-          <span className="ex-dot warn" /> <span><b>{counts.close}</b> close</span>
-          <span className="ex-dot crit" /> <span><b>{counts.behind}</b> behind</span>
-          {counts.none > 0 && <span className="faint">{counts.none} without a goal{canGoal ? ' — set one on its card' : ''}</span>}
+        <div className="ex-toolbar no-print">
+          <div className="ex-chips" role="group" aria-label="Goal status">
+            {chip(!status, <><b>{shown.length}</b> All</>, () => setStatus(''))}
+            {chip(status === 'met', <><b>{counts.met}</b> Met</>, () => setStatus(status === 'met' ? '' : 'met'), 'ok')}
+            {chip(status === 'close', <><b>{counts.close}</b> Close</>, () => setStatus(status === 'close' ? '' : 'close'), 'warn')}
+            {chip(status === 'behind', <><b>{counts.behind}</b> Behind</>, () => setStatus(status === 'behind' ? '' : 'behind'), 'crit')}
+            {chip(status === 'none', <><b>{counts.none}</b> No Goal</>, () => setStatus(status === 'none' ? '' : 'none'))}
+          </div>
+          <select className="in sm" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value)}>
+            <option value="">All areas</option>
+            {d.areas.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <span className="faint" style={{ marginLeft: 'auto', fontSize: 12 }}>As of {fmt.ago(d.asOf)} · trend of {layout!.months} months</span>
         </div>
-        {d.areas.map((area) => {
-          const list = d.kpis.filter((k) => k.area === area);
-          if (list.length === 0) return null;
-          return (
-            <section key={area} className="ex-area">
-              <h2>{area}</h2>
-              <div className="ex-grid">
-                {list.map((k) => <KpiCard key={k.key} k={k} canGoal={canGoal} onGoal={() => setGoalFor(k)} onOpen={() => navigate(k.link)} />)}
-              </div>
-            </section>
-          );
-        })}
+        {visible.length === 0 && <Callout tone="info" icon="info">No figure matches the filter. <button className="link" onClick={() => { setStatus(''); setArea(''); }}>Show all</button></Callout>}
+        {groups.map((g) => g.list.length === 0 ? null : (
+          <section key={g.title || 'all'} className="ex-area">
+            {g.title && <h2>{g.title}</h2>}
+            <div className="ex-grid">
+              {g.list.map(({ item, k }) => <KpiCard key={k.key} k={k} item={item} months={layout!.months} canGoal={canGoal}
+                onGoal={() => setGoalFor(k)} onOpen={() => navigate(k.link)} onDetail={() => setDetail(k)} />)}
+            </div>
+          </section>
+        ))}
         {d.hidden > 0 && <small className="faint no-print">{d.hidden} more figure(s) belong to modules that are not licensed or that you may not view.</small>}
       </>}
+      {detail && <DetailDialog k={detail} canGoal={canGoal} onClose={() => setDetail(null)} onGoal={() => { setGoalFor(detail); setDetail(null); }} onOpen={() => navigate(detail.link)} />}
       {goalFor && <GoalDialog k={goalFor} onClose={() => setGoalFor(null)} onDone={done} />}
       {mail && d?.settings && <MailDialog settings={d.settings} onClose={() => setMail(false)} onDone={done} />}
+      {customize && d && <CustomizeDialog data={d} onClose={() => setCustomize(false)} onDone={done} />}
     </>
   );
 }
 
-function KpiCard({ k, canGoal, onGoal, onOpen }: { k: Kpi; canGoal: boolean; onGoal: () => void; onOpen: () => void }) {
+function Change({ k }: { k: Kpi }) {
   const change = k.value != null && k.monthAgo != null ? k.value - k.monthAgo : null;
   const better = change == null || change === 0 ? null : (change > 0) === k.higherIsBetter;
+  return <span className={better == null ? 'faint' : better ? 'ex-good' : 'ex-bad'}>
+    {change == null ? 'No value 30 days ago yet' : change === 0 ? 'Same as 30 days ago'
+      : `${change > 0 ? '▲' : '▼'} ${formatKpi(Math.abs(change), k.unit === '%' ? '%' : k.unit, k.currency).replace(' %', ' pts')} in 30 days`}
+  </span>;
+}
+
+function KpiCard({ k, item, months, canGoal, onGoal, onOpen, onDetail }: {
+  k: Kpi; item: LayoutItem; months: number; canGoal: boolean; onGoal: () => void; onOpen: () => void; onDetail: () => void;
+}) {
   const [label, tone] = STATUS[k.status];
   return (
-    <div className={`ex-card st-${k.status}`} title={k.description}>
+    <div className={`ex-card st-${k.status} ${item.wide ? 'wide' : ''}`}>
       <div className="ex-card-top">
-        <button className="ex-name" onClick={onOpen} title={`Open: ${k.description}`}>{k.label}</button>
-        {k.goal && <Pill tone={tone}>{k.overdue ? 'Overdue' : label}</Pill>}
-      </div>
-      <div className="ex-value">{formatKpi(k.value, k.unit, k.currency)}</div>
-      <div className="ex-detail">{k.detail ?? ' '}</div>
-      <Spark k={k} />
-      <div className="ex-foot">
-        <span className={better == null ? 'faint' : better ? 'ex-good' : 'ex-bad'}>
-          {change == null ? 'No value 30 days ago yet' : change === 0 ? 'Same as 30 days ago'
-            : `${change > 0 ? '▲' : '▼'} ${formatKpi(Math.abs(change), k.unit === '%' ? '%' : k.unit, k.currency).replace(' %', ' pts')} in 30 days`}
+        <button className="ex-name" onClick={onOpen} title={`Open the list: ${k.description}`}>{k.label}</button>
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {k.goal && <Pill tone={tone}>{k.overdue ? 'Overdue' : label}</Pill>}
+          <button className="ex-icon no-print" onClick={onDetail} aria-label={`Details of ${k.label}`} title="Details and the full trend"><Icon name="eye" size={13} /></button>
         </span>
       </div>
+      <button className="ex-value-btn" onClick={onDetail} title="Details and the full trend">
+        <span className="ex-value">{formatKpi(k.value, k.unit, k.currency)}</span>
+      </button>
+      <div className="ex-detail">{k.detail ?? ' '}</div>
+      {item.chart !== 'number' && <KpiChart k={k} months={months} style={item.chart} height={item.wide ? 70 : 44} />}
+      <div className="ex-foot"><Change k={k} /></div>
       <div className="ex-goal">
         {k.goal
-          ? <>Goal {k.higherIsBetter ? '≥' : '≤'} <b>{formatKpi(k.goal.target, k.unit, k.currency)}</b>{k.goal.dueDate ? ` by ${fmt.date(k.goal.dueDate)}` : ''}{k.goal.owner ? <> · {k.goal.owner}</> : null}</>
+          ? <span>Goal {k.higherIsBetter ? '≥' : '≤'} <b>{formatKpi(k.goal.target, k.unit, k.currency)}</b>{k.goal.dueDate ? ` by ${fmt.date(k.goal.dueDate)}` : ''}{k.goal.owner ? <> · {k.goal.owner}</> : null}</span>
           : <span className="faint">No goal</span>}
         {canGoal && <button className="btn sm ghost no-print" onClick={onGoal}><Icon name="edit" size={12} /> {k.goal ? 'Edit' : 'Set Goal'}</button>}
       </div>
@@ -123,24 +165,163 @@ function KpiCard({ k, canGoal, onGoal, onOpen }: { k: Kpi; canGoal: boolean; onG
   );
 }
 
-/** The last value of each month (12 months) and today's, as a small line with the goal as a dashed line. */
-function Spark({ k }: { k: Kpi }) {
-  const pts = [...k.trend.filter((p) => p.value != null).map((p) => p.value as number)];
-  if (k.value != null && (pts.length === 0 || pts[pts.length - 1] !== k.value)) pts.push(k.value);
-  if (pts.length < 2) return <div className="ex-spark empty">Trend appears after a few days</div>;
+/** The trend as a line or columns, with the goal as a dashed line; hovering shows the month and value. */
+function KpiChart({ k, months, style, height, axis }: { k: Kpi; months: number; style: 'line' | 'bar'; height: number; axis?: boolean }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const pts = points(k, months);
+  if (pts.length < 2) return <div className="ex-spark empty" style={{ height }}>Trend appears after a few days</div>;
   const goal = k.goal?.target;
-  const all = goal != null ? [...pts, goal] : pts;
-  const min = Math.min(...all), max = Math.max(...all);
+  const vals = pts.map((p) => p.value);
+  const all = goal != null ? [...vals, goal] : vals;
+  let min = Math.min(...all), max = Math.max(...all);
+  if (style === 'bar') min = Math.min(0, min);
   const span = max - min || 1;
-  const W = 240, H = 40;
-  const x = (i: number) => (i / (pts.length - 1)) * W;
-  const y = (v: number) => H - 4 - ((v - min) / span) * (H - 8);
+  const W = 300, H = height, padL = axis ? 44 : 0, padB = axis ? 18 : 0, top = 6;
+  const iw = W - padL, ih = H - padB - top;
+  const step = iw / pts.length;
+  const x = (i: number) => style === 'bar' ? padL + step * i + step / 2 : padL + (i / (pts.length - 1)) * iw;
+  const y = (v: number) => top + ih - ((v - min) / span) * ih;
+  const onMove = (e: MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const i = style === 'bar' ? Math.floor((px - padL) / step) : Math.round(((px - padL) / iw) * (pts.length - 1));
+    setHover(Math.max(0, Math.min(pts.length - 1, i)));
+  };
+  const h = hover != null ? pts[hover]! : null;
   return (
-    <svg className="ex-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Trend of ${k.label}`}>
-      {goal != null && <line x1={0} x2={W} y1={y(goal)} y2={y(goal)} className="ex-spark-goal" />}
-      <polyline points={pts.map((v, i) => `${x(i)},${y(v)}`).join(' ')} className="ex-spark-line" />
-      <circle cx={x(pts.length - 1)} cy={y(pts[pts.length - 1])} r={2.8} className="ex-spark-dot" />
-    </svg>
+    <div className="ex-chart" style={{ height }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Trend of ${k.label}`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        {axis && [max, (max + min) / 2, min].map((v, i) => <g key={i}>
+          <line x1={padL} x2={W} y1={y(v)} y2={y(v)} className="ex-grid-line" />
+          <text x={padL - 4} y={y(v) + 3} textAnchor="end" className="ex-axis">{formatKpi(v, k.unit, null)}</text>
+        </g>)}
+        {axis && pts.map((p, i) => (pts.length <= 8 || i % 2 === 0 || i === pts.length - 1) && <text key={i} x={x(i)} y={H - 4} textAnchor="middle" className="ex-axis">{p.label}</text>)}
+        {goal != null && <line x1={padL} x2={W} y1={y(goal)} y2={y(goal)} className="ex-spark-goal" />}
+        {style === 'line'
+          ? <><polyline points={pts.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} className="ex-spark-line" />
+            <circle cx={x(pts.length - 1)} cy={y(vals[vals.length - 1]!)} r={2.8} className="ex-spark-dot" /></>
+          : pts.map((p, i) => <rect key={i} x={x(i) - step * 0.34} width={step * 0.68} y={Math.min(y(p.value), y(Math.max(min, 0)))}
+              height={Math.max(1, Math.abs(y(Math.max(min, 0)) - y(p.value)))} className={`ex-bar ${hover === i ? 'on' : ''} ${i === pts.length - 1 ? 'now' : ''}`} rx={1.5} />)}
+        {h && style === 'line' && <><line x1={x(hover!)} x2={x(hover!)} y1={top} y2={top + ih} className="ex-hover-line" /><circle cx={x(hover!)} cy={y(h.value)} r={3.5} className="ex-spark-dot" /></>}
+      </svg>
+      {h && <div className="ex-tip" style={{ left: `${(x(hover!) / W) * 100}%` }}>
+        <b>{formatKpi(h.value, k.unit, k.currency)}</b> <span>{h.label}</span>
+        {goal != null && <span className="faint"> · goal {formatKpi(goal, k.unit, k.currency)}</span>}
+      </div>}
+    </div>
+  );
+}
+
+function DetailDialog({ k, canGoal, onClose, onGoal, onOpen }: { k: Kpi; canGoal: boolean; onClose: () => void; onGoal: () => void; onOpen: () => void }) {
+  const [style, setStyle] = useState<'line' | 'bar'>('line');
+  const [label, tone] = STATUS[k.status];
+  const pts = points(k, 12);
+  const best = pts.length ? pts.reduce((a, p) => ((k.higherIsBetter ? p.value > a.value : p.value < a.value) ? p : a), pts[0]!) : null;
+  return (
+    <Modal title={k.label} wide onClose={onClose}
+      footer={<>
+        {canGoal && <button className="btn" style={{ marginRight: 'auto' }} onClick={onGoal}><Icon name="edit" size={13} /> {k.goal ? 'Edit Goal' : 'Set Goal'}</button>}
+        <button className="btn" onClick={onClose}>Close</button>
+        <button className="btn primary" onClick={onOpen}>Open the List</button>
+      </>}>
+      <div className="form-v">
+        <p className="faint" style={{ margin: 0 }}>{k.description} {k.higherIsBetter ? 'Higher is better.' : 'Lower is better.'}</p>
+        <div className="ex-detail-kpis">
+          <div><small>Now</small><b>{formatKpi(k.value, k.unit, k.currency)}</b><span className="faint">{k.detail}</span></div>
+          <div><small>Goal</small><b>{k.goal ? `${k.higherIsBetter ? '≥' : '≤'} ${formatKpi(k.goal.target, k.unit, k.currency)}` : '—'}</b>
+            <span>{k.goal ? <Pill tone={tone}>{k.overdue ? 'Overdue' : label}</Pill> : <span className="faint">No goal</span>}{k.goal?.dueDate ? <span className="faint"> by {fmt.date(k.goal.dueDate)}</span> : null}</span></div>
+          <div><small>30 days</small><b><Change k={k} /></b><span className="faint">{k.monthAgo != null ? `was ${formatKpi(k.monthAgo, k.unit, k.currency)}` : ''}</span></div>
+          <div><small>Best in 12 months</small><b>{best ? formatKpi(best.value, k.unit, k.currency) : '—'}</b><span className="faint">{best?.label}</span></div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <b style={{ fontSize: 13 }}>Trend, 12 months</b>
+          <span className="seg" role="group" aria-label="Chart style">
+            <button className={style === 'line' ? 'on' : ''} onClick={() => setStyle('line')}>Line</button>
+            <button className={style === 'bar' ? 'on' : ''} onClick={() => setStyle('bar')}>Columns</button>
+          </span>
+        </div>
+        <KpiChart k={k} months={12} style={style} height={200} axis />
+        {k.goal?.owner || k.goal?.note ? <small className="faint">{k.goal.owner ? `Owner: ${k.goal.owner}. ` : ''}{k.goal.note ?? ''}</small> : null}
+      </div>
+    </Modal>
+  );
+}
+
+/** Which figures, in which order, how wide and drawn how; grouped by area or one grid; months of trend. Saved for the user. */
+function CustomizeDialog({ data, onClose, onDone }: { data: ExecData; onClose: () => void; onDone: (t: string) => void }) {
+  const byKey = new Map(data.kpis.map((k) => [k.key, k]));
+  const visible = new Set(data.layout.items.map((i) => i.key));
+  const initial = [
+    ...data.layout.items.filter((i) => byKey.has(i.key)).map((i) => ({ ...i, on: true })),
+    ...data.kpis.filter((k) => !visible.has(k.key)).map((k) => ({ key: k.key, wide: false, chart: 'line' as ChartStyle, on: false })),
+  ];
+  const [items, setItems] = useState(initial);
+  const [group, setGroup] = useState(data.layout.groupByArea);
+  const [months, setMonths] = useState<3 | 6 | 12>(data.layout.months);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const move = (from: number, to: number) => setItems((xs) => {
+    if (to < 0 || to >= xs.length) return xs;
+    const c = [...xs]; const [x] = c.splice(from, 1); c.splice(to, 0, x!); return c;
+  });
+  const set = (i: number, p: Partial<(typeof items)[number]>) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  // Figures of modules the user cannot see keep their place in the saved layout.
+  const others = data.layout.items.filter((i) => !byKey.has(i.key));
+  async function save() {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.put<{ message: string }>('/executive/layout', {
+        groupByArea: group, months, seen: data.layout.seen,
+        items: [...items.filter((x) => x.on).map(({ key, wide, chart }) => ({ key, wide, chart })), ...others],
+      });
+      onDone(r.message);
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  async function reset() {
+    setBusy(true); setErr(null);
+    try { onDone((await api.del<{ message: string }>('/executive/layout')).message); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Modal title="Customize the Executive Summary" wide onClose={onClose}
+      footer={<>
+        <button className="btn" style={{ marginRight: 'auto' }} disabled={busy || !data.customized} onClick={() => void reset()}>Reset to Default</button>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn primary" disabled={busy || !items.some((x) => x.on)} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+      </>}>
+      <div className="form-v">
+        {err && <Callout tone="crit" icon="alert">{err}</Callout>}
+        <small className="muted">Tick the figures you want, drag them (or use the arrows) to change the order, make important ones wide and choose how each trend is drawn. Saved for your account only.</small>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Check checked={group} onChange={setGroup}>Group by area</Check>
+          <label className="check-inline">Trend of
+            <select className="in sm" value={months} onChange={(e) => setMonths(Number(e.target.value) as 3 | 6 | 12)} style={{ marginLeft: 6 }}>
+              <option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>12 months</option>
+            </select>
+          </label>
+        </div>
+        <ul className="cz-list">
+          {items.map((it, i) => {
+            const k = byKey.get(it.key)!;
+            return (
+              <li key={it.key} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag != null) move(drag, i); setDrag(null); }} className={it.on ? '' : 'off'}>
+                <span className="grip" aria-hidden="true">⋮⋮</span>
+                <label className="row-check" style={{ flex: 1 }}>
+                  <input type="checkbox" checked={it.on} onChange={(e) => set(i, { on: e.target.checked })} />
+                  <span><b>{k.label}</b> <small className="faint">· {k.area}</small><br /><small className="muted">{k.description}</small></span>
+                </label>
+                <select className="in sm" aria-label={`Chart for ${k.label}`} value={it.chart} disabled={!it.on} onChange={(e) => set(i, { chart: e.target.value as ChartStyle })}>
+                  <option value="line">Line</option><option value="bar">Columns</option><option value="number">Number only</option>
+                </select>
+                <label className="row-check" title="Wide: spans two columns with a taller chart"><input type="checkbox" checked={it.wide} disabled={!it.on} onChange={(e) => set(i, { wide: e.target.checked })} /> Wide</label>
+                <button type="button" className="btn sm" aria-label={`Move ${k.label} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
+                <button type="button" className="btn sm" aria-label={`Move ${k.label} down`} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Modal>
   );
 }
 

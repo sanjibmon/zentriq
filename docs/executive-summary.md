@@ -36,6 +36,18 @@ optional date and owner, and a note.
 | **Close** | Within 5 points (percentages and scores) or 10 % of the goal (at least 1) |
 | **Behind** | Further away; **Overdue** when the date has passed |
 
+## Customize and explore (build 165)
+
+* **Customize** lays the page out for you (saved for your account only): tick the figures you want, drag them (or use
+  the arrows) into your order, make important ones **wide** (two columns, a taller chart), draw each trend as a **line**,
+  **columns** or the **number only**, group by area or show one grid, and show **3, 6 or 12 months** of trend. *Reset to
+  Default* brings back every figure. Figures added in later releases appear at the end until you save your layout.
+* **Filters**: the chips *All · Met · Close · Behind · No Goal* (with their counts) and the area list show only those
+  figures (remembered in your browser).
+* **Hover** a trend to see the value of each month and the goal; click a figure's value (or the eye) for its **details**:
+  now, goal and status, the change in 30 days, the best value in 12 months and a full 12-month chart with axes (line or
+  columns), with *Open the List* and *Set Goal*. The figure's name opens the list it counts.
+
 ## Trends
 
 Every hour the worker records today's value of each figure (one value per day, kept three years). Each card shows the
@@ -61,6 +73,7 @@ every month** sends every figure with its goal, status and the value 30 days bef
 | PUT / DELETE | `/executive/goals/{figure}` | Goal: `target`, `dueDate`, `owner`, `note` (*settings.manage*) |
 | PUT | `/executive/settings` | `monthlyEmail`, `recipients` (*settings.manage*) |
 | POST | `/executive/email`, `/executive/snapshot` | Send now; record today's values now (*settings.manage*) |
+| PUT / DELETE | `/executive/layout` | Your own layout (build 165): `groupByArea`, `months` (3, 6, 12), `items` (`key`, `wide`, `chart` line / bar / number), `seen`; DELETE: back to the default. `GET /executive` returns `layout` and `customized` |
 
 ## Tests
 

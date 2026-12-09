@@ -1063,3 +1063,60 @@ a.kpi:hover .l::after { opacity: 1; }
   .ex-card { box-shadow: none; padding: 10px 12px; }
   .ex-value { font-size: 22px; }
 }
+
+/* ---- Vulnerability remediation (build 165) ---- */
+.rem-route { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; margin: 0 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rem-route-main { display: flex; gap: 10px; align-items: flex-start; }
+.rem-route-main > svg { margin-top: 2px; color: var(--accent); }
+.rem-route-side { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+.rem-server { display: inline-flex; align-items: center; gap: 6px; }
+.rem-server .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong, #c8ccd4); }
+.rem-server .dot.ok { background: var(--ok); } .rem-server .dot.warn { background: var(--warn); }
+.rem-h { font-size: 13px; margin: 14px 0 6px; }
+.rem-routes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 720px) { .rem-routes { grid-template-columns: 1fr; } }
+.radio-card { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; margin-bottom: 8px; }
+.radio-card:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.radio-card.disabled { opacity: .55; cursor: not-allowed; }
+.radio-card input { margin-top: 3px; }
+.rem-progress { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.rem-progress .track { width: 70px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
+.rem-progress .track i.ok { background: var(--ok); } .rem-progress .track i.bad { background: var(--crit); }
+
+/* ---- Executive summary: filters, customizable layout, interactive charts (build 165) ---- */
+.ex-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 14px; }
+.ex-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ex-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ex-chip b { color: var(--fg); font-weight: 650; }
+.ex-chip .ex-dot { margin-left: 0; }
+.ex-chip:hover { border-color: var(--line-strong); }
+.ex-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+.ex-card.wide { grid-column: span 2; }
+@media (max-width: 640px) { .ex-card.wide { grid-column: auto; } }
+.ex-icon { all: unset; cursor: pointer; color: var(--faint); display: inline-flex; padding: 2px; border-radius: 4px; }
+.ex-icon:hover { color: var(--accent); } .ex-icon:focus-visible { outline: 2px solid var(--accent); }
+.ex-value-btn { all: unset; cursor: pointer; display: block; }
+.ex-value-btn:hover .ex-value { color: var(--accent); }
+.ex-value-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ex-chart { position: relative; width: 100%; margin: 6px 0 2px; }
+.ex-chart svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: crosshair; }
+.ex-bar { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
+.ex-bar.now { fill: var(--accent); } .ex-bar.on { fill: var(--accent); opacity: .85; }
+.ex-hover-line { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ex-grid-line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ex-axis { font-size: 9px; fill: var(--faint); }
+.ex-tip { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--fg); color: var(--surface); font-size: 11.5px; padding: 3px 8px;
+  border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 3; }
+.ex-tip .faint { color: inherit; opacity: .7; }
+.ex-detail-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 720px) { .ex-detail-kpis { grid-template-columns: repeat(2, 1fr); } }
+.ex-detail-kpis > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; }
+.ex-detail-kpis small { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.ex-detail-kpis b { font-size: 18px; }
+.ex-detail-kpis span { font-size: 12px; }
+@media print { .ex-toolbar, .ex-icon { display: none !important; } .ex-card.wide { grid-column: span 1; } .ex-tip { display: none; } }
+
+/* SSO Login (Windows single sign-on, build 165) */
+.login-sso-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }

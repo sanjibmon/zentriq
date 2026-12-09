@@ -46,7 +46,12 @@ public static class DirectoryClient
         else if (slash > 0) cred = new NetworkCredential(u[(slash + 1)..], s.Password, u[..slash]);
         else cred = new NetworkCredential(u, s.Password);
 
-        var conn = new LdapConnection(new LdapDirectoryIdentifier(host, s.Port), cred, isDn ? AuthType.Basic : AuthType.Negotiate) { Timeout = timeout };
+        // No user name and none of its secret: the process's own identity (the Zentriq server's computer account on the
+        // network), Negotiate (Kerberos) — used by Windows single sign-on to read the person's account (build 165).
+        var own = s.Username.Length == 0 && string.IsNullOrEmpty(s.Password);
+        var conn = own
+            ? new LdapConnection(new LdapDirectoryIdentifier(host, s.Port)) { AuthType = AuthType.Negotiate, Timeout = timeout }
+            : new LdapConnection(new LdapDirectoryIdentifier(host, s.Port), cred, isDn ? AuthType.Basic : AuthType.Negotiate) { Timeout = timeout };
         string? certProblem = null;
         var certSeen = false;
         conn.SessionOptions.ProtocolVersion = 3;

@@ -181,6 +181,15 @@ them is active (otherwise allow it in your firewall) and reports its address, ke
 | Disks | 40 GB system, 100 GB for packages | 60 GB, 300 GB |
 | Network | outbound to the repositories the devices use (mirrors, internal repositories), outbound to the Zentriq agent port (8444); inbound 8445 from managed Linux devices |
 
+## Only through the remediation server (build 165)
+
+With *Vulnerability Management › Remediation Plan › Remediation Route* set to **Only through the remediation server**,
+nothing is installed directly from the internet: a deployment from each device's own source is refused ("Updates are
+installed through the remediation server only"), new deployments take the staging server, and automatic deployment
+policies install through it whatever their own setting. Vulnerability remediation (*Remediate…* on the remediation plan)
+uses the same staging server, called the **remediation server** there. Defender definition updates still come from each
+device's own source.
+
 ## Permissions
 
 | Permission | |

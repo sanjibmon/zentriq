@@ -22,9 +22,40 @@ Console: *Users, Roles & Groups › Sign-in* (permission *users.manage*).
 * Disabled AD accounts cannot sign in; failed passwords count towards the Zentriq lockout.
 * **Test with an account** (Sign-in tab) signs in without changing anything and lists the person's groups with a
   *Map to a Role* button.
-* On the sign-in page the person chooses **Directory Account** and enters `DOMAIN\name`, `name@domain` or `name`.
-  Accounts that already sign in with Active Directory are recognised by their e-mail address too.
+* On the sign-in page the person enters `DOMAIN\name`, `name@domain` or `name` with their password in the same form as
+  Zentriq accounts (from build 165 there is no separate *Directory Account* choice): a name that is not a Zentriq account
+  is tried in Active Directory. Accounts that already sign in with Active Directory are recognised by their e-mail address too.
 * Zentriq two-step verification applies to directory accounts like local ones (and *MFA required* too).
+
+## SSO Login: Windows single sign-on (build 165)
+
+With **SSO Login** ticked (Sign-in tab, under Active Directory), the sign-in page shows an **SSO Login** button. People on
+domain computers click it and are signed in with their **Windows login**, without typing a password:
+
+1. The browser authenticates to the Zentriq server with **Kerberos** (NTLM when Kerberos is not possible) — HTTP
+   Negotiate on `/api/v1/auth/sso/windows`.
+2. Zentriq reads the person's account from Active Directory by its SID, with the **Zentriq server's own computer account**
+   (no stored account or password), checks that it is enabled and reads its groups (nested) — the same as a sign-in with
+   the AD password: group mappings, roles and Zentriq groups, *Create the account at the first sign-in*, lockout and access
+   rules (expiry, hours, networks).
+3. Accounts with Zentriq two-step verification enter their code on the sign-in page; *MFA required* applies as usual.
+
+Requirements:
+
+* The Zentriq server is a member of the domain (its computer account reads the directory) and Active Directory sign-in is
+  set up (domain controller, port).
+* Browsers send the Windows login only to sites in the **Local intranet** zone: add the console's address by Group Policy
+  (*Site to Zone Assignment List*, value 1), or for Edge and Chrome the policy *AuthServerAllowlist* (for example
+  `zentriq.contoso.com`).
+* Kerberos for an address other than the server's own name (a DNS alias): register its SPN for the server's computer
+  account — `setspn -S HTTP/zentriq.contoso.com ZENTRIQSRV$`. Without it, NTLM is used.
+* A computer outside the domain, a local Windows account or a browser that does not answer shows *SSO Login did not work on
+  this computer* with the reasons and a link back to the sign-in page (user name and password keep working).
+
+Audit: `auth.login` with method `windows` (success or the reason it failed). API: `GET /api/v1/auth/sso/windows`,
+`POST /api/v1/auth/sso/mfa` (the code after SSO Login); `GET /auth/options` returns `windowsSso`; `PUT /auth/sign-in/ldap`
+takes `windowsSso`. Tests: unit tests (domain SIDs) and the Windows acceptance test T113 (offered when on, Negotiate asked,
+the runner's Windows account looked up, a clear message when the directory cannot be read, turned off).
 
 ## Microsoft Entra ID (OpenID Connect)
 

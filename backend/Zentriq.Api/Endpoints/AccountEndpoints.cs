@@ -45,6 +45,7 @@ public static class AccountEndpoints
             {
                 passwordResetByEmail = MailService.IsUsable(await mail.LoadAsync(ct)),
                 directory = ldap.Enabled ? new { domain = ldap.Domain } : null,
+                windowsSso = ldap.Enabled && ldap.WindowsSso && OperatingSystem.IsWindows(),
                 microsoft = entra.Enabled && Zentriq.Infrastructure.Auth.EntraOidc.ValidTenant(entra.TenantId) && entra.ClientId.Length > 0,
             });
         }).AllowAnonymous();

@@ -22,18 +22,22 @@ export function LoginPage() {
   const [forgot, setForgot] = useState(false);
   const [resetByEmail, setResetByEmail] = useState<boolean | null>(null);
   const [notice, setNotice] = useState<string | null>(() => takeIdleNotice());
-  const [directory, setDirectory] = useState(false);
-  const [providers, setProviders] = useState<{ directory: { domain: string | null } | null; microsoft: boolean }>({ directory: null, microsoft: false });
+  // Build 165: one form for Zentriq and Active Directory accounts; Windows single sign-on is the "SSO Login" button.
+  const [providers, setProviders] = useState<{ directory: { domain: string | null } | null; microsoft: boolean; windowsSso: boolean }>({ directory: null, microsoft: false, windowsSso: false });
+  // After SSO Login, accounts with two-step verification enter their code here (ssoMfa=1).
+  const [ssoMfa, setSsoMfa] = useState(false);
   const mfaRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api.get<SetupStatus>('/setup/status').then(setStatus).catch(() => setStatus(null));
-    api.get<{ passwordResetByEmail: boolean; directory: { domain: string | null } | null; microsoft: boolean }>('/auth/options')
-      .then((o) => { setResetByEmail(o.passwordResetByEmail); setProviders({ directory: o.directory ?? null, microsoft: !!o.microsoft }); })
+    api.get<{ passwordResetByEmail: boolean; directory: { domain: string | null } | null; microsoft: boolean; windowsSso?: boolean }>('/auth/options')
+      .then((o) => { setResetByEmail(o.passwordResetByEmail); setProviders({ directory: o.directory ?? null, microsoft: !!o.microsoft, windowsSso: !!o.windowsSso }); })
       .catch(() => setResetByEmail(false));
     // Sign In With Microsoft comes back here with a message when it did not work.
-    const sso = new URLSearchParams(window.location.search).get('ssoError');
+    const q = new URLSearchParams(window.location.search);
+    const sso = q.get('ssoError');
     if (sso) { setError(sso); window.history.replaceState(null, '', window.location.pathname); }
+    if (q.get('ssoMfa') === '1') { setSsoMfa(true); setMfaStep(true); window.history.replaceState(null, '', window.location.pathname); }
   }, []);
   useEffect(() => {
     if (mfaStep) mfaRef.current?.focus();
@@ -61,13 +65,20 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (ssoMfa) {
+      setBusy(true);
+      try { await api.post('/auth/sso/mfa', { mfaCode: mfaCode.trim() }, true); await refresh(); }
+      catch (err) { setError(err instanceof ApiError && err.message && !/^HTTP \d+/.test(err.message) ? err.message : 'The code could not be checked. Try again.'); }
+      finally { setBusy(false); }
+      return;
+    }
     if (!email.trim() || !password) {
-      setError(directory ? 'Enter your user name and password.' : 'Enter your e-mail address and password.');
+      setError('Enter your user name and password.');
       return;
     }
     setBusy(true);
     try {
-      await api.post<LoginResult>('/auth/login', { email: email.trim(), password, mfaCode: mfaStep ? mfaCode.trim() : null, directory: directory || null }, true);
+      await api.post<LoginResult>('/auth/login', { email: email.trim(), password, mfaCode: mfaStep ? mfaCode.trim() : null }, true);
       await refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401 && (err.body as LoginResult | null)?.mfaRequired) {
@@ -144,16 +155,10 @@ export function LoginPage() {
 
           {!mfaStep ? (
             <>
-              {providers.directory && (
-                <div className="seg login-kind" role="radiogroup" aria-label="Account type">
-                  <button type="button" role="radio" aria-checked={!directory} className={!directory ? 'on' : ''} onClick={() => setDirectory(false)}>Zentriq Account</button>
-                  <button type="button" role="radio" aria-checked={directory} className={directory ? 'on' : ''} onClick={() => setDirectory(true)}>Directory Account</button>
-                </div>
-              )}
               <label className="login-field">
-                <span>{directory ? 'User name' : 'Username'}</span>
-                <input className="in" type={directory ? 'text' : 'email'} name="username" autoComplete="username" autoFocus value={email}
-                  onChange={(e) => setEmail(e.target.value)} placeholder={directory ? (providers.directory?.domain ? `${providers.directory.domain}\\name or name` : 'DOMAIN\\name or name@domain') : 'name@company.com'} disabled={busy} required />
+                <span>Username</span>
+                <input className="in" type="text" name="username" autoComplete="username" autoFocus value={email}
+                  onChange={(e) => setEmail(e.target.value)} placeholder={providers.directory ? `name@company.com or ${providers.directory.domain ? `${providers.directory.domain}\\name` : 'DOMAIN\\name'}` : 'name@company.com'} disabled={busy} required />
               </label>
               <label className="login-field">
                 <span>Password</span>
@@ -179,21 +184,26 @@ export function LoginPage() {
             {busy ? 'Signing in…' : mfaStep ? 'Verify' : 'Sign in'}
           </button>
           {mfaStep && (
-            <button type="button" className="btn ghost sm" onClick={() => { setMfaStep(false); setMfaCode(''); setError(null); }}>
+            <button type="button" className="btn ghost sm" onClick={() => { setMfaStep(false); setSsoMfa(false); setMfaCode(''); setError(null); }}>
               Back
             </button>
           )}
 
+          {!mfaStep && (providers.windowsSso || providers.microsoft) && <div className="login-or">or</div>}
+          {!mfaStep && providers.windowsSso && (
+            <a className="btn big login-sso-btn" href="/api/v1/auth/sso/windows" title="Sign in with your Windows login on a domain computer">
+              <Icon name="key" size={16} /> SSO Login
+            </a>
+          )}
           {!mfaStep && providers.microsoft && (
             <div className="login-sso">
-              <div className="login-or">or</div>
               <a className="btn big ms" href={`/api/v1/auth/oidc/start${email.includes('@') ? `?hint=${encodeURIComponent(email.trim())}` : ''}`}>
                 <span className="ms-logo" aria-hidden="true"><i style={{ background: '#f25022' }} /><i style={{ background: '#7fba00' }} /><i style={{ background: '#00a4ef' }} /><i style={{ background: '#ffb900' }} /></span>
                 Sign In With Microsoft
               </a>
             </div>
           )}
-          {!mfaStep && !directory && (
+          {!mfaStep && (
             <button type="button" className="btn ghost sm" onClick={() => { setForgot(true); setError(null); setNotice(null); }}>Forgot password?</button>
           )}
           {status && !status.initialized && <p className="login-help muted">Setup has not been completed on this server; run the Zentriq installer.</p>}

@@ -8,7 +8,7 @@ import { CopyBox } from '../../components/CopyBox';
 import type { GroupRow, RoleRow } from './RoleDialogs';
 import { HelpSteps, Step, UiPath, Val } from '../../components/Help';
 
-interface LdapCfg { enabled: boolean; host: string; port: number; ldaps: boolean; verifyCertificate: boolean; dcName: string | null; baseDn: string | null; domain: string | null; createUsers: boolean }
+interface LdapCfg { enabled: boolean; host: string; port: number; ldaps: boolean; verifyCertificate: boolean; dcName: string | null; baseDn: string | null; domain: string | null; createUsers: boolean; windowsSso?: boolean }
 interface EntraCfg { enabled: boolean; tenantId: string; clientId: string; createUsers: boolean; secretStored: boolean }
 interface Mapping { id: string; provider: 'ldap' | 'entra'; groupRef: string; groupName: string | null; roleId: string | null; groupId?: string | null; zentriqGroup?: string | null }
 interface SignInData { ldap: LdapCfg; entra: EntraCfg; redirectUri: string; mappings: Mapping[]; users: Record<string, number> }
@@ -70,6 +70,8 @@ export function SignInTab({ roles, groups = [], onChanged }: { roles: RoleRow[];
             {ldap.ldaps && <label className="row-check"><input type="checkbox" checked={ldap.verifyCertificate} onChange={(e) => setLdap({ ...ldap, verifyCertificate: e.target.checked })} /> Check the domain controller's certificate</label>}
             {ldap.ldaps && ldap.verifyCertificate && /^\d+\.\d+\.\d+\.\d+$/.test(ldap.host.trim()) && <label>Domain controller name on its certificate <input className="in mono" value={ldap.dcName ?? ''} onChange={(e) => setLdap({ ...ldap, dcName: e.target.value })} /></label>}
             <label className="row-check"><input type="checkbox" checked={ldap.createUsers} onChange={(e) => setLdap({ ...ldap, createUsers: e.target.checked })} /> Create the Zentriq account at the first sign-in (members of mapped groups only)</label>
+            <label className="row-check"><input type="checkbox" checked={!!ldap.windowsSso} onChange={(e) => setLdap({ ...ldap, windowsSso: e.target.checked })} /> <span><b>SSO Login</b> (Windows single sign-on): people on domain computers sign in with their Windows login, without typing a password<br />
+              <small className="muted">Kerberos, or NTLM when Kerberos is not possible. Add the console's address to the browsers' Local intranet sites by Group Policy (Edge and Chrome: <span className="mono">AuthServerAllowlist</span>); for an address other than the server's own name, register its SPN: <span className="mono">setspn -S HTTP/&lt;address&gt; &lt;server name&gt;$</span>. The account and its groups are read with the Zentriq server's computer account.</small></span></label>
             <div><button className="btn primary" disabled={busy} onClick={() => void run(() => api.put('/auth/sign-in/ldap', ldap), 'Active Directory sign-in saved.')}>Save</button></div>
             <details>
               <summary>Test with an account</summary>

@@ -38,6 +38,9 @@ public sealed class PatchScriptWorker(NpgsqlDataSource ds, Zentriq.Infrastructur
                     && st.Queued + st.TestsStarted + st.Failed + st.Soaking + st.Passed + st.Approved > 0)
                     logger.LogInformation("Patch staging: {Queued} queued, {Tests} test(s) started, {Failed} failed, {Soaking} soaking, {Passed} passed, {Approved} approved.",
                         st.Queued, st.TestsStarted, st.Failed, st.Soaking, st.Passed, st.Approved);
+                // Build 165: remediations started from Vulnerability Management (waiting for the remediation server, deploying).
+                var advanced = await Zentriq.Infrastructure.Vulnerabilities.VulnRemediation.AdvanceAllAsync(ds, protector, stoppingToken);
+                if (advanced > 0) logger.LogInformation("Vulnerability remediation: {Count} remediation(s) moved on.", advanced);
                 foreach (var (policy, res) in await PatchStore.RunDuePoliciesAsync(ds, DateTime.Now, stoppingToken, protector))
                     logger.LogInformation("Patch policy {Policy}: updates sent to {Sent} device(s), {Skipped} skipped ({Nothing} up to date).", policy.Name, res.Sent, res.Skipped, res.Nothing);
                 // Started on a device that restarted (or whose agent stopped) before the end: no result will come.

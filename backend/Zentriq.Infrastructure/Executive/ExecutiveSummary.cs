@@ -383,3 +383,66 @@ public static class ExecutiveSummary
         return new(Pct(fromStock, n), n == 0 ? "Nothing handed over in the last 90 days" : $"{fromStock:#,0} of {n:#,0} without waiting for stock");
     }
 }
+
+/// <summary>A figure on a user's executive summary: shown in this order, wide or not, drawn as a line, columns or the number only (build 165).</summary>
+public sealed record ExecLayoutItem(string Key, bool Wide, string Chart);
+
+/// <summary>A user's executive summary layout (build 165). Figures not in <see cref="Items"/> are hidden; figures not in
+/// <see cref="Seen"/> (added in later releases) appear at the end until the user saves the layout.</summary>
+public sealed record ExecLayout(bool GroupByArea, int Months, List<ExecLayoutItem> Items, string[] Seen)
+{
+    public static readonly string[] Charts = ["line", "bar", "number"];
+
+    public static ExecLayout Default => new(true, 12, ExecutiveSummary.All.Select(d => new ExecLayoutItem(d.Key, false, "line")).ToList(), ExecutiveSummary.All.Select(d => d.Key).ToArray());
+
+    /// <summary>Why the layout cannot be saved (null: valid); unknown figures are dropped.</summary>
+    public static string? Validate(ExecLayout? l, out ExecLayout clean)
+    {
+        clean = Default;
+        if (l is null) return "Send a layout.";
+        if (l.Months is not (3 or 6 or 12)) return "Show the trend of 3, 6 or 12 months.";
+        var keys = ExecutiveSummary.All.Select(d => d.Key).ToHashSet(StringComparer.Ordinal);
+        var items = (l.Items ?? []).Where(i => i is not null && keys.Contains(i.Key)).DistinctBy(i => i.Key).ToList();
+        if (items.Any(i => !Charts.Contains(i.Chart))) return "Draw each figure as a line, columns or the number only.";
+        if (items.Count == 0) return "Show at least one figure.";
+        clean = new ExecLayout(l.GroupByArea, l.Months, items, keys.ToArray());
+        return null;
+    }
+}
+
+public static class ExecutiveLayouts
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>The user's layout (null: the default), with figures added in later releases at the end.</summary>
+    public static async Task<ExecLayout?> GetAsync(NpgsqlDataSource ds, Guid userId, CancellationToken ct)
+    {
+        await using var cmd = ds.CreateCommand("SELECT layout::text FROM zentriq.exec_layouts WHERE user_id = @u");
+        cmd.Parameters.AddWithValue("u", userId);
+        if (await cmd.ExecuteScalarAsync(ct) is not string text) return null;
+        ExecLayout? l;
+        try { l = JsonSerializer.Deserialize<ExecLayout>(text, Json); } catch (JsonException) { return null; }
+        if (l is null || ExecLayout.Validate(l, out var clean) is not null) return null;
+        var seen = (l.Seen ?? []).ToHashSet(StringComparer.Ordinal);
+        var added = ExecutiveSummary.All.Where(d => !seen.Contains(d.Key) && !clean.Items.Any(i => i.Key == d.Key)).Select(d => new ExecLayoutItem(d.Key, false, "line"));
+        return clean with { Items = [.. clean.Items, .. added] };
+    }
+
+    public static async Task SaveAsync(NpgsqlDataSource ds, Guid userId, ExecLayout layout, CancellationToken ct)
+    {
+        await using var cmd = ds.CreateCommand("""
+            INSERT INTO zentriq.exec_layouts (user_id, layout, updated_at) VALUES (@u, @l::jsonb, now())
+            ON CONFLICT (user_id) DO UPDATE SET layout = EXCLUDED.layout, updated_at = now()
+            """);
+        cmd.Parameters.AddWithValue("u", userId);
+        cmd.Parameters.AddWithValue("l", JsonSerializer.Serialize(layout, Json));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public static async Task ResetAsync(NpgsqlDataSource ds, Guid userId, CancellationToken ct)
+    {
+        await using var cmd = ds.CreateCommand("DELETE FROM zentriq.exec_layouts WHERE user_id = @u");
+        cmd.Parameters.AddWithValue("u", userId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+}

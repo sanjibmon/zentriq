@@ -49,8 +49,9 @@ public static class SignInEndpoints
             body.BaseDn = string.IsNullOrWhiteSpace(body.BaseDn) ? null : body.BaseDn.Trim();
             body.Domain = string.IsNullOrWhiteSpace(body.Domain) ? null : body.Domain.Trim();
             body.DcName = string.IsNullOrWhiteSpace(body.DcName) ? null : body.DcName.Trim();
+            if (body.WindowsSso && !body.Enabled) return Validation.Problem("windowsSso", "SSO Login reads accounts from Active Directory: turn on sign-in with Active Directory accounts too.");
             await store.SaveAsync("ldap", body, null, rc.UserName, ct);
-            await rc.AuditAsync("auth.signin.ldap", body.Host, detail: new { body.Enabled, body.Host, body.Port, body.Ldaps, body.VerifyCertificate, body.BaseDn, body.Domain, body.CreateUsers });
+            await rc.AuditAsync("auth.signin.ldap", body.Host, detail: new { body.Enabled, body.Host, body.Port, body.Ldaps, body.VerifyCertificate, body.BaseDn, body.Domain, body.CreateUsers, body.WindowsSso });
             return Results.NoContent();
         });
 

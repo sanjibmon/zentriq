@@ -119,7 +119,7 @@ Remove-Item $answer -Force   # contains the administrator password
 
 if (-not $installed) {
     foreach ($t in 'T02 PostgreSQL provisioning', 'T03 Database migration', 'T04 Administrator sign-in', 'T05 API and worker services', 'T06 Trial initialization',
-                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation', 'T109 Overlapping software', 'T110 Equipment requests', 'T111 Executive summary') {
+                   'T07 HTTPS', 'T08 zentriqctl verify', 'T09 Restart services', 'T10 Repair', 'T11 Backup', 'T12 Tampered license', 'T13 Upgrade', 'T14 Logs free of credentials', 'T15 Uninstall', 'T16 Reinstall', 'T22 Shortcuts', 'T23 Web console', 'T24 Trial policy', 'T25 Company profile', 'T26 Agent install', 'T27 Agent port', 'T28 Agentless WinRM', 'T29 Agent revoke/uninstall', 'T32 Leftover data folder', 'T33 Show enrollment code', 'T34 Delete scans', 'T35 MFA', 'T36 Password reset', 'T37 AD connection', 'T41 Asset type and IPv4', 'T42 Collect all', 'T43 Service via agent', 'T44 Service agentless', 'T45 Software uninstall', 'T46 Drill-down and offline', 'T47 Agent update from the console', 'T48 Reports', 'T49 Vulnerability management', 'T50 Windows vulnerabilities and workflow', 'T51 Live Microsoft data', 'T52 Report analytics and PDF', 'T53 Security configuration', 'T54 Integrations', 'T55 API tokens', 'T56 Departments', 'T57 Change history', 'T58 Company logo', 'T59 Remote support', 'T60 Remote support via agent', 'T61 Certificate follows the server', 'T62 Devices without an agent', 'T63 Network inventory', 'T64 Non-IT assets', 'T65 Remote quick support', 'T66 Non-IT groups and departments', 'T67 Agent uninstall protection', 'T68 Live agent connection', 'T69 Locations and IT accessories', 'T70 Manual hardware details', 'T71 Standard and Advanced installation', 'T72 Asset lifecycle', 'T73 Cloud and infrastructure', 'T74 Own asset tags, people and bulk upload', 'T75 Backup and restore', 'T76 Roles and groups', 'T77 Log retention and export', 'T78 Agent stop and disable protection', 'T79 Automatic agent update', 'T80 Agent check-in and diagnosis commands', 'T81 Licensing plans and online activation', 'T82 Software Deployment policy', 'T83 Application control on Windows', 'T84 Push deployment', 'T85 Remote support agent tamper protection', 'T86 Software licenses', 'T87 Web apps and accounts', 'T88 Network connected devices', 'T89 Warranty lookup', 'T90 Session recording', 'T91 Directory sign-in', 'T92 Patch management', 'T93 Scripts and remediation', 'T94 Tray icon and self-service', 'T95 Software metering and device experience', 'T96 Endpoint privilege management', 'T97 BitLocker management', 'T98 USB device control', 'T99 Product keys and pick lists', 'T100 Only TLS 1.2 and 1.3', 'T101 Data scope and access rules', 'T102 Sign-out after inactivity', 'T103 Zentriq Assistant', 'T104 Signed-in accounts and detection rules', 'T105 Agent data protection', 'T106 Patch staging', 'T107 Linux patch staging', 'T108 Licence reclamation', 'T109 Overlapping software', 'T110 Equipment requests', 'T111 Executive summary', 'T112 Vulnerability remediation', 'T113 Executive layout and SSO Login') {
         $parts = $t -split ' ', 2
         Record $parts[0] $parts[1] 'BLOCKED' 'installation failed'
     }
@@ -1924,6 +1924,110 @@ if (-not $installed) {
                 try { Api DELETE '/executive/goals/agent_coverage' -Session $s | Out-Null } catch { }
                 try { Api DELETE '/executive/goals/critical_vulns' -Session $s | Out-Null } catch { }
                 try { Api PUT '/executive/settings' @{ monthlyEmail = $false; recipients = @() } -Session $s | Out-Null } catch { }
+            }
+        } | Out-Null
+
+        # ---- T112: remediation from Vulnerability Management (build 165) ----
+        Check 'T112' 'Vulnerability remediation: the update that fixes a finding on the device is found, "only through the remediation server" refuses direct installs (also in Patch Management), a remediation sent directly becomes a patch deployment the agent answers, findings in progress' {
+            $s = Login
+            $route0 = Api GET '/vulnerabilities/remediation-route' -Session $s
+            Assert ($route0.defaultRoute -in 'direct', 'server') "route: $($route0 | ConvertTo-Json -Compress)"
+            $f = Api GET '/vulnerabilities/findings?cve=CVE-2099-5050&status=all' -Session $s
+            Assert ($f.total -ge 1) 'no Windows finding from T50'
+            $plan = @((Api GET '/vulnerabilities/remediations?source=os' -Session $s).items)
+            Assert ($plan.Count -ge 1) 'no Windows action in the remediation plan'
+            # The runner "misses" a cumulative update that lists the CVE (as its Windows Update Agent would report it).
+            $uid = [guid]::NewGuid().ToString()
+            $thumb = (Get-ItemProperty 'HKLM:\SOFTWARE\Zentriq\Agent').CertThumbprint
+            $cert = Get-Item "Cert:\LocalMachine\My\$thumb"
+            $scan = @{ ok = $true; source = 'Windows Update'; rebootPending = $false
+                updates = @(@{ id = $uid; kb = '5999999'; title = 'CI 2099-12 Cumulative Update for Microsoft server operating system (KB5999999)'; classification = 'Security Updates'; severity = 'Critical'
+                    product = 'Microsoft Server operating system-21H2'; released = '2099-12-08'; size = 1000; reboot = $true; cves = @('CVE-2099-5050') }) }
+            Invoke-RestMethod 'https://localhost:8444/api/agent/v1/patches' -Method Post -Certificate $cert -SkipCertificateCheck -ContentType 'application/json' -Body ($scan | ConvertTo-Json -Depth 6) | Out-Null
+            $item = $null; $dev = $null
+            foreach ($p in $plan) {
+                $ans = Api GET "/vulnerabilities/remediations/devices?source=os&vendor=$([uri]::EscapeDataString($p.vendor))&product=$([uri]::EscapeDataString($p.product))" -Session $s
+                $d = @($ans.devices) | Where-Object assetId -eq $script:agentAsset
+                if ($d) { $item = $p; $dev = $d; $answer = $ans; break }
+            }
+            Assert ($dev) "the agent's device is not among the affected devices: $($plan | ForEach-Object { $_.product } | Out-String)"
+            $u = @($dev.updates) | Where-Object id -eq $uid
+            Assert ($u -and $u.serverCapable -and -not $dev.reason) "update that fixes it: $($dev | ConvertTo-Json -Compress -Depth 4)"
+            Assert ($answer.patchModule -and $answer.canDeploy -and $answer.canApprove) "permissions: $($answer | Select-Object patchModule, canDeploy, canApprove | ConvertTo-Json -Compress)"
+            try {
+                # Only through the remediation server: direct is refused, here and in Patch Management.
+                Api PUT '/vulnerabilities/remediation-route' @{ defaultRoute = 'server'; serverOnly = $true } -Session $s | Out-Null
+                $direct = Invoke-WebRequest "$base/api/v1/vulnerabilities/remediations/start" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                    -Body (@{ source = 'os'; vendor = $item.vendor; product = $item.product; action = $item.action; route = 'direct'; assetIds = @($script:agentAsset) } | ConvertTo-Json)
+                Assert ($direct.StatusCode -eq 400 -and (Body $direct) -match 'remediation server only') "direct with server only: $($direct.StatusCode) $(Body $direct)"
+                $pj = Invoke-WebRequest "$base/api/v1/patches/jobs" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                    -Body (@{ name = 'CI direct'; patchIds = @($uid); assetIds = @($script:agentAsset); source = 'direct'; reboot = 'never' } | ConvertTo-Json)
+                Assert ($pj.StatusCode -eq 400 -and (Body $pj) -match 'remediation server only') "patch deployment direct with server only: $($pj.StatusCode) $(Body $pj)"
+                $route = Api GET '/vulnerabilities/remediation-route' -Session $s
+                if (-not $route.windows) {
+                    $srv = Invoke-WebRequest "$base/api/v1/vulnerabilities/remediations/start" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                        -Body (@{ source = 'os'; vendor = $item.vendor; product = $item.product; action = $item.action; route = 'server'; assetIds = @($script:agentAsset) } | ConvertTo-Json)
+                    Assert ($srv.StatusCode -eq 400 -and (Body $srv) -match 'remediation server') "through a remediation server that is not set up: $($srv.StatusCode) $(Body $srv)"
+                }
+                # Directly: a patch deployment of exactly that update to the device; the findings are in progress.
+                Api PUT '/vulnerabilities/remediation-route' @{ defaultRoute = 'direct'; serverOnly = $false } -Session $s | Out-Null
+                $go = Api POST '/vulnerabilities/remediations/start' @{ source = 'os'; vendor = $item.vendor; product = $item.product; action = $item.action; route = 'direct'; reboot = 'never'; note = 'CI remediation'; assetIds = @($script:agentAsset) } -Session $s
+                Assert ($go.number -like 'REM-*' -and $go.state -eq 'deploying' -and $go.devices -eq 1 -and $go.updates -ge 1) "start: $($go | ConvertTo-Json -Compress)"
+                $run = @(Api GET '/vulnerabilities/remediations/runs' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $go.id
+                Assert ($run.patchJobId -and $run.route -eq 'direct') "run: $($run | ConvertTo-Json -Compress -Depth 3)"
+                $job = Api GET "/patches/jobs/$($run.patchJobId)" -Session $s
+                $fd = Api GET "/vulnerabilities/findings/$(@($f.items | Where-Object assetId -eq $script:agentAsset)[0].id)" -Session $s
+                Assert ($fd.finding.status -eq 'in_progress' -and (@($fd.events | ForEach-Object text) -join ' ') -match [regex]::Escape($go.number)) "finding: $($fd.finding.status); events: $(@($fd.events | ForEach-Object text) -join ' | ')"
+                $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
+                $deadline = (Get-Date).AddMinutes(8)
+                do {
+                    & $exe --checkin-now *> $null; Start-Sleep 15
+                    $run = @(Api GET '/vulnerabilities/remediations/runs' -Session $s | ForEach-Object { $_ }) | Where-Object id -eq $go.id
+                } while ($run.state -eq 'deploying' -and (Get-Date) -lt $deadline)
+                Assert ($run.state -in 'done', 'failed' -and ($run.installed + $run.failed) -eq 1) "the agent's answer: $($run | ConvertTo-Json -Compress -Depth 3)"
+                "$($go.number): $($item.action) - 1 device, update KB5999999 found by its CVE; server only refused direct here and in Patch Management; sent directly, the agent answered ($($run.state): $($run.message))"
+            } finally {
+                try { Api PUT '/vulnerabilities/remediation-route' @{ defaultRoute = $route0.defaultRoute; serverOnly = [bool]$route0.serverOnly } -Session $s | Out-Null } catch { }
+            }
+        } | Out-Null
+
+        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 165) ----
+        Check 'T113' 'Executive layout and SSO Login: a user''s own layout (figures, order, width, chart, months; checked; reset); SSO Login is offered when turned on, asks the browser for the Windows login, and a Windows account is looked up in Active Directory (clear message when the directory cannot be read)' {
+            $s = Login
+            $ex = Api GET '/executive' -Session $s
+            Assert ($ex.layout -and -not $ex.customized -and @($ex.layout.items).Count -ge 10) "default layout: $($ex.layout | ConvertTo-Json -Compress -Depth 4)"
+            $bad = Invoke-WebRequest "$base/api/v1/executive/layout" -Method Put -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -SkipHttpErrorCheck `
+                -Body (@{ groupByArea = $false; months = 5; items = @(@{ key = 'agent_coverage'; wide = $false; chart = 'line' }); seen = @() } | ConvertTo-Json -Depth 4)
+            Assert ($bad.StatusCode -eq 400 -and (Body $bad) -match '3, 6 or 12') "invalid months: $($bad.StatusCode) $(Body $bad)"
+            $lay = @{ groupByArea = $false; months = 6; seen = @($ex.layout.seen); items = @(
+                @{ key = 'critical_vulns'; wide = $true; chart = 'bar' }, @{ key = 'agent_coverage'; wide = $false; chart = 'number' }, @{ key = 'not_a_figure'; wide = $false; chart = 'line' }) }
+            Api PUT '/executive/layout' $lay -Session $s | Out-Null
+            $ex2 = Api GET '/executive' -Session $s
+            $keys = @($ex2.layout.items | ForEach-Object key)
+            Assert ($ex2.customized -and -not $ex2.layout.groupByArea -and $ex2.layout.months -eq 6 -and ($keys -join ',') -eq 'critical_vulns,agent_coverage' -and $ex2.layout.items[0].wide -and $ex2.layout.items[0].chart -eq 'bar') "saved layout: $($ex2.layout | ConvertTo-Json -Compress -Depth 4)"
+            Api DELETE '/executive/layout' -Session $s | Out-Null
+            Assert (-not (Api GET '/executive' -Session $s).customized) 'the layout was not reset'
+
+            # SSO Login: the runner is not in a domain, so the Windows account (NTLM) is found but cannot be read from a directory.
+            $ldap0 = (Api GET '/auth/sign-in' -Session $s).ldap
+            try {
+                Api PUT '/auth/sign-in/ldap' @{ enabled = $true; host = '127.0.0.1'; port = 389; ldaps = $false; verifyCertificate = $true; createUsers = $true; windowsSso = $true; domain = 'CIDOMAIN' } -Session $s | Out-Null
+                $opt = Invoke-RestMethod "$base/api/v1/auth/options"
+                Assert ($opt.windowsSso -and $opt.directory) "sign-in options: $($opt | ConvertTo-Json -Compress)"
+                $anon = Invoke-WebRequest "$base/api/v1/auth/sso/windows" -SkipHttpErrorCheck -MaximumRedirection 0
+                Assert ($anon.StatusCode -eq 401 -and ($anon.Headers['WWW-Authenticate'] -join ' ') -match 'Negotiate' -and (Body $anon) -match 'SSO Login did not work') "without a Windows login: $($anon.StatusCode) $($anon.Headers['WWW-Authenticate']) $(Body $anon)"
+                $win = Invoke-WebRequest "$base/api/v1/auth/sso/windows" -UseDefaultCredentials -SkipHttpErrorCheck -MaximumRedirection 0
+                $html = Body $win
+                Assert ($win.StatusCode -eq 200 -and $html -match 'ssoError=' -and [uri]::UnescapeDataString($html) -match 'Active Directory|domain controller|not a domain account') "with the runner's Windows login: $($win.StatusCode) $html"
+                $audit = Api GET '/audit?action=auth.login&pageSize=20' -Session $s | ConvertTo-Json -Depth 8 -Compress
+                Assert ($audit -match '"method":"windows"') 'the SSO Login attempt is not in the audit log'
+                Api PUT '/auth/sign-in/ldap' @{ enabled = $false; host = '127.0.0.1'; port = 389; ldaps = $false; windowsSso = $false } -Session $s | Out-Null
+                Assert (-not (Invoke-RestMethod "$base/api/v1/auth/options").windowsSso) 'SSO Login still offered after turning it off'
+                $off = Invoke-WebRequest "$base/api/v1/auth/sso/windows" -SkipHttpErrorCheck -MaximumRedirection 0
+                Assert ((Body $off) -match 'not turned on') "turned off: $($off.StatusCode) $(Body $off)"
+                "layout: 2 figures in my order, columns and number only, 6 months, reset; SSO Login: Negotiate asked without a Windows login, the runner's Windows account looked up in the directory (not reachable here: explained), turned off again"
+            } finally {
+                try { $ldap0.windowsSso = $false; Api PUT '/auth/sign-in/ldap' $ldap0 -Session $s | Out-Null } catch { }
             }
         } | Out-Null
 
