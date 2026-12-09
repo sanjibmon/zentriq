@@ -1927,7 +1927,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T112: remediation from Vulnerability Management (build 165) ----
+        # ---- T112: remediation from Vulnerability Management (build 166) ----
         Check 'T112' 'Vulnerability remediation: the update that fixes a finding on the device is found, "only through the remediation server" refuses direct installs (also in Patch Management), a remediation sent directly becomes a patch deployment the agent answers, findings in progress' {
             $s = Login
             $route0 = Api GET '/vulnerabilities/remediation-route' -Session $s
@@ -1991,7 +1991,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 165) ----
+        # ---- T113: executive summary layout per user; SSO Login (Windows single sign-on) (build 166) ----
         Check 'T113' 'Executive layout and SSO Login: a user''s own layout (figures, order, width, chart, months; checked; reset); SSO Login is offered when turned on, asks the browser for the Windows login, and a Windows account is looked up in Active Directory (clear message when the directory cannot be read)' {
             $s = Login
             $ex = Api GET '/executive' -Session $s

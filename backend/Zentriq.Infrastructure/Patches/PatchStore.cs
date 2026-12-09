@@ -482,7 +482,7 @@ public static partial class PatchStore
         Zentriq.Infrastructure.Secrets.CredentialProtector? protector = null)
     {
         var settings = await SettingsAsync(ds, ct);
-        // Build 165: "only through the remediation server": nothing is installed directly from the internet. Policies take the
+        // Build 166: "only through the remediation server": nothing is installed directly from the internet. Policies take the
         // remediation (staging) server instead; a manual deployment straight from each device's update source is refused.
         if (req.Source != "staging" && (await Zentriq.Infrastructure.Vulnerabilities.VulnRemediation.RouteAsync(ds, ct)).ServerOnly)
         {

@@ -36,7 +36,7 @@ optional date and owner, and a note.
 | **Close** | Within 5 points (percentages and scores) or 10 % of the goal (at least 1) |
 | **Behind** | Further away; **Overdue** when the date has passed |
 
-## Customize and explore (build 165)
+## Customize and explore (build 166)
 
 * **Customize** lays the page out for you (saved for your account only): tick the figures you want, drag them (or use
   the arrows) into your order, make important ones **wide** (two columns, a taller chart), draw each trend as a **line**,
@@ -73,7 +73,7 @@ every month** sends every figure with its goal, status and the value 30 days bef
 | PUT / DELETE | `/executive/goals/{figure}` | Goal: `target`, `dueDate`, `owner`, `note` (*settings.manage*) |
 | PUT | `/executive/settings` | `monthlyEmail`, `recipients` (*settings.manage*) |
 | POST | `/executive/email`, `/executive/snapshot` | Send now; record today's values now (*settings.manage*) |
-| PUT / DELETE | `/executive/layout` | Your own layout (build 165): `groupByArea`, `months` (3, 6, 12), `items` (`key`, `wide`, `chart` line / bar / number), `seen`; DELETE: back to the default. `GET /executive` returns `layout` and `customized` |
+| PUT / DELETE | `/executive/layout` | Your own layout (build 166): `groupByArea`, `months` (3, 6, 12), `items` (`key`, `wide`, `chart` line / bar / number), `seen`; DELETE: back to the default. `GET /executive` returns `layout` and `customized` |
 
 ## Tests
 

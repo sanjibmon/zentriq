@@ -1064,7 +1064,7 @@ a.kpi:hover .l::after { opacity: 1; }
   .ex-value { font-size: 22px; }
 }
 
-/* ---- Vulnerability remediation (build 165) ---- */
+/* ---- Vulnerability remediation (build 166) ---- */
 .rem-route { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; margin: 0 0 12px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rem-route-main { display: flex; gap: 10px; align-items: flex-start; }
@@ -1084,7 +1084,7 @@ a.kpi:hover .l::after { opacity: 1; }
 .rem-progress .track { width: 70px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
 .rem-progress .track i.ok { background: var(--ok); } .rem-progress .track i.bad { background: var(--crit); }
 
-/* ---- Executive summary: filters, customizable layout, interactive charts (build 165) ---- */
+/* ---- Executive summary: filters, customizable layout, interactive charts (build 166) ---- */
 .ex-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 14px; }
 .ex-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .ex-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
@@ -1118,5 +1118,5 @@ a.kpi:hover .l::after { opacity: 1; }
 .ex-detail-kpis span { font-size: 12px; }
 @media print { .ex-toolbar, .ex-icon { display: none !important; } .ex-card.wide { grid-column: span 1; } .ex-tip { display: none; } }
 
-/* SSO Login (Windows single sign-on, build 165) */
+/* SSO Login (Windows single sign-on, build 166) */
 .login-sso-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }

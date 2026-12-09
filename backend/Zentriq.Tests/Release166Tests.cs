@@ -10,10 +10,10 @@ using Zentriq.Infrastructure.Vulnerabilities;
 
 namespace Zentriq.Tests;
 
-/// <summary>Build 165: remediation from Vulnerability Management (the updates that close findings, directly or through the
+/// <summary>Build 166: remediation from Vulnerability Management (the updates that close findings, directly or through the
 /// remediation server, "only through the remediation server"), the executive summary laid out per user, and Windows
 /// single sign-on (SSO Login).</summary>
-public sealed class Release165Tests : IAsyncLifetime
+public sealed class Release166Tests : IAsyncLifetime
 {
     private readonly TestDatabase _db = new();
     public Task InitializeAsync() => _db.InitializeAsync();
@@ -98,7 +98,7 @@ public sealed class Release165Tests : IAsyncLifetime
     {
         var asset = (Guid)(await Scalar(ds, "INSERT INTO zentriq.assets (hostname, category, status, os_family) VALUES (@h, 'endpoint', 'active', @f) RETURNING id", ("h", name), ("f", family)))!;
         if (!agent) return asset;
-        await using var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.165', 'active', @c, @p, now())");
+        await using var cmd = ds.CreateCommand("INSERT INTO zentriq.agent_registrations (asset_id, agent_version, status, capabilities, platform, last_checkin_at) VALUES (@a, '1.1.1.166', 'active', @c, @p, now())");
         cmd.Parameters.AddWithValue("a", asset);
         cmd.Parameters.AddWithValue("c", new[] { PatchStore.Capability, StagingStore.Capability });
         cmd.Parameters.AddWithValue("p", family == "linux" ? "linux-x64" : "windows-x64");

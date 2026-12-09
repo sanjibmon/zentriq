@@ -89,7 +89,7 @@ public static class AuthEndpoints
             // Active Directory: chosen on the sign-in page, or the account signs in with the directory. DOMAIN\user names
             // are always directory names.
             var useDirectory = body.Directory == true || source == "ldap" || (user is null && email.Contains('\\'));
-            // Build 165: the sign-in page has one form; a name that is no Zentriq account is tried in Active Directory when that is on.
+            // Build 166: the sign-in page has one form; a name that is no Zentriq account is tried in Active Directory when that is on.
             if (!useDirectory && user is null && body.Directory is null && email.Length > 0 && (await signIn.LdapAsync(ct)).Enabled) useDirectory = true;
             if (useDirectory)
             {
@@ -217,7 +217,7 @@ public static class AuthEndpoints
             return Html("/");
         }).AllowAnonymous().RequireRateLimiting("login");
 
-        // ---- SSO Login: Windows single sign-on (Kerberos / NTLM, build 165) ------------------------------------------
+        // ---- SSO Login: Windows single sign-on (Kerberos / NTLM, build 166) ------------------------------------------
         // The browser authenticates with the person's Windows login; the account and its groups come from Active Directory
         // (read with the server's own computer account), with the same group mapping and checks as other directory sign-ins.
         g.MapGet("/sso/windows", async (SignInStore signIn, NpgsqlDataSource ds, ZentriqDbContext db, AuditWriter audit, IDataProtectionProvider dp,
