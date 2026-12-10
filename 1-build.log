@@ -1,0 +1,101 @@
+
+==== Zentriq build 1.1.1 (Release) ====
+Version:           10.0.405
+OS Name:     Windows
+OS Version:  10.0.20348
+RID:         win-x64
+Version:      11.0.0
+
+==== Frontend: npm ci ====
+
+added 68 packages in 12s
+
+==== Frontend: build ====
+
+> zentriq-console@1.0.0 build
+> tsc --noEmit -p tsconfig.json && vite build
+
+[36mvite v6.3.5 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 168 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m    0.64 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2mdist/[22m[35massets/index-JT21_nf6.css  [39m[1m[2m  128.40 kB[22m[1m[22m[2m │ gzip:  25.66 kB[22m
+[2mdist/[22m[36massets/index-7RuCRA6G.js   [39m[1m[33m1,546.76 kB[39m[22m[2m │ gzip: 414.90 kB[22m
+
+(!) Some chunks are larger than 800 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[32m✓ built in 3.00s[39m
+
+==== Backend: restore ====
+  Determining projects to restore...
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Domain\Zentriq.Domain.csproj (in 152 ms).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Application\Zentriq.Application.csproj (in 38 ms).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj (in 6.69 sec).
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj : warning NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc [D:\a\zentriq\zentriq\backend\Zentriq.slnx]
+D:\a\zentriq\zentriq\backend\Zentriq.Setup\Zentriq.Setup.csproj : warning NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc [D:\a\zentriq\zentriq\backend\Zentriq.slnx]
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Setup\Zentriq.Setup.csproj (in 3.67 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj (in 10.53 sec).
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj : warning NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc [D:\a\zentriq\zentriq\backend\Zentriq.slnx]
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj (in 10.37 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj (in 13.98 sec).
+D:\a\zentriq\zentriq\backend\Zentriq.Inventory\Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [D:\a\zentriq\zentriq\backend\Zentriq.slnx]
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Inventory\Zentriq.Inventory.csproj (in 4.26 sec).
+
+==== Backend: build ====
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+D:\a\zentriq\zentriq\backend\Zentriq.Inventory\Zentriq.Inventory.csproj : error NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+D:\a\zentriq\zentriq\backend\Zentriq.Setup\Zentriq.Setup.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+  Zentriq.Inventory -> D:\a\zentriq\zentriq\backend\Zentriq.Inventory\bin\Release\netstandard2.0\Zentriq.Inventory.dll
+  Zentriq.Domain -> D:\a\zentriq\zentriq\backend\Zentriq.Domain\bin\Release\net10.0\Zentriq.Domain.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+  Zentriq.Application -> D:\a\zentriq\zentriq\backend\Zentriq.Application\bin\Release\net10.0\Zentriq.Application.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Backup\RemoteTargets.cs(180,39): warning CS8604: Possible null reference argument for parameter 'host' in 'ConnectionInfo.ConnectionInfo(string host, int port, string username, params AuthenticationMethod[] authenticationMethods)'. [D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj]
+  Zentriq.Infrastructure -> D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\bin\Release\net10.0\Zentriq.Infrastructure.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(95,26): warning CS0618: 'MD5AuthenticationProvider' is obsolete: 'MD5 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(97,22): warning CS0618: 'SHA1AuthenticationProvider' is obsolete: 'SHA-1 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+  Zentriq.Worker -> D:\a\zentriq\zentriq\backend\Zentriq.Worker\bin\Release\net10.0\Zentriq.Worker.dll
+  Zentriq.Setup -> D:\a\zentriq\zentriq\backend\Zentriq.Setup\bin\Release\net10.0-windows\zentriqctl.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Infrastructure\ApiTokenAuthentication.cs(19,25): warning CS0108: 'ApiTokenAuthenticationHandler.Scheme' hides inherited member 'AuthenticationHandler<AuthenticationSchemeOptions>.Scheme'. Use the new keyword if hiding was intended. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+  Zentriq.Api -> D:\a\zentriq\zentriq\backend\Zentriq.Api\bin\Release\net10.0\Zentriq.Api.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(415,118): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(403,117): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DashboardWidgetTests.cs(31,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DepartmentsAndChangesTests.cs(106,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\RemoteSupportTests.cs(76,9): warning xUnit2000: The literal or constant value MeshRights.QuickConsent should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Rights_consent_and_names' on type 'RemoteSupportTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+  Zentriq.Tests -> D:\a\zentriq\zentriq\backend\Zentriq.Tests\bin\Release\net10.0\Zentriq.Tests.dll
+
+Build FAILED.
+
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Backup\RemoteTargets.cs(180,39): warning CS8604: Possible null reference argument for parameter 'host' in 'ConnectionInfo.ConnectionInfo(string host, int port, string username, params AuthenticationMethod[] authenticationMethods)'. [D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(95,26): warning CS0618: 'MD5AuthenticationProvider' is obsolete: 'MD5 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(97,22): warning CS0618: 'SHA1AuthenticationProvider' is obsolete: 'SHA-1 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Infrastructure\ApiTokenAuthentication.cs(19,25): warning CS0108: 'ApiTokenAuthenticationHandler.Scheme' hides inherited member 'AuthenticationHandler<AuthenticationSchemeOptions>.Scheme'. Use the new keyword if hiding was intended. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(415,118): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(403,117): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DashboardWidgetTests.cs(31,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DepartmentsAndChangesTests.cs(106,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\RemoteSupportTests.cs(76,9): warning xUnit2000: The literal or constant value MeshRights.QuickConsent should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Rights_consent_and_names' on type 'RemoteSupportTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+D:\a\zentriq\zentriq\backend\Zentriq.Inventory\Zentriq.Inventory.csproj : error NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+D:\a\zentriq\zentriq\backend\Zentriq.Setup\Zentriq.Setup.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj : error NU1902: Package 'Microsoft.Extensions.Identity.Core' 10.0.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-47j5-f64q-w7xc
+    9 Warning(s)
+    4 Error(s)
+
+Time Elapsed 00:00:33.94
+ERROR: Exception: D:\a\zentriq\zentriq\deployment\scripts\common.ps1:17
+Line |
+  17 |  … DE -ne 0) { throw "Command failed with exit code ${LASTEXITCODE}: $Co …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Command failed with exit code 1:  dotnet build $sln --configuration $Configuration --no-restore
+     | "-p:Version=$Version" '-warnaserror:NU1901;NU1902;NU1903;NU1904'
+
+
+at Invoke-Native, D:\a\zentriq\zentriq\deployment\scripts\common.ps1: line 17
+at <ScriptBlock>, D:\a\zentriq\zentriq\build.ps1: line 48
+at <ScriptBlock>, D:\a\_temp\33067646-d797-4c73-aa75-74dc7fb541af.ps1: line 2
+at <ScriptBlock>, <No file>: line 1

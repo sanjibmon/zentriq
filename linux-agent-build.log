@@ -1,0 +1,48 @@
+== linux-x64
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+== linux-arm64
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+total 178780
+drwxr-xr-x 2 runner runner     4096 Dec 10 16:37 .
+drwxr-xr-x 3 runner runner     4096 Dec 10 16:35 ..
+-rw-r--r-- 1 runner runner      576 Dec 10 16:37 SHA256SUMS
+-rw-r--r-- 1 runner runner     4107 Dec 10 16:37 install.sh
+-rw-r--r-- 1 runner runner       10 Dec 10 16:37 version
+-rw-r--r-- 1 runner runner 29034560 Dec 10 16:37 zentriq-agent-linux-arm64.deb
+-rw-r--r-- 1 runner runner 29046192 Dec 10 16:37 zentriq-agent-linux-arm64.rpm
+-rw-r--r-- 1 runner runner 30480033 Dec 10 16:37 zentriq-agent-linux-arm64.tar.gz
+-rw-r--r-- 1 runner runner 31080452 Dec 10 16:36 zentriq-agent-linux-x64.deb
+-rw-r--r-- 1 runner runner 31084328 Dec 10 16:36 zentriq-agent-linux-x64.rpm
+-rw-r--r-- 1 runner runner 32305361 Dec 10 16:36 zentriq-agent-linux-x64.tar.gz
+== linux-x64
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+== linux-arm64
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+total 178776
+drwxr-xr-x 2 runner runner     4096 Dec 10 16:38 .
+drwxr-xr-x 4 runner runner     4096 Dec 10 16:37 ..
+-rw-r--r-- 1 runner runner      576 Dec 10 16:38 SHA256SUMS
+-rw-r--r-- 1 runner runner     4107 Dec 10 16:38 install.sh
+-rw-r--r-- 1 runner runner       10 Dec 10 16:38 version
+-rw-r--r-- 1 runner runner 29043684 Dec 10 16:38 zentriq-agent-linux-arm64.deb
+-rw-r--r-- 1 runner runner 29046472 Dec 10 16:38 zentriq-agent-linux-arm64.rpm
+-rw-r--r-- 1 runner runner 30480001 Dec 10 16:38 zentriq-agent-linux-arm64.tar.gz
+-rw-r--r-- 1 runner runner 31069868 Dec 10 16:37 zentriq-agent-linux-x64.deb
+-rw-r--r-- 1 runner runner 31083920 Dec 10 16:37 zentriq-agent-linux-x64.rpm
+-rw-r--r-- 1 runner runner 32305332 Dec 10 16:38 zentriq-agent-linux-x64.tar.gz

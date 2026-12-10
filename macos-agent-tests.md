@@ -1,0 +1,14 @@
+| Check | Result | Detail |
+|---|---|---|
+| M01 install the package | **PASS** | macOS 26.7.3, arm64 |
+| M02 launchd daemon running | **PASS** | com.zentriq.agent |
+| M03 version | **PASS** | 1.1.1.169 |
+| M04 signature | **PASS** | Signature=adhoc |
+| M05 inventory | **PASS** | macOS 26.7.3, Apple Apple Virtual Machine 1, Apple M1 (Virtual), 7 GB, 121 apps (119 with version), FileVault False, firewall False, SIP False, admins ['runner'], errors [] (6s) |
+| M06 status | **PASS** | Zentriq Agent 1.1.1.169 (macos-arm64, installed as pkg) Status:        pending  |
+| M07 enrollment against an unreachable server fails cleanly | **PASS** | The enrollment code must have 20 letters and digits (copy it from Agents > Enrollment codes). |
+| M08 service log | **PASS** | ﻿2026-12-10 17:18:29Z INFO  Zentriq Agent 1.1.1.169 started (macos-arm64). |
+| M09 reinstall (upgrade path) keeps the daemon running | **PASS** |  |
+| M10 uninstall | **PASS** | The Zentriq Agent was removed. |
+
+**10 passed, 0 failed**

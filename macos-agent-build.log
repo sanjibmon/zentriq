@@ -1,0 +1,68 @@
+== osx-x64
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-x64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-x64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-x64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+x86_64
+pkgbuild: Inferring bundle components from contents of /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-x64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.1.169/zentriq-agent-macos-x64.pkg
+== osx-arm64
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-arm64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-arm64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-arm64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+arm64
+pkgbuild: Inferring bundle components from contents of /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.micE7sXrH8/root-arm64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.1.169/zentriq-agent-macos-arm64.pkg
+total 121472
+drwxr-xr-x  7 runner  staff       224 Dec 10 17:17 .
+drwxr-xr-x  3 runner  staff        96 Dec 10 17:17 ..
+-rw-r--r--  1 runner  staff      2877 Dec 10 17:17 install.sh
+-rw-r--r--  1 runner  staff       190 Dec 10 17:17 SHA256SUMS
+-rw-r--r--  1 runner  staff        10 Dec 10 17:17 version
+-rw-r--r--  1 runner  staff  30003156 Dec 10 17:17 zentriq-agent-macos-arm64.pkg
+-rw-r--r--  1 runner  staff  32176322 Dec 10 17:17 zentriq-agent-macos-x64.pkg
+== osx-x64
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-x64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-x64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-x64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+x86_64
+pkgbuild: Inferring bundle components from contents of /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-x64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.2.169/zentriq-agent-macos-x64.pkg
+== osx-arm64
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/backend/Zentriq.Inventory/Zentriq.Inventory.csproj : warning NU1903: Package 'System.Text.Json' 10.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/Users/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-arm64/Library/Zentriq/Agent/zentriq-agent: replacing existing signature
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-arm64/Library/Zentriq/Agent/zentriq-agent: valid on disk
+/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-arm64/Library/Zentriq/Agent/zentriq-agent: satisfies its Designated Requirement
+arm64
+pkgbuild: Inferring bundle components from contents of /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/tmp.zj65fEiV5b/root-arm64
+pkgbuild: Adding top-level preinstall script
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /Users/runner/work/zentriq/zentriq/macos-agent/1.1.2.169/zentriq-agent-macos-arm64.pkg
+total 121472
+drwxr-xr-x  7 runner  staff       224 Dec 10 17:18 .
+drwxr-xr-x  4 runner  staff       128 Dec 10 17:17 ..
+-rw-r--r--  1 runner  staff      2877 Dec 10 17:18 install.sh
+-rw-r--r--  1 runner  staff       190 Dec 10 17:18 SHA256SUMS
+-rw-r--r--  1 runner  staff        10 Dec 10 17:18 version
+-rw-r--r--  1 runner  staff  30003140 Dec 10 17:18 zentriq-agent-macos-arm64.pkg
+-rw-r--r--  1 runner  staff  32176310 Dec 10 17:18 zentriq-agent-macos-x64.pkg
