@@ -45,9 +45,9 @@ interface DeviceDetail {
 interface Job {
   id: string; createdAt: string; name: string; note: string | null; reboot: string; allMissing: boolean; chosen: number; policy: string | null; createdBy: string | null;
   devices: number; skipped: number; waiting: number; running: number; succeeded: number; failed: number; patches: number;
-  source?: 'direct' | 'staging'; purpose?: 'production' | 'test';
+  source?: 'direct' | 'staging'; purpose?: 'production' | 'test'; patchIds?: string[];
 }
-interface JobDevice { assetId: string; device: string | null; patches: number; status: string; detail: string | null; actionId: string | null; requestedAt: string | null; completedAt: string | null }
+interface JobDevice { assetId: string; device: string | null; patches: number; status: string; detail: string | null; actionId: string | null; requestedAt: string | null; completedAt: string | null; os?: string | null }
 interface Policy {
   id: string; name: string; enabled: boolean; platform: 'windows' | 'linux'; classifications: string[]; severities: string[]; approvedOnly: boolean; delayDays: number;
   targets: Targets; days: number[]; startTime: string; windowHours: number; reboot: 'never' | 'when-needed'; lastRunAt: string | null; lastJobId: string | null;
@@ -408,7 +408,7 @@ export function DeployDialog({ preset, onClose, onDone }: { preset: DeployPreset
 
 // ---- deployments ----------------------------------------------------------------------------------------------------
 
-function DeploymentsTab({ tick, canDeploy, changed, failed }: Ctx) {
+function DeploymentsTab({ tick, canDeploy, changed, failed, deploy }: Ctx) {
   const list = useApi(() => api.get<Job[]>('/patches/jobs'), [tick]);
   const [open, setOpen] = useState<Job | null>(null);
   const rows = list.data ?? [];
@@ -436,18 +436,56 @@ function DeploymentsTab({ tick, canDeploy, changed, failed }: Ctx) {
           }}>Cancel Waiting</button> : null },
         ]} />
       </Panel>
-      {open && <JobDialog job={open} onClose={() => setOpen(null)} />}
+      {open && <JobDialog job={open} canDeploy={canDeploy} onClose={() => setOpen(null)} onDeploy={(d) => { setOpen(null); deploy(d); }} />}
     </>
   );
 }
 
-function JobDialog({ job, onClose }: { job: Job; onClose: () => void }) {
+/** Devices of a deployment. Devices can be chosen (by hand, or all that failed or were not done) and patched again:
+ *  with the same updates, or with everything they still miss. */
+function JobDialog({ job, canDeploy, onClose, onDeploy }: { job: Job; canDeploy: boolean; onClose: () => void; onDeploy: (d: DeployPreset) => void }) {
   const list = useApi(() => api.get<JobDevice[]>(`/patches/jobs/${job.id}`), [job.id]);
   const rows = (list.data ?? []).map((d) => ({ ...d, id: d.assetId }));
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [what, setWhat] = useState<'same' | 'missing'>(job.allMissing || !(job.patchIds?.length) ? 'missing' : 'same');
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const pick = (f: (r: JobDevice) => boolean) => setSel(new Set(rows.filter(f).map((r) => r.assetId)));
+  const notDone = (r: JobDevice) => r.status !== 'succeeded' && r.status !== 'queued' && r.status !== 'sent' && r.status !== 'running';
+  const counts = { failed: rows.filter((r) => r.status === 'failed').length, notDone: rows.filter(notDone).length };
+  const chosen = rows.filter((r) => sel.has(r.assetId));
+  const sameOk = !job.allMissing && (job.patchIds?.length ?? 0) > 0;
+  function patch() {
+    const assets = chosen.map((r) => ({ id: r.assetId, name: r.device ?? r.assetId }));
+    const linux = chosen.length > 0 && chosen.every((r) => r.os === 'linux');
+    const windows = chosen.some((r) => r.os !== 'linux');
+    const platform = linux ? 'linux' as const : windows ? 'windows' as const : undefined;
+    onDeploy(what === 'same' && sameOk ? { patchIds: job.patchIds, assets, platform } : { allMissing: true, assets, platform });
+  }
   return (
-    <Modal wide title={job.name} onClose={onClose} footer={<button className="btn" onClick={onClose}>Close</button>}>
+    <Modal wide title={job.name} onClose={onClose} footer={<>
+      {canDeploy && rows.length > 0 && <>
+        <select className="in" style={{ marginRight: 'auto' }} value={what} onChange={(e) => setWhat(e.target.value as 'same' | 'missing')} aria-label="What to install on the selected devices">
+          {sameOk && <option value="same">The same {job.patchIds!.length === 1 ? 'update' : `${job.patchIds!.length} updates`} again</option>}
+          <option value="missing">Everything they still miss</option>
+        </select>
+        <button className="btn primary" disabled={chosen.length === 0} onClick={patch}>Patch Selected ({chosen.length})…</button>
+      </>}
+      <button className="btn" onClick={onClose}>Close</button>
+    </>}>
       <ErrorBox error={list.error} />
+      {canDeploy && rows.length > 0 && (
+        <div className="toolbar-row job-pick" role="group" aria-label="Select devices">
+          <span className="muted">Select:</span>
+          <button type="button" className="btn sm" onClick={() => pick(() => true)}>All ({rows.length})</button>
+          <button type="button" className="btn sm" disabled={counts.failed === 0} onClick={() => pick((r) => r.status === 'failed')}>Failed ({counts.failed})</button>
+          <button type="button" className="btn sm" disabled={counts.notDone === 0} onClick={() => pick(notDone)} title="Failed, skipped, expired or cancelled">Not Done ({counts.notDone})</button>
+          <button type="button" className="btn sm ghost" disabled={sel.size === 0} onClick={() => setSel(new Set())}>Clear</button>
+          <span className="faint" style={{ marginLeft: 'auto', fontSize: 12 }}>Choose devices and patch them again from here.</span>
+        </div>
+      )}
       <DataTable rows={rows} empty={list.loading ? 'Loading…' : 'No devices.'} columns={[
+        ...(canDeploy ? [{ key: 'sel', label: <input type="checkbox" aria-label="Select all devices" checked={rows.length > 0 && sel.size === rows.length}
+          onChange={(e) => pick(() => e.target.checked)} />, render: (r: JobDevice) => <input type="checkbox" aria-label={`Select ${r.device ?? r.assetId}`} checked={sel.has(r.assetId)} onChange={() => toggle(r.assetId)} /> }] : []),
         { key: 'd', label: 'Device', render: (r) => <Link to={`/assets/${r.assetId}`}><b>{r.device ?? '—'}</b></Link> },
         { key: 'p', label: 'Updates', render: (r) => r.patches || '—' },
         { key: 's', label: 'Status', render: (r) => <Pill tone={STATUS[r.status]?.[0] ?? ''}>{STATUS[r.status]?.[1] ?? r.status}</Pill> },

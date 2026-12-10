@@ -191,10 +191,12 @@ export function AssetsPage() {
         </select>
         <select className="in" value={offline} onChange={(e) => { reset(); setOffline(e.target.value); }} aria-label="Offline for">
           <option value="">Last contact: any</option>
-          <option value="1">Offline 1+ day</option>
-          <option value="7">Offline 7+ days</option>
-          <option value="30">Offline 30+ days</option>
-          <option value="90">Offline 90+ days</option>
+          <option value="1">Offline more than 1 day</option>
+          <option value="7">Offline more than 7 days</option>
+          <option value="15">Offline more than 15 days</option>
+          <option value="30">Offline more than 30 days</option>
+          <option value="60">Offline more than 60 days</option>
+          <option value="90">Offline more than 90 days</option>
         </select>
         <select className="in" value={status} onChange={(e) => { reset(); setStatus(e.target.value); }} aria-label="Status">
           <option value="">Active</option>

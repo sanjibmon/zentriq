@@ -86,6 +86,7 @@ const WIDGETS: WidgetDef[] = [
   { id: 'lifecycle.warranty', chart: 'bar', title: 'Warranty Expiry', defaultOn: true, description: 'IT assets in use or in stock by warranty end, and the next to end', perm: 'lifecycle.view' },
   { id: 'nonit.due', title: 'Non-IT: coming up', defaultOn: true, description: 'Warranty, AMC, insurance and maintenance due', perm: 'nonit.view' },
   { id: 'assets.seen', chart: 'bar', title: 'Last contact / offline', defaultOn: true, description: 'Online now … offline more than 30 days' },
+  { id: 'assets.offline', chart: 'bar', title: 'Devices offline', defaultOn: true, description: 'Offline more than 7, 15, 30, 60 and 90 days · click to list them' },
   { id: 'assets.os', chart: 'bar', title: 'Operating systems', wide: true, defaultOn: true, description: 'Top operating systems' },
   { id: 'security.posture', title: 'Security posture', defaultOn: true, description: 'Encryption, firewall, Secure Boot, TPM, antivirus' },
   { id: 'agents.health', chart: 'bar', title: 'Agent health', defaultOn: true, description: 'Online, not seen recently, offline, never checked in' },
@@ -479,6 +480,13 @@ export function DashboardPage() {
       case 'assets.seen':
         return C(SEEN.map(([key, color]) => ({ key, label: key === 'Online now' ? 'Online now' : key === 'Last 24 hours' ? 'Last 24 hours' : `Offline ${key}`, value: o.seen.find((r) => r.key === key)?.count ?? 0, color })),
           (s) => go('seen', s.key, `Last contact: ${s.label}`), { centerLabel: 'assets' });
+      case 'assets.offline': {
+        // Build 169: cumulative (a device offline 40 days counts in 7, 15 and 30).
+        const tones = ['var(--warn)', 'var(--warn)', 'var(--crit)', 'var(--crit)', 'var(--crit)'];
+        const rows = o.offline ?? [7, 15, 30, 60, 90].map((days) => ({ days, count: (k as unknown as Record<string, number | undefined>)[`offline${days}`] ?? 0 }));
+        return C(rows.map((r, i) => ({ key: String(r.days), label: `More than ${r.days} days`, value: r.count, color: tones[i] })),
+          (s) => navigate(`/assets?offlineDays=${s.key}`), { centerLabel: 'devices', max: Math.max(1, k.assets) });
+      }
       case 'assets.os':
         return C(slices(o.byOs, (x) => x), (s) => go('os', s.key, `OS: ${s.label}`), { centerLabel: 'assets' });
       case 'security.posture':
@@ -533,7 +541,7 @@ export function DashboardPage() {
 
   const sub: Record<string, string> = {
     'assets.type': 'From hardware inventory', 'assets.trend': 'Green bars = newly discovered', 'security.posture': 'Windows devices · click a colour to list devices',
-    'assets.seen': 'Online = agent checked in (45 min); otherwise last scan or inventory', 'agents.health': 'Online = checked in within 45 min; not seen recently = up to 7 days', 'hw.free': 'Lowest free space on any volume', 'scans.results': `${k?.scans30 ?? 0} scans in the last 30 days`,
+    'assets.seen': 'Online = agent checked in (45 min); otherwise last scan or inventory', 'assets.offline': 'No agent check-in, scan or inventory for that long', 'agents.health': 'Online = checked in within 45 min; not seen recently = up to 7 days', 'hw.free': 'Lowest free space on any volume', 'scans.results': `${k?.scans30 ?? 0} scans in the last 30 days`,
     'network.types': net.data ? `${net.data.devices} device(s) · ${net.data.links} LLDP/CDP links` : '',
     'network.management': 'Switches by how they can be managed', 'network.ports': 'Ethernet ports of managed switches and routers',
   };
@@ -619,6 +627,17 @@ function CustomizeDialog({ layout, allowed, onClose, onSave }: { layout: Layout;
         <div className="body form-v">
           {error && <Callout tone="crit" icon="alert">The layout was not saved: {error}</Callout>}
           <small className="muted">Tick the charts you want, choose how each is drawn (share bar, bar, column or pie), drag them (or use the arrows) to change the order, and choose which ones are wide. Saved reports can be added as charts too. Saved for your account.</small>
+          {/* Build 169: the saved-report picker sits above the list (always visible); an added report goes to the top. */}
+          <label className="cz-add">
+            <span>Add a Saved Report</span>
+            <select className="in" value="" disabled={addable.length === 0} onChange={(e) => {
+              const r = addable.find((x) => x.id === e.target.value);
+              if (r) setItems((xs) => [{ id: `report:${r.id}`, reportId: r.id, title: r.name, wide: false, chart: 'bar' as ChartKind, on: true }, ...xs]);
+            }}>
+              <option value="">{reports.loading ? 'Loading reports…' : addable.length === 0 ? 'No other saved reports' : 'Choose a report…'}</option>
+              {addable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </label>
           <ul className="cz-list">
             {items.map((it, i) => {
               const def = defFor(it)!;
@@ -642,17 +661,6 @@ function CustomizeDialog({ layout, allowed, onClose, onSave }: { layout: Layout;
               );
             })}
           </ul>
-          {addable.length > 0 && (
-            <label className="stack-label">Add a saved report
-              <select className="in" value="" onChange={(e) => {
-                const r = addable.find((x) => x.id === e.target.value);
-                if (r) setItems((xs) => [...xs, { id: `report:${r.id}`, reportId: r.id, title: r.name, wide: false, chart: 'bar' as ChartKind, on: true }]);
-              }}>
-                <option value="">Choose a report…</option>
-                {addable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
-            </label>
-          )}
         </div>
         <footer>
           <button type="button" className="btn" style={{ marginRight: 'auto' }} disabled={busy} onClick={() => void save(DEFAULT_LAYOUT)}>Reset to default</button>

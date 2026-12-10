@@ -288,7 +288,7 @@ public static class PatchEndpoints
                 SELECT j.id, j.created_at, j.name, j.note, j.reboot, j.all_missing, cardinality(j.patch_ids), pol.name, u.email,
                        count(d.asset_id), count(*) FILTER (WHERE d.skipped IS NOT NULL),
                        count(*) FILTER (WHERE x.status IN ('queued','sent')), count(*) FILTER (WHERE x.status = 'running'),
-                       count(*) FILTER (WHERE x.status = 'succeeded'), count(*) FILTER (WHERE x.status IN ('failed','expired')), COALESCE(sum(d.patches), 0), j.source, j.purpose
+                       count(*) FILTER (WHERE x.status = 'succeeded'), count(*) FILTER (WHERE x.status IN ('failed','expired')), COALESCE(sum(d.patches), 0), j.source, j.purpose, j.patch_ids
                   FROM zentriq.patch_jobs j
                   LEFT JOIN zentriq.patch_policies pol ON pol.id = j.policy_id
                   LEFT JOIN zentriq.users u ON u.id = j.created_by
@@ -304,6 +304,8 @@ public static class PatchEndpoints
                     id = r.GetGuid(0), createdAt = r.GetFieldValue<DateTimeOffset>(1), name = r.GetString(2), note = S(r, 3), reboot = r.GetString(4), allMissing = r.GetBoolean(5),
                     chosen = r.GetInt32(6), policy = S(r, 7), createdBy = S(r, 8), devices = r.GetInt64(9), skipped = r.GetInt64(10), waiting = r.GetInt64(11), running = r.GetInt64(12),
                     succeeded = r.GetInt64(13), failed = r.GetInt64(14), patches = r.GetInt64(15), source = r.GetString(16), purpose = r.GetString(17),
+                    // Build 169: the updates of the deployment, so the chosen devices can be patched again with them.
+                    patchIds = r.GetFieldValue<string[]>(18),
                 });
             return Results.Ok(list);
         });
@@ -311,7 +313,7 @@ public static class PatchEndpoints
         g.MapGet("/jobs/{id:guid}", async (Guid id, NpgsqlDataSource ds, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
-                SELECT d.asset_id, COALESCE(a.hostname, host(a.primary_ip)), d.skipped, d.patches, x.id, x.status, x.detail, x.requested_at, x.sent_at, x.completed_at
+                SELECT d.asset_id, COALESCE(a.hostname, host(a.primary_ip)), d.skipped, d.patches, x.id, x.status, x.detail, x.requested_at, x.sent_at, x.completed_at, a.os_family
                   FROM zentriq.patch_job_devices d JOIN zentriq.assets a ON a.id = d.asset_id LEFT JOIN zentriq.asset_actions x ON x.id = d.action_id
                  WHERE d.job_id = @id ORDER BY lower(a.hostname)
                 """);
@@ -324,7 +326,7 @@ public static class PatchEndpoints
                 list.Add(new
                 {
                     assetId = r.GetGuid(0), device = S(r, 1), patches = r.GetInt32(3), status = skipped is not null ? "skipped" : S(r, 5) ?? "unknown", detail = skipped ?? S(r, 6),
-                    actionId = G(r, 4), requestedAt = T(r, 7), sentAt = T(r, 8), completedAt = T(r, 9),
+                    actionId = G(r, 4), requestedAt = T(r, 7), sentAt = T(r, 8), completedAt = T(r, 9), os = S(r, 10),
                 });
             }
             return Results.Ok(list);

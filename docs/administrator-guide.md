@@ -87,9 +87,11 @@ Report columns are ordered in the report builder.
 ## Dashboard
 
 *Customize* (top right) shows, hides and reorders the charts and makes any of them wide; the layout is saved per user
-(*Reset to default* restores it). Every chart is interactive: hover for values, click a slice, bar or colour to open
+(*Reset to default* restores it). *Add a Saved Report* (build 169) sits at the top of the Customize dialog, above the
+list of charts; a report you add appears first in the list. Every chart is interactive: hover for values, click a slice, bar or colour to open
 Asset Inventory filtered to exactly those devices (the filter is shown as a chip you can clear). Charts include device
-type, inventory coverage, last contact / offline, operating systems, security posture, agent health, most installed
+type, inventory coverage, last contact / offline, **devices offline** (more than 7, 15, 30, 60 and 90 days; build 169),
+operating systems, security posture, agent health, most installed
 software, processor cores and models, memory, disk capacity, free disk space, manufacturers, discovery results and
 licence use.
 
@@ -100,8 +102,9 @@ printable and e-mailed monthly. See [Executive Summary](executive-summary.md).
 
 *Last contact* on Asset Inventory and on each asset shows **Online** when the device's agent checked in within 30
 minutes, otherwise **Offline N days** since the last agent check-in, scan response or inventory (amber under 7 days,
-red from 7 days). Filter with *Last contact: Offline 1+/7+/30+/90+ days*; the dashboard tile *Offline 7+ days* opens
-that list.
+red from 7 days). Filter with *Last contact: Offline more than 1, 7, 15, 30, 60 or 90 days* (build 169); the dashboard
+tile *Offline 7+ days* and each bar of the *Devices offline* chart open that list. The same ranges are built-in reports
+(*Devices offline more than 7 … 90 days*, *Devices offline by time*) and the report column *Offline for*.
 
 ## Software uninstall
 
@@ -148,7 +151,12 @@ Complete removal (irreversible – take and export a backup first):
   configuration and how-to from the documentation and, read-only, from this server. Documentation search by default;
   Claude (your API key) or a local model in *System Settings › Zentriq Assistant*. See [assistant.md](assistant.md).
 * **Refresh** (build 143): every page header has a *Refresh* button that reloads the page's lists and figures without
-  leaving the page; filters, search and paging stay as they are.
+  leaving the page; filters, search and paging stay as they are. From build 169 it also reloads saved reports on the
+  dashboard, the print pages (asset labels, hand-over form) and *My account*.
+* **Column filters** (build 169): every list has a filter button in each column header. It lists the values shown in
+  that column with how many rows have each; tick the values to keep (*Only* keeps one, *All* / *None*, a search box for
+  long lists). Active filters appear as chips above the list with *Showing N of M* and *Clear filters*. Filters work on
+  what the cells display, so they apply to every list; on lists with pages they filter the rows of the current page.
 * **Counts that open lists**: a summary tile with an arrow opens the list it counts with the matching filter (for example
   *Patch Management › Missing Critical / Security* opens the devices missing critical or security updates); tiles that
   only inform do not react to the pointer.

@@ -1,5 +1,6 @@
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '../api/client';
 import { refreshPage } from '../app/useApi';
 import { NAV, type NavItem } from '../app/nav';
@@ -182,6 +183,8 @@ export interface Column<T> {
   fixed?: boolean;
   /** Name in the column chooser when the label is not plain text. */
   title?: string;
+  /** Column filter (build 169): false hides the filter button of this column. */
+  filter?: boolean;
 }
 
 /** A click on the row itself (not on a link, button or box inside it). */
@@ -190,22 +193,142 @@ const rowClick = <T,>(onRow: ((row: T) => void) | undefined, row: T) => onRow &&
   onRow(row);
 });
 
-export function DataTable<T extends { id: string | number }>({ columns, rows, empty = 'No records.', onRow, rowTitle }: {
+const EMPTY_VALUE = '(Empty)';
+const cellValue = (s: string | undefined) => (s && s.trim() ? s : EMPTY_VALUE);
+const sameTexts = (a: Record<string, string[]>, b: Record<string, string[]>) => {
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => { const x = a[k], y = b[k]; return !!y && x!.length === y.length && x!.every((v, i) => v === y[i]); });
+};
+
+/** Popover of one column's values: tick the values to show; search narrows the list. */
+function ColumnFilter({ label, values, selected, at, onChange, onClose }: {
+  label: string; values: [string, number][]; selected: Set<string> | undefined; at: DOMRect; onChange: (next: Set<string> | undefined) => void; onClose: () => void;
+}) {
+  const [q, setQ] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest('.th-filter')) onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const away = () => onClose();
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key, true);
+    window.addEventListener('resize', away);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', away); };
+  }, [onClose]);
+  const all = values.map(([v]) => v);
+  const isOn = (v: string) => !selected || selected.has(v);
+  const set = (next: Set<string>) => onChange(next.size === all.length && all.every((v) => next.has(v)) ? undefined : next);
+  const toggle = (v: string) => { const n = new Set(selected ?? all); if (n.has(v)) n.delete(v); else n.add(v); set(n); };
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? values.filter(([v]) => v.toLowerCase().includes(needle)) : values;
+  const left = Math.max(8, Math.min(at.left, window.innerWidth - 296));
+  const top = Math.min(at.bottom + 4, window.innerHeight - 120);
+  return (
+    <div className="col-filter" ref={ref} role="dialog" aria-label={`Filter ${label}`} style={{ position: 'fixed', left, top, maxHeight: Math.max(160, window.innerHeight - top - 12) }}>
+      <div className="col-filter-head">
+        <b>{label}</b>
+        <input className="in sm" autoFocus placeholder="Search values…" value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${label} values`} />
+        <div className="col-filter-acts">
+          <button type="button" className="link-btn" onClick={() => onChange(undefined)}>All</button>
+          <button type="button" className="link-btn" onClick={() => onChange(new Set())}>None</button>
+          {needle && shown.length > 0 && <button type="button" className="link-btn" onClick={() => set(new Set(shown.map(([v]) => v)))}>Only matching ({shown.length})</button>}
+        </div>
+      </div>
+      <ul className="col-filter-list">
+        {shown.slice(0, 200).map(([v, n]) => (
+          <li key={v}>
+            <label className="row-check">
+              <input type="checkbox" checked={isOn(v)} onChange={() => toggle(v)} />
+              <span className={v === EMPTY_VALUE ? 'faint' : undefined} title={v}>{v}</span>
+              <small className="faint">{n}</small>
+            </label>
+            <button type="button" className="link-btn only" onClick={() => set(new Set([v]))} title={`Show only ${v}`}>Only</button>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="faint">No values match.</li>}
+        {shown.length > 200 && <li className="faint">{shown.length - 200} more: search to narrow the list.</li>}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * A table. Every column with values gets a filter in its header (build 169): click it, tick the values to show.
+ * Filters work on what each cell displays, so they apply to any list without per-page code; on paged lists they
+ * filter the rows of the current page.
+ */
+export function DataTable<T extends { id: string | number }>({ columns, rows, empty = 'No records.', onRow, rowTitle, filters: filterable = true }: {
   columns: Column<T>[]; rows: T[]; empty?: string;
   /** Makes rows clickable (e.g. to open the details). */
   onRow?: (row: T) => void; rowTitle?: string;
+  /** Column filters in the headers (default on). */
+  filters?: boolean;
 }) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  const [texts, setTexts] = useState<Record<string, string[]>>({});
+  const [active, setActive] = useState<Record<string, Set<string>>>({});
+  const [open, setOpen] = useState<{ key: string; at: DOMRect } | null>(null);
+  // Read what each cell displays after rendering (hidden rows too), so filters match what people see.
+  useLayoutEffect(() => {
+    const tb = body.current;
+    if (!tb || !filterable) return;
+    const next: Record<string, string[]> = {};
+    tb.querySelectorAll<HTMLTableRowElement>('tr[data-k]').forEach((tr) => {
+      next[tr.dataset.k!] = Array.from(tr.cells).map((td) => (td.textContent ?? '').replace(/\s+/g, ' ').trim());
+    });
+    setTexts((prev) => (sameTexts(prev, next) ? prev : next));
+  });
+  const canFilter = (c: Column<T>) => filterable && c.filter !== false && !c.fixed && c.key !== 'sel' && c.key !== 'x' && c.label !== '' && rows.length > 1;
+  const valuesOf = (i: number): [string, number][] => {
+    const m = new Map<string, number>();
+    rows.forEach((r) => { const v = cellValue(texts[String(r.id)]?.[i]); m.set(v, (m.get(v) ?? 0) + 1); });
+    return [...m.entries()].sort((a, b) => (a[0] === EMPTY_VALUE ? 1 : b[0] === EMPTY_VALUE ? -1 : b[1] - a[1] || a[0].localeCompare(b[0], undefined, { numeric: true })));
+  };
+  const activeKeys = Object.keys(active).filter((k) => columns.some((c) => c.key === k));
+  const visible = (r: T) => activeKeys.every((k) => {
+    const i = columns.findIndex((c) => c.key === k);
+    const tx = texts[String(r.id)];
+    return !tx || active[k]!.has(cellValue(tx[i]));
+  });
+  const shown = activeKeys.length ? rows.filter(visible).length : rows.length;
+  const setFilter = (key: string, next: Set<string> | undefined) => setActive((a) => { const n = { ...a }; if (next) n[key] = next; else delete n[key]; return n; });
+  const nameOf = (c: Column<T>) => c.title ?? (typeof c.label === 'string' ? titleCase(c.label) : c.key);
+  const openCol = open ? columns.findIndex((c) => c.key === open.key) : -1;
   return (
     <div className="tbl-wrap">
+      {activeKeys.length > 0 && (
+        <div className="tbl-filters" role="status">
+          <Icon name="filter" size={13} />
+          {activeKeys.map((k) => {
+            const c = columns.find((x) => x.key === k)!;
+            const s = active[k]!;
+            return <span key={k} className="ex-chip on">{nameOf(c)}: {s.size === 1 ? [...s][0] : `${s.size} values`}
+              <button type="button" aria-label={`Remove the ${nameOf(c)} filter`} onClick={() => setFilter(k, undefined)}><Icon name="x" size={11} /></button></span>;
+          })}
+          <span className="muted">Showing {shown.toLocaleString()} of {rows.length.toLocaleString()}</span>
+          <button type="button" className="link-btn" onClick={() => setActive({})}>Clear filters</button>
+        </div>
+      )}
       <table className="t">
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key}>{tc(c.label)}</th>
+              <th key={c.key}>
+                {canFilter(c) ? (
+                  <span className="th-f">
+                    {tc(c.label)}
+                    <button type="button" className={`th-filter${active[c.key] ? ' on' : ''}`} aria-label={`Filter by ${nameOf(c)}`} aria-expanded={open?.key === c.key}
+                      title={active[c.key] ? `Filtered: ${active[c.key]!.size} value(s)` : `Filter by ${nameOf(c)}`}
+                      onClick={(e) => { const at = e.currentTarget.getBoundingClientRect(); setOpen(open?.key === c.key ? null : { key: c.key, at }); }}>
+                      <Icon name="filter" size={11} />
+                    </button>
+                  </span>
+                ) : tc(c.label)}
+              </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="empty-cell">
@@ -214,7 +337,7 @@ export function DataTable<T extends { id: string | number }>({ columns, rows, em
             </tr>
           ) : (
             rows.map((r) => (
-              <tr key={r.id} className={onRow ? 'clickable' : undefined} title={onRow ? rowTitle : undefined} onClick={rowClick(onRow, r)}
+              <tr key={r.id} data-k={String(r.id)} hidden={activeKeys.length > 0 && !visible(r)} className={onRow ? 'clickable' : undefined} title={onRow ? rowTitle : undefined} onClick={rowClick(onRow, r)}
                 tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r); } : undefined}>
                 {columns.map((c) => (
                   <td key={c.key} className={c.className}>
@@ -224,8 +347,20 @@ export function DataTable<T extends { id: string | number }>({ columns, rows, em
               </tr>
             ))
           )}
+          {rows.length > 0 && shown === 0 && (
+            <tr>
+              <td colSpan={columns.length} className="empty-cell">
+                No rows match the filters. <button type="button" className="link-btn" onClick={() => setActive({})}>Clear filters</button>
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
+      {open && openCol >= 0 && createPortal(
+        <ColumnFilter label={nameOf(columns[openCol]!)} values={valuesOf(openCol)} selected={active[open.key]} at={open.at}
+          onChange={(next) => setFilter(open.key, next)} onClose={() => setOpen(null)} />,
+        document.body,
+      )}
     </div>
   );
 }

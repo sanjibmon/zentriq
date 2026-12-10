@@ -32,6 +32,7 @@ public static class ReportCatalog
     };
 
     private const string LastContact = "GREATEST(ag.last_checkin_at, a.last_seen_at)";
+    private const string OfflineDaysExpr = $"floor(extract(epoch FROM now() - {LastContact}) / 86400)::int";
     private const string AgentJoin = """
         LEFT JOIN LATERAL (SELECT r.id, r.agent_version, r.last_checkin_at FROM zentriq.agent_registrations r
                             WHERE r.asset_id = a.id AND r.status = 'active' ORDER BY r.last_checkin_at DESC NULLS LAST LIMIT 1) ag ON true
@@ -91,6 +92,8 @@ public static class ReportCatalog
                 new("first_seen", "First seen", ReportColumnType.Date, "a.first_seen_at", "Coverage"),
                 new("last_contact", "Last contact", ReportColumnType.Date, LastContact, "Coverage"),
                 new("offline_days", "Days offline", ReportColumnType.Number, $"floor(extract(epoch FROM now() - {LastContact}) / 86400)::int", "Coverage"),
+                // Build 169: how long the device has been offline, in the dashboard's ranges (7, 15, 30, 60, 90 days).
+                new("offline_for", "Offline for", ReportColumnType.Text, $"CASE WHEN {LastContact} IS NULL THEN 'Never seen' WHEN {OfflineDaysExpr} >= 90 THEN '90 days or more' WHEN {OfflineDaysExpr} >= 60 THEN '60–89 days' WHEN {OfflineDaysExpr} >= 30 THEN '30–59 days' WHEN {OfflineDaysExpr} >= 15 THEN '15–29 days' WHEN {OfflineDaysExpr} >= 7 THEN '7–14 days' ELSE 'Less than 7 days' END", "Coverage"),
                 new("last_inventory", "Last inventory", ReportColumnType.Date, "a.last_inventory_at", "Coverage"),
                 new("software_count", "Applications", ReportColumnType.Number, "(SELECT count(*) FROM zentriq.software_inventory s WHERE s.asset_id = a.id)", "Software"),
                 new("open_vulns", "Open vulnerabilities", ReportColumnType.Number, "(SELECT count(*) FROM zentriq.vuln_findings f WHERE f.asset_id = a.id AND f.status IN ('open','in_progress'))", "Security"),

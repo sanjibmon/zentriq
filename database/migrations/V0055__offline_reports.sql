@@ -1,0 +1,15 @@
+-- Build 169: built-in reports for devices offline more than 7, 15, 30, 60 and 90 days, and a summary by time offline.
+-- "Days offline" counts from the last contact (agent check-in, scan or inventory), like the dashboard.
+INSERT INTO report_definitions (name, dataset, shared, system, description, definition) VALUES
+ ('Devices offline by time', 'assets', true, true, 'Active devices by how long they have been offline (less than 7 days … 90 days or more).',
+  '{"columns":["offline_for"],"groupBy":["offline_for"],"aggregates":[{"fn":"min","column":"offline_days"}],"filters":[],"sort":[{"column":"agg_min_offline_days","dir":"asc"}],"chart":"column"}'),
+ ('Devices offline more than 7 days', 'assets', true, true, 'Active devices with no agent check-in, scan or inventory for more than 7 days, longest first.',
+  '{"columns":["hostname","ip","category","os","department","asset_location","agent","last_contact","offline_days"],"filters":[{"column":"offline_days","op":"gte","value":"7"}],"sort":[{"column":"offline_days","dir":"desc"}]}'),
+ ('Devices offline more than 15 days', 'assets', true, true, 'Active devices with no agent check-in, scan or inventory for more than 15 days, longest first.',
+  '{"columns":["hostname","ip","category","os","department","asset_location","agent","last_contact","offline_days"],"filters":[{"column":"offline_days","op":"gte","value":"15"}],"sort":[{"column":"offline_days","dir":"desc"}]}'),
+ ('Devices offline more than 30 days', 'assets', true, true, 'Active devices with no agent check-in, scan or inventory for more than 30 days, longest first.',
+  '{"columns":["hostname","ip","category","os","department","asset_location","agent","last_contact","offline_days"],"filters":[{"column":"offline_days","op":"gte","value":"30"}],"sort":[{"column":"offline_days","dir":"desc"}]}'),
+ ('Devices offline more than 60 days', 'assets', true, true, 'Active devices with no agent check-in, scan or inventory for more than 60 days, longest first.',
+  '{"columns":["hostname","ip","category","os","department","asset_location","agent","last_contact","offline_days"],"filters":[{"column":"offline_days","op":"gte","value":"60"}],"sort":[{"column":"offline_days","dir":"desc"}]}'),
+ ('Devices offline more than 90 days', 'assets', true, true, 'Active devices with no agent check-in, scan or inventory for more than 90 days, longest first.',
+  '{"columns":["hostname","ip","category","os","department","asset_location","agent","last_contact","offline_days"],"filters":[{"column":"offline_days","op":"gte","value":"90"}],"sort":[{"column":"offline_days","dir":"desc"}]}');

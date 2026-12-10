@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { useApi } from '../../app/useApi';
 import { Link } from '../../app/router';
 import { CategoryChart, type ChartKind } from '../../components/charts';
 import { cellText, errorText, type ReportDetail, type RunResult } from '../reports/types';
@@ -9,23 +9,15 @@ import { cellText, errorText, type ReportDetail, type RunResult } from '../repor
  * short table. The report is run with the viewer's permissions; a report they cannot open shows a message.
  */
 export function ReportWidget({ reportId, chart, tick }: { reportId: string; chart?: ChartKind; tick: number }) {
-  const [report, setReport] = useState<ReportDetail | null>(null);
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const r = await api.get<ReportDetail>(`/reports/${reportId}`);
-        const res = await api.post<RunResult>('/reports/run', { dataset: r.dataset, definition: r.definition, limit: 25 });
-        if (alive) { setReport(r); setResult(res); setError(null); }
-      } catch (e) {
-        if (alive) setError(errorText(e));
-      }
-    })();
-    return () => { alive = false; };
+  // useApi: the page's Refresh button reloads saved reports too (build 169).
+  const run = useApi(async () => {
+    const r = await api.get<ReportDetail>(`/reports/${reportId}`);
+    const res = await api.post<RunResult>('/reports/run', { dataset: r.dataset, definition: r.definition, limit: 25 });
+    return { report: r, result: res };
   }, [reportId, tick]);
+  const error = run.error ? errorText(run.error) : null;
+  const report = run.data?.report ?? null;
+  const result = run.data?.result ?? null;
 
   if (error) return <div className="chart-empty">This report is not available: {error}</div>;
   if (!report || !result) return <div className="chart-empty">Loading…</div>;

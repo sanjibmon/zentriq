@@ -565,9 +565,9 @@ export interface DirectoryObject {
 
 export interface KC { key: string; count: number }
 export interface Overview {
-  kpi: Record<'assets' | 'servers' | 'endpoints' | 'networkDevices' | 'inventoried' | 'withAgent' | 'agentsOnline' | 'agents' | 'virtual' | 'stale' | 'newLast7' | 'retired' | 'softwareTitles' | 'softwareInstalls' | 'scans30' | 'lowDisk', number> & { offline7?: number };
+  kpi: Record<'assets' | 'servers' | 'endpoints' | 'networkDevices' | 'inventoried' | 'withAgent' | 'agentsOnline' | 'agents' | 'virtual' | 'stale' | 'newLast7' | 'retired' | 'softwareTitles' | 'softwareInstalls' | 'scans30' | 'lowDisk', number> & { offline7?: number; offline15?: number; offline30?: number; offline60?: number; offline90?: number };
   byCategory: KC[]; byOs: KC[]; byInventory: KC[]; byCriticality: KC[]; byType: KC[]; byManufacturer: KC[]; coverage: KC[]; agentHealth: KC[];
-  ram: KC[]; topSoftware: KC[]; scanResults: KC[]; seen: KC[]; cores: KC[]; cpu: KC[]; disk: KC[]; free: KC[]; byDepartment?: KC[]; byLocation?: KC[];
+  ram: KC[]; topSoftware: KC[]; scanResults: KC[]; seen: KC[]; offline?: { days: number; count: number }[]; cores: KC[]; cpu: KC[]; disk: KC[]; free: KC[]; byDepartment?: KC[]; byLocation?: KC[];
   posture: { key: string; yes: number; no: number; unknown: number }[];
   trend: { day: string; new: number; total: number }[];
   generatedAt: string;

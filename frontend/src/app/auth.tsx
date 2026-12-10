@@ -7,6 +7,8 @@ interface AuthValue {
   me: Me | null;
   checking: boolean;
   refresh: () => Promise<Me | null>;
+  /** Reloads the signed-in user (permissions, licence) without signing out on a network error (page Refresh, build 169). */
+  reload: () => Promise<void>;
   logout: () => Promise<void>;
   can: (permission: string) => boolean;
 }
@@ -30,6 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const reload = useCallback(async () => {
+    try { setMe(await api.get<Me>('/auth/me')); } catch (e) { if (e instanceof ApiError && e.status === 401) setMe(null); }
+  }, []);
+
   useEffect(() => {
     installActivityTracking();
     // The server ended the session: after inactivity (e.g. the computer slept), say so on the sign-in page.
@@ -46,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const can = useCallback((p: string) => !!me?.permissions.includes(p), [me]);
-  return <AuthContext.Provider value={{ me, checking, refresh, logout, can }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ me, checking, refresh, reload, logout, can }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthValue {

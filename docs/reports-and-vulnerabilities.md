@@ -51,7 +51,7 @@ You can only pick columns from a fixed catalogue (`ReportCatalog.cs`). Each colu
 
 **Add to dashboard** puts a saved report on your dashboard: summary reports as a chart, detail reports as a short table. It runs with the permissions of whoever looks at the dashboard. You can also add saved reports under Dashboard › Customize.
 
-There are 22 built-in reports, and they are read-only. They include *Vulnerability summary by severity*, *Windows updates missing*, *Overdue vulnerabilities*, *Vulnerability aging*, *Most vulnerable devices*, *Hardware summary by model*, *New devices per month*, *Software catalogue*, *Audit trail (30 days)* and *Discovery results (30 days)*. To change one, use **Save as…** to make your own copy. Administrators can still schedule the built-in reports.
+There are 28 built-in reports, and they are read-only. They include *Vulnerability summary by severity*, *Windows updates missing*, *Overdue vulnerabilities*, *Vulnerability aging*, *Most vulnerable devices*, *Hardware summary by model*, *New devices per month*, *Software catalogue*, *Audit trail (30 days)*, *Discovery results (30 days)*, and (build 169) *Devices offline by time* and *Devices offline more than 7 / 15 / 30 / 60 / 90 days*. The Assets data source has the column *Offline for* (less than 7 days, 7–14, 15–29, 30–59, 60–89, 90 days or more) next to *Days offline*. To change one, use **Save as…** to make your own copy. Administrators can still schedule the built-in reports.
 
 ### Scheduling and delivery
 

@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import { useAuth } from '../../app/auth';
+import { usePageRefresh } from '../../app/useApi';
 import { Callout, PageHead, Panel, Pill } from '../../components/ui';
 import { errorText } from '../discovery/DirectoryPanel';
 import { MfaSetup } from './MfaSetup';
 
 /** My account: password and two-step verification. */
 export function AccountPage() {
-  const { me, refresh } = useAuth();
+  const { me, refresh, reload } = useAuth();
   const [msg, setMsg] = useState<string | null>(null);
+  usePageRefresh(() => void reload());
   if (!me) return null;
   return (
     <>
-      <PageHead title="My account" refresh={false} desc={`${me.displayName} · ${me.email}`} />
+      <PageHead title="My account" desc={`${me.displayName} · ${me.email}`} />
       {msg && <Callout tone="ok" icon="info">{msg}</Callout>}
       <Panel title="Two-step verification (MFA)" right={<Pill tone={me.mfaEnabled ? 'ok' : 'warn'}>{me.mfaEnabled ? 'On' : 'Off'}</Pill>}>
         {me.mfaEnabled

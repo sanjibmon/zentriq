@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 
 export interface ApiState<T> {
@@ -46,4 +46,17 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[]): ApiState<T> 
     };
   }, []);
   return { data, error, loading, reload: () => setTick((t) => t + 1) };
+}
+
+/** Runs `fn` when the page's Refresh button is pressed (for data that does not come from useApi; build 169). */
+export function usePageRefresh(fn: () => void) {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    const f = () => ref.current();
+    refreshers.add(f);
+    return () => {
+      refreshers.delete(f);
+    };
+  }, []);
 }

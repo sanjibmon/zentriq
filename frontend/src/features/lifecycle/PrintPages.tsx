@@ -4,7 +4,7 @@ import { Link, useRouter } from '../../app/router';
 import { useApi } from '../../app/useApi';
 import { CompanyLogo } from '../../components/CompanyLogo';
 import { Icon } from '../../components/Icon';
-import { ErrorBox, fmt, Loading } from '../../components/ui';
+import { ErrorBox, fmt, Loading, RefreshButton } from '../../components/ui';
 import type { LcAsset } from './types';
 
 interface Label { id: string; tag: string | null; name: string | null; serial: string | null; model: string | null; class: string | null; url: string; qrSvg: string }
@@ -20,6 +20,7 @@ export function LabelsPage() {
         <Link className="btn" to="/lifecycle?tab=assets">← Asset Lifecycle</Link>
         <span className="muted">{labels.data?.length ?? 0} label(s). Print on A4 label sheets (3 × 8, 70 × 37 mm) or plain paper; scanning the code opens the asset.</span>
         <span style={{ marginLeft: 'auto' }} />
+        <RefreshButton />
         <button className="btn primary" onClick={() => window.print()}><Icon name="report" size={13} /> Print</button>
       </div>
       <ErrorBox error={labels.error} />
@@ -55,6 +56,7 @@ export function HandoverPage() {
       <div className="no-print toolbar-row">
         <Link className="btn" to={`/lifecycle?tab=people&person=${encodeURIComponent(person)}`}>← {person}</Link>
         <span style={{ marginLeft: 'auto' }} />
+        <RefreshButton />
         <button className="btn primary" onClick={() => window.print()}><Icon name="report" size={13} /> Print / save as PDF</button>
       </div>
       <ErrorBox error={h.error} />
