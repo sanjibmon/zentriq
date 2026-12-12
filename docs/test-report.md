@@ -1,6 +1,40 @@
 # Test report
 
-Latest: GitHub Actions run 48964623188, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 48988933853, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.171` (pre-release, **unsigned**), package version **1.1.1.171**, commit `069452a`.
+Results: unit + PostgreSQL integration tests **589 PASS** (591, 2 skipped); installer acceptance **105 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 55);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.465.62.0) **clean**.
+
+New in build 171: choosing devices. **Install on chosen devices of one update**: in Patch Management, Missing
+Updates, an update's device list now has a checkbox on each device that still misses or failed the update, a Find
+box, quick selections (all missing, failed, or the devices found) and **Install On Selected**, next to Install On
+All. **Type-ahead device search**: wherever devices are picked by name (Devices I choose in the Install and Deploy
+dialogs, scripts, deployment groups and packages, patch staging, accessories), matching device names are suggested
+from the first letter typed, with the IP address, operating system and department shown, keyboard selection, and
+devices already chosen left out.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `3b2965f6c68b919c9a75d1d29d3402276259ea183f1b4c2007fca02c6e6d2565` |
+| Zentriq.msi | `572bc5c0f9b4f5a5d7ef3d3add5875c65e4e350324be290efebffe80176bf834` |
+| ZentriqAgent-x64.msi | `8c07ef98d00f7ea4e776ba6268b2a8a3bb551d2a8ee38c9ef2df45da03ae05f9` |
+| zentriq-agent-macos-arm64.pkg | `0249ea66da39c407b83bd3e8826af0e21fd4eeb376438e86aa9ef59f3592bec4` |
+| zentriq-agent-macos-x64.pkg | `be1346c1e3d989dfcd0f791c1c7598af0ed870c86a4cdcb680d0a877a69c7a4d` |
+| zentriq-agent-linux-x64.deb | `1dc48e8674af6db56c23a1bb9812caf664100fdd02d36907a1fe6db15a193b5c` |
+| zentriq-agent-linux-x64.rpm | `f23a03a11f3f9fbe1c0a9de1b10fe33a894989ee054186d2a21e210fa78c7db8` |
+| zentriq-agent-linux-x64.tar.gz | `22b35f466e2c78833f95f6c27cab6ed80e87dd4f52da86892551d53510c8c350` |
+| zentriq-agent-linux-arm64.deb | `8e30484e9d97a0f06a6edf5291e35e915c37e40868f202ebf667de02aaffad7c` |
+| zentriq-agent-linux-arm64.rpm | `d1a67b97159579328c509d4ef88804636dc6942aa362817597b24a4e526f1ca5` |
+| zentriq-agent-linux-arm64.tar.gz | `1e78a3b1c87efac0439bffc89e5737d5e329baca066009ad845744637bdb8db2` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `bb2902ec68c9ee48377cb5f8ae2d2ab641da0c3a749e374f1a9221c23809c3bf` |
+| Zentriq-1.1.1-docs.zip | `a78bb793ec4adc6751fab060ca52b0d38a72a476bf87f3c527d5586219d3850d` |
+
+## Build 170
+
+GitHub Actions run 48964623188, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.170` (pre-release, **unsigned**), package version **1.1.1.170**, commit `aa6d2aa`.
 Results: unit + PostgreSQL integration tests **589 PASS** (591, 2 skipped); installer acceptance **105 passed, 0
