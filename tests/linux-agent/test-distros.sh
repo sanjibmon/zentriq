@@ -23,10 +23,12 @@ cases=(
   "amazonlinux:2023|rpm|amzn|rhel|server|Amazon Linux 2023|"
 )
 
+# zypper exits 106 when a repository could not be refreshed (an openSUSE mirror outage) even though the local
+# package installed; that counts as installed when rpm confirms it.
 install_cmd() {  # format
   case "$1" in
     deb) echo 'apt-get update -qq >/dev/null && apt-get install -y -qq /pkg/zentriq-agent-linux-x64.deb >/tmp/install.log 2>&1 || { cat /tmp/install.log; exit 1; }' ;;
-    rpm) echo 'if command -v dnf >/dev/null; then dnf install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1; elif command -v zypper >/dev/null; then zypper --non-interactive install --allow-unsigned-rpm /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1; else yum install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1; fi || { cat /tmp/install.log; exit 1; }' ;;
+    rpm) echo 'if command -v dnf >/dev/null; then dnf install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1; elif command -v zypper >/dev/null; then { zypper --non-interactive install --allow-unsigned-rpm /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1 || { [ $? -eq 106 ] && rpm -q zentriq-agent >/dev/null; }; }; else yum install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/install.log 2>&1; fi || { cat /tmp/install.log; exit 1; }' ;;
     tar) echo '(command -v tar >/dev/null || (apt-get update -qq && apt-get install -y -qq tar gzip) >/dev/null) && mkdir -p /tmp/x && tar -xzf /pkg/zentriq-agent-linux-x64.tar.gz -C /tmp/x && /tmp/x/zentriq-agent/install.sh' ;;
   esac
 }

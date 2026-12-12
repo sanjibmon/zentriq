@@ -29,7 +29,7 @@ for c in "${cases[@]}"; do
   echo "==== $id $label"
   case "$format" in
     deb) agent_install='apt-get update -qq >/dev/null && apt-get install -y -qq /pkg/zentriq-agent-linux-x64.deb >/tmp/i.log 2>&1 || { cat /tmp/i.log; exit 1; }' ;;
-    rpm) agent_install='if command -v zypper >/dev/null; then zypper --non-interactive install --allow-unsigned-rpm /pkg/zentriq-agent-linux-x64.rpm >/tmp/i.log 2>&1; else dnf install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/i.log 2>&1; fi || { cat /tmp/i.log; exit 1; }' ;;
+    rpm) agent_install='if command -v zypper >/dev/null; then { zypper --non-interactive install --allow-unsigned-rpm /pkg/zentriq-agent-linux-x64.rpm >/tmp/i.log 2>&1 || { [ $? -eq 106 ] && rpm -q zentriq-agent >/dev/null; }; }; else dnf install -y -q /pkg/zentriq-agent-linux-x64.rpm >/tmp/i.log 2>&1; fi || { cat /tmp/i.log; exit 1; }' ;;
   esac
   if [ "$install" = "dpkg-i" ]; then
     get_zip='apt-get download zip >/dev/null 2>&1 && dpkg -i ./zip_*.deb'
