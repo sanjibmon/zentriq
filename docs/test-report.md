@@ -1,6 +1,47 @@
 # Test report
 
-Latest: GitHub Actions run 48262706708, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 48964623188, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.170` (pre-release, **unsigned**), package version **1.1.1.170**, commit `aa6d2aa`.
+Results: unit + PostgreSQL integration tests **589 PASS** (591, 2 skipped); installer acceptance **105 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 55);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.465.58.0) **clean**.
+
+New in builds 169 and 170: offline ranges, column filters, repeat patching and Refresh everywhere. **Devices
+offline**: the dashboard has a Devices offline chart (more than 7, 15, 30, 60 and 90 days, each opening the asset
+list with that filter); the asset list filters by the same ranges; the reports have **Devices offline by time** and
+**Devices offline more than 7/15/30/60/90 days** (the old 30+ days report keeps its schedules and pins) and an
+**Offline for** column. **Column filters**: every list has a filter button in each column header to pick the values
+to show, with the active filters shown above the list. **Patch again**: a patch deployment's device list lets you
+select devices (all, failed or not done) and patch them again with the same updates or everything they still miss
+(T114). Dashboard Customize puts the Add a Saved Report picker at the top; Refresh now also reloads saved-report
+widgets, the print pages and My Account. Build 169's release stopped at the package audit (new advisories for
+Microsoft.Extensions.Identity.Core and System.Text.Json, fixed by moving to 10.0.16; ci-quick now runs the same audit).
+The Windows release no longer waits for a Mac runner: without one it is published without Mac packages and says so.
+Build 170's first attempt failed on openSUSE only, where zypper reported a repository refresh error (106) after
+installing the agent; the failed job was re-run and passed, and the test now accepts 106 when the package is
+installed.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `16ea5bcf6c3667ec790a96a2052649451c6a6e5db062f88165cba69f30e694ce` |
+| Zentriq.msi | `f1aac4ea8938e9cd5730fc4cd826f1a44ce4ed0db976f036826e841002d2f08d` |
+| ZentriqAgent-x64.msi | `bbca4f54c4d561aa29abd0f8ab969e11ac7a3f4f1b888972b9b34b45a52f2fa0` |
+| zentriq-agent-macos-arm64.pkg | `d040c711368c32542f54df5ae7fb4f98702c835daf3175b851f5a87005d56cc5` |
+| zentriq-agent-macos-x64.pkg | `2638cdb20a46cb903bba6ca4d1e4c2fe6885e31c17e368349810ec028ab04187` |
+| zentriq-agent-linux-x64.deb | `fb6700c6141fcb0fbed83e42eda6e1221734f134b7580716ddfb655014ffa65c` |
+| zentriq-agent-linux-x64.rpm | `e8a6a95a4a457c8e55999f5b518bf0824ef8f5c826ce00cdd8faf2238c26973c` |
+| zentriq-agent-linux-x64.tar.gz | `c0ab7286948247d4e3ec88e29df94cec7ad92f40b587957aa92aae9bbbcd91b3` |
+| zentriq-agent-linux-arm64.deb | `cc91e8a69b613a5e4e33036a4dc33cee12c1949fb36790e2acfe7aac37350db6` |
+| zentriq-agent-linux-arm64.rpm | `1098718823fbe2b3c1995cf7c36f1dcd666a309f7fdfa3ef5dc6581a171c574f` |
+| zentriq-agent-linux-arm64.tar.gz | `9ca983978b0aaf10f33b024d61710410406e97c3e82beadf68a7a22b3f52d3f5` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `36faea398f7ba6b4973ab71839ca0a234d0758ddeea0481ecc26a3771c259138` |
+| Zentriq-1.1.1-docs.zip | `72a381a34414f7eafd594b3db975cf467791f7204cc282bcaf15760a4a73c752` |
+
+## Build 168
+
+GitHub Actions run 48262706708, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.168` (pre-release, **unsigned**), package version **1.1.1.168**, commit `73e22d7`.
 Results: unit + PostgreSQL integration tests **587 PASS** (589, 2 skipped); installer acceptance **104 passed, 0
