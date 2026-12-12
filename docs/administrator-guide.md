@@ -153,6 +153,10 @@ Complete removal (irreversible – take and export a backup first):
 * **Refresh** (build 143): every page header has a *Refresh* button that reloads the page's lists and figures without
   leaving the page; filters, search and paging stay as they are. From build 170 it also reloads saved reports on the
   dashboard, the print pages (asset labels, hand-over form) and *My account*.
+* **Choosing devices** (build 171): wherever devices are added one by one (patch, script and software deployments, device
+  groups, staging test machines, IT accessories), typing part of a device name, IP address or serial number lists the
+  matching devices at once, names that start with what you typed first; pick one with a click or the arrow keys and
+  Enter. Where only devices with the Zentriq Agent can be used, only those are offered.
 * **Column filters** (build 170): every list has a filter button in each column header. It lists the values shown in
   that column with how many rows have each; tick the values to keep (*Only* keeps one, *All* / *None*, a search box for
   long lists). Active filters appear as chips above the list with *Showing N of M* and *Clear filters*. Filters work on

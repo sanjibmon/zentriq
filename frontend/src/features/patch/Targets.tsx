@@ -56,7 +56,7 @@ export function TargetPicker({ value, onChange, allLabel = 'All devices with the
         </select>
       </Field>
       {value.to === 'devices' && <>
-        <DevicePicker onPick={(d) => { if (!value.assets.some((a) => a.id === d.id)) set({ assets: [...value.assets, d] }); }} />
+        <DevicePicker agentOnly exclude={value.assets.map((a) => a.id)} onPick={(d) => { if (!value.assets.some((a) => a.id === d.id)) set({ assets: [...value.assets, d] }); }} />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{value.assets.map((a) => <span key={a.id} className="chip">{a.name}<button type="button" className="btn sm" aria-label={`Remove ${a.name}`} onClick={() => set({ assets: value.assets.filter((x) => x.id !== a.id) })}>✕</button></span>)}</div>
       </>}
       {value.to === 'groups' && <div className="fchecks">{gl.map((g) => <label key={g.id} className="row-check"><input type="checkbox" checked={value.groupIds.includes(g.id)} onChange={() => set({ groupIds: toggle(value.groupIds, g.id) })} /> {g.name} ({g.devices})</label>)}</div>}

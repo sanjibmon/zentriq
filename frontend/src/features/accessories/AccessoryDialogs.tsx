@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Field, Fields, Section } from '../../components/Form';
 import { api } from '../../api/client';
-import type { Asset, Paged } from '../../api/types';
+import { DeviceSearch } from '../../components/DeviceSearch';
 import { useApi } from '../../app/useApi';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
@@ -109,18 +109,8 @@ export function PersonInput({ value, onChange, id }: { value: string; onChange: 
 }
 
 function DevicePicker({ value, onChange }: { value: { id: string; name: string } | null; onChange: (v: { id: string; name: string } | null) => void }) {
-  const [text, setText] = useState(value?.name ?? '');
-  const [q, setQ] = useState('');
-  useEffect(() => { const t = setTimeout(() => setQ(text), 250); return () => clearTimeout(t); }, [text]);
-  const list = useApi(() => (q.trim().length >= 2 ? api.get<Paged<Asset>>('/assets', { q, pageSize: 20 }) : Promise.resolve(null)), [q]);
-  const options = (list.data?.items ?? []).map((a) => ({ id: a.id, name: a.hostname ?? a.ip ?? a.id }));
-  return (
-    <>
-      <input className="in" list="acc-devices" value={text} placeholder="Optional: hostname of the device it is used with" autoComplete="off"
-        onChange={(e) => { setText(e.target.value); const m = options.find((o) => o.name.toLowerCase() === e.target.value.trim().toLowerCase()); onChange(m ?? null); }} />
-      <datalist id="acc-devices">{options.map((o) => <option key={o.id} value={o.name} />)}</datalist>
-    </>
-  );
+  if (value) return <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b>{value.name}</b><button type="button" className="btn sm" onClick={() => onChange(null)}>Change</button></span>;
+  return <DeviceSearch onPick={onChange} placeholder="Optional: type the name of the device it is used with" />;
 }
 
 // ---- serial numbers ----------------------------------------------------------------------------------------------

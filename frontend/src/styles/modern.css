@@ -1151,3 +1151,12 @@ a.kpi:hover .l::after { opacity: 1; }
 .cz-add { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg, 10px); background: var(--surface-2); }
 .cz-add .in { flex: 1; min-width: 0; }
 .cz-add > span { font-weight: 600; white-space: nowrap; }
+
+/* Device search with suggestions as you type (build 171) */
+.dev-search { display: flex; flex-direction: column; gap: 4px; }
+.dev-search-list { list-style: none; margin: 0; padding: 4px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); box-shadow: var(--lift); }
+.dev-search-list li { display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.dev-search-list li.on { background: var(--accent-soft); }
+.dev-search-list li .faint { font-size: 11.5px; }
+.dev-search-list li mark { background: transparent; color: var(--accent); font-weight: 700; }
+.dev-search-list li.dev-search-note { cursor: default; color: var(--muted, inherit); font-size: 12.5px; }

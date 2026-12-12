@@ -56,10 +56,15 @@ and policies can instead install Windows updates that a staging server downloade
 
 * *Missing Updates*: filter by state, platform, classification, severity and approval; search by title, KB, package
   or CVE. Select updates to **Approve**, **Decline** or **Reset**, or **Install** them.
+* **Install on chosen devices of one update** (build 171): click an update to see the devices that miss it. Tick
+  devices (or *Select: All Missing*, *Failed*, or *Found* after typing part of a name in *Find a device in this list*)
+  and choose *Install On Selected…*; *Install On All N Device(s)…* still installs it everywhere it is missing.
 * *Devices*: every device with the Zentriq Agent with its last scan, missing updates (critical / security marked),
   failures and restarts pending. Open a device to see its updates, install selected ones or *Install All Missing*.
-* **Deploy** to devices, device groups (from Software Deployment), departments or all devices. Each device installs
-  only what it is missing; *Install all missing* takes the chosen classifications and leaves declined updates out.
+* **Deploy** to devices, device groups (from Software Deployment), departments or all devices. With *Devices I choose*,
+  typing part of a device name, IP address or serial number lists the matching devices with the Zentriq Agent at once
+  (name, IP address, operating system and department; arrow keys and Enter, or a click, add one; build 171). Each
+  device installs only what it is missing; *Install all missing* takes the chosen classifications and leaves declined updates out.
 * Restart: **Restart when the updates need it** (signed-in users get a notice; *Settings*: 1–240 minutes, own
   message) or **Do not restart** (the device is shown with *Restart Pending*).
 * After installing, the agent scans again, so the console shows the new state at once. *Deployments* lists every

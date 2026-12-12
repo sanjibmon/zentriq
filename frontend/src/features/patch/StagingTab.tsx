@@ -303,7 +303,7 @@ function ServerDialog({ platform, server, onClose, onSaved }: { platform: Platfo
           ? 'A Linux device with the Zentriq Agent of build 160 or later, not the Windows staging server. It needs outbound access to the repositories the devices use and must be reachable by the devices on the port below (the agent opens it in ufw or firewalld when one is active).'
           : 'A Windows device with the Zentriq Agent of build 152 or later. It needs outbound HTTPS to Microsoft and must be reachable by the devices on the port below.'}>
           {device ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b>{device.name}</b><button type="button" className="btn sm" onClick={() => setDevice(null)}>Change</button></div>
-            : <DevicePicker onPick={setDevice} />}
+            : <DevicePicker agentOnly onPick={setDevice} />}
           <Fields>
             <Field label="Address devices use" optional hint="Host name or IP address; empty: the device's full computer name."><input className="in" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder="patchstage.corp.example" maxLength={255} /></Field>
             <Field label="Port (HTTPS)"><input className="in" type="number" min={1024} max={65535} value={f.port} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
@@ -364,7 +364,7 @@ function SettingsDialog({ settings, machines, onClose, onSaved }: { settings: St
           <Choices>{CLASSES.map(([k, l]) => <Check key={k} checked={f.classifications.includes(k)} disabled={!f.autoStage} onChange={() => setF({ ...f, classifications: toggle(f.classifications, k) })}>{l}</Check>)}</Choices>
         </Section>
         <Section title="Test Machines" sub="Devices like the ones in production: one per Windows version and role, and separate Linux machines, one per distribution, version and architecture. Windows updates are tested on the Windows ones, Linux packages on the Linux ones. Virtual machines with snapshots are easiest to put back after a failed test.">
-          <DevicePicker onPick={(d) => { if (!assets.some((a) => a.id === d.id)) setAssets([...assets, d]); }} />
+          <DevicePicker agentOnly exclude={assets.map((a) => a.id)} onPick={(d) => { if (!assets.some((a) => a.id === d.id)) setAssets([...assets, d]); }} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{assets.map((a) => <span key={a.id} className="chip">{a.name}<button type="button" className="btn sm" aria-label={`Remove ${a.name}`} onClick={() => setAssets(assets.filter((x) => x.id !== a.id))}>✕</button></span>)}</div>
           {(groups.data ?? []).length > 0 && <div className="ff"><span className="ff-l">Device groups<span className="opt">optional</span></span>
             <Choices>{(groups.data ?? []).map((g) => <Check key={g.id} checked={f.testGroupIds.includes(g.id)} onChange={() => setF({ ...f, testGroupIds: toggle(f.testGroupIds, g.id) })}>{g.name} ({g.devices})</Check>)}</Choices>

@@ -227,13 +227,29 @@ function UpdatesTab({ tick, canApprove, canDeploy, changed, failed, deploy, coun
   );
 }
 
+type PatchDevice = { assetId: string; device: string | null; state: string; detectedAt: string; installedAt: string | null; message: string | null };
+
 function PatchDevicesDialog({ patch, canDeploy, onClose, onDeploy }: { patch: Patch; canDeploy: boolean; onClose: () => void; onDeploy: (assets: { id: string; name: string }[]) => void }) {
-  const list = useApi(() => api.get<{ assetId: string; device: string | null; state: string; detectedAt: string; installedAt: string | null; message: string | null }[]>(`/patches/${encodeURIComponent(patch.id)}/devices`), [patch.id]);
-  const rows = (list.data ?? []).map((d) => ({ ...d, id: d.assetId }));
-  const missing = rows.filter((r) => r.state === 'missing' || r.state === 'failed');
+  const list = useApi(() => api.get<PatchDevice[]>(`/patches/${encodeURIComponent(patch.id)}/devices`), [patch.id]);
+  const [find, setFind] = useState('');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const all = (list.data ?? []).map((d) => ({ ...d, id: d.assetId }));
+  const term = find.trim().toLowerCase();
+  const rows = term ? all.filter((r) => (r.device ?? '').toLowerCase().includes(term)) : all;
+  const canInstall = (r: PatchDevice) => r.state === 'missing' || r.state === 'failed';
+  const missing = all.filter(canInstall);
+  const shownMissing = rows.filter(canInstall);
+  const chosen = missing.filter((r) => sel.has(r.assetId));
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const pick = (f: (r: PatchDevice) => boolean) => setSel(new Set(missing.filter(f).map((r) => r.assetId)));
+  const asTargets = (l: PatchDevice[]) => l.map((m) => ({ id: m.assetId, name: m.device ?? m.assetId }));
+  const failed = missing.filter((r) => r.state === 'failed').length;
   return (
     <Modal wide title={patch.title} onClose={onClose} footer={<>
-      {canDeploy && missing.length > 0 && <button className="btn primary" onClick={() => onDeploy(missing.map((m) => ({ id: m.assetId, name: m.device ?? m.assetId })))}>Install On {missing.length} Device(s)</button>}
+      {canDeploy && missing.length > 0 && <>
+        <button className="btn" style={{ marginRight: 'auto' }} onClick={() => onDeploy(asTargets(missing))}>Install On All {missing.length} Device(s)…</button>
+        <button className="btn primary" disabled={chosen.length === 0} onClick={() => onDeploy(asTargets(chosen))}>Install On Selected ({chosen.length})…</button>
+      </>}
       <button className="btn" onClick={onClose}>Close</button>
     </>}>
       <div className="form-v">
@@ -243,7 +259,23 @@ function PatchDevicesDialog({ patch, canDeploy, onClose, onDeploy }: { patch: Pa
         </div>
         {patch.cves.length > 0 && <div style={{ fontSize: 12.5 }}>Fixes {patch.cves.join(', ')}</div>}
         <ErrorBox error={list.error} />
-        <DataTable rows={rows} empty={list.loading ? 'Loading…' : 'No devices.'} columns={[
+        {all.length > 0 && (
+          <div className="toolbar-row job-pick" role="group" aria-label="Select devices">
+            <input className="in" style={{ maxWidth: 260 }} value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a device in this list" aria-label="Find a device in this list" />
+            {canDeploy && missing.length > 0 && <>
+              <span className="muted">Select:</span>
+              <button type="button" className="btn sm" onClick={() => pick(() => true)}>All Missing ({missing.length})</button>
+              <button type="button" className="btn sm" disabled={failed === 0} onClick={() => pick((r) => r.state === 'failed')}>Failed ({failed})</button>
+              {term && <button type="button" className="btn sm" disabled={shownMissing.length === 0} onClick={() => setSel((s) => new Set([...s, ...shownMissing.map((r) => r.assetId)]))}>Found ({shownMissing.length})</button>}
+              <button type="button" className="btn sm ghost" disabled={sel.size === 0} onClick={() => setSel(new Set())}>Clear</button>
+            </>}
+          </div>
+        )}
+        <DataTable rows={rows} empty={list.loading ? 'Loading…' : term ? 'No device in this list matches.' : 'No devices.'} columns={[
+          ...(canDeploy && missing.length > 0 ? [{ key: 'sel', label: <input type="checkbox" aria-label="Select every device that misses this update" checked={chosen.length > 0 && chosen.length === missing.length}
+            onChange={(e) => pick(() => e.target.checked)} />, render: (r: PatchDevice) => canInstall(r)
+              ? <input type="checkbox" aria-label={`Select ${r.device ?? r.assetId}`} checked={sel.has(r.assetId)} onChange={() => toggle(r.assetId)} />
+              : null }] : []),
           { key: 'd', label: 'Device', render: (r) => <Link to={`/assets/${r.assetId}`}><b>{r.device ?? '—'}</b></Link> },
           { key: 's', label: 'State', render: (r) => <Pill tone={STATE[r.state]?.[0] ?? ''}>{STATE[r.state]?.[1] ?? r.state}</Pill> },
           { key: 't', label: 'Since', render: (r) => fmt.ago(r.installedAt ?? r.detectedAt) },

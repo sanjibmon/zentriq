@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import type { Asset, Paged } from '../../api/types';
-import { useApi } from '../../app/useApi';
 import { Check, Choices, Field, Fields, Section } from '../../components/Form';
 import { Modal } from '../../components/Modal';
 import { Callout, fmt } from '../../components/ui';
+import { DeviceSearch } from '../../components/DeviceSearch';
 import { useDepartments } from '../departments/Departments';
 import { useLocations } from '../locations/Locations';
 import { errText, type Group, type Mode, type Package, type Rule, type Wdac } from './types';
@@ -171,7 +170,7 @@ export function GroupDialog({ group, onClose, onSaved }: { group: Group | null; 
             </Choices>
           </div>
           <div className="ff"><span className="ff-l">Devices</span>
-            <DevicePicker onPick={(d) => { if (!f.assetIds.includes(d.id)) { setF({ ...f, assetIds: [...f.assetIds, d.id] }); setDevices([...devices, d]); } }} />
+            <DevicePicker exclude={f.assetIds} onPick={(d) => { if (!f.assetIds.includes(d.id)) { setF({ ...f, assetIds: [...f.assetIds, d.id] }); setDevices([...devices, d]); } }} />
             {f.assetIds.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {f.assetIds.map((id) => <span key={id} className="chip">{devices.find((d) => d.id === id)?.name ?? id}
                 <button type="button" className="btn sm" aria-label="Remove" onClick={() => setF({ ...f, assetIds: f.assetIds.filter((x) => x !== id) })}>✕</button></span>)}
@@ -193,19 +192,9 @@ export function GroupDialog({ group, onClose, onSaved }: { group: Group | null; 
   );
 }
 
-export function DevicePicker({ onPick }: { onPick: (d: { id: string; name: string }) => void }) {
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
-  useEffect(() => { const t = setTimeout(() => setQ(text), 250); return () => clearTimeout(t); }, [text]);
-  const list = useApi(() => (q.trim().length >= 2 ? api.get<Paged<Asset>>('/assets', { q, pageSize: 20 }) : Promise.resolve(null)), [q]);
-  const options = (list.data?.items ?? []).map((a) => ({ id: a.id, name: a.hostname ?? a.ip ?? a.id }));
-  return (
-    <>
-      <input className="in" list="dep-devices" value={text} placeholder="Type a hostname to add a device" autoComplete="off"
-        onChange={(e) => { setText(e.target.value); const m = options.find((o) => o.name.toLowerCase() === e.target.value.trim().toLowerCase()); if (m) { onPick(m); setText(''); } }} />
-      <datalist id="dep-devices">{options.map((o) => <option key={o.id} value={o.name} />)}</datalist>
-    </>
-  );
+/** Choose devices one by one: matching devices are listed as you type (see DeviceSearch). */
+export function DevicePicker({ onPick, exclude, agentOnly }: { onPick: (d: { id: string; name: string }) => void; exclude?: string[]; agentOnly?: boolean }) {
+  return <DeviceSearch onPick={onPick} exclude={exclude} agentOnly={agentOnly} />;
 }
 
 // ---- a package -------------------------------------------------------------------------------------------------
@@ -329,7 +318,7 @@ export function DeployDialog({ pkg, groups, onClose, onDone }: { pkg: Package; g
             </select>
           </Field>
           {to === 'devices' && <>
-            <DevicePicker onPick={(d) => { if (!assets.some((a) => a.id === d.id)) setAssets([...assets, d]); }} />
+            <DevicePicker agentOnly exclude={assets.map((a) => a.id)} onPick={(d) => { if (!assets.some((a) => a.id === d.id)) setAssets([...assets, d]); }} />
             {assets.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{assets.map((a) => <span key={a.id} className="chip">{a.name}<button type="button" className="btn sm" aria-label="Remove" onClick={() => setAssets(assets.filter((x) => x.id !== a.id))}>✕</button></span>)}</div>}
           </>}
           {to === 'groups' && <Choices>{groups.map((g) => <Check key={g.id} checked={groupIds.includes(g.id)} onChange={() => setGroupIds(groupIds.includes(g.id) ? groupIds.filter((x) => x !== g.id) : [...groupIds, g.id])}>{g.name} ({g.devices})</Check>)}</Choices>}
