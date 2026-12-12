@@ -48,7 +48,7 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[]): ApiState<T> 
   return { data, error, loading, reload: () => setTick((t) => t + 1) };
 }
 
-/** Runs `fn` when the page's Refresh button is pressed (for data that does not come from useApi; build 169). */
+/** Runs `fn` when the page's Refresh button is pressed (for data that does not come from useApi; build 170). */
 export function usePageRefresh(fn: () => void) {
   const ref = useRef(fn);
   ref.current = fn;

@@ -11,7 +11,7 @@ public static class OverviewEndpoints
     public sealed record Posture(string Key, long Yes, long No, long Unknown) { public string? Facet { get; init; } }
     public sealed record DayPoint(DateOnly Day, long New, long Total);
 
-    /// <summary>Days without contact the dashboard and reports count devices for (build 169).</summary>
+    /// <summary>Days without contact the dashboard and reports count devices for (build 170).</summary>
     public static readonly int[] OfflineThresholds = [7, 15, 30, 60, 90];
 
     public static void MapOverviewEndpoints(this RouteGroupBuilder api)
@@ -100,7 +100,7 @@ public static class OverviewEndpoints
                 posture.Add(new Posture(key, V("yes"), V("no"), V("unknown")) { Facet = facet });
             }
             kpi["offline7"] = await Scalar($"SELECT count(*) {AssetFacets.From} WHERE a.status = 'active' AND {AssetFacets.OfflineDays} >= 7");
-            // Build 169: devices offline more than 15, 30, 60 and 90 days (no agent check-in, scan or inventory), cumulative like offline7.
+            // Build 170: devices offline more than 15, 30, 60 and 90 days (no agent check-in, scan or inventory), cumulative like offline7.
             foreach (var days in OfflineThresholds.Skip(1))
                 kpi[$"offline{days}"] = await Scalar($"SELECT count(*) {AssetFacets.From} WHERE a.status = 'active' AND {AssetFacets.OfflineDays} >= {days}");
 

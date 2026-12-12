@@ -1121,7 +1121,7 @@ a.kpi:hover .l::after { opacity: 1; }
 /* SSO Login (Windows single sign-on, build 168) */
 .login-sso-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 
-/* Column filters on every list (build 169) */
+/* Column filters on every list (build 170) */
 .th-f { display: inline-flex; align-items: center; gap: 4px; }
 .th-filter { border: 0; background: none; padding: 2px 3px; margin: -2px 0; border-radius: 4px; color: var(--faint, var(--muted)); cursor: pointer; opacity: .55; line-height: 0; }
 .t th:hover .th-filter, .th-filter:focus-visible { opacity: 1; }
@@ -1144,10 +1144,10 @@ a.kpi:hover .l::after { opacity: 1; }
 .tbl-filters .ex-chip button { border: 0; background: none; padding: 2px; cursor: pointer; color: inherit; line-height: 0; border-radius: 50%; }
 .tbl-filters .ex-chip button:hover { background: var(--surface); }
 
-/* Patch deployment: choose devices and patch them again (build 169) */
+/* Patch deployment: choose devices and patch them again (build 170) */
 .job-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
 
-/* Dashboard customize: the saved-report picker stays above the list (build 169) */
+/* Dashboard customize: the saved-report picker stays above the list (build 170) */
 .cz-add { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg, 10px); background: var(--surface-2); }
 .cz-add .in { flex: 1; min-width: 0; }
 .cz-add > span { font-weight: 600; white-space: nowrap; }

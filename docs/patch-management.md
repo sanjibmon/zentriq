@@ -65,7 +65,7 @@ and policies can instead install Windows updates that a staging server downloade
 * After installing, the agent scans again, so the console shows the new state at once. *Deployments* lists every
   deployment with its progress per device; waiting devices can be cancelled. Offline devices install when they next
   connect (up to 7 days).
-* **Patch again from a deployment** (build 169): open a deployment, select devices (tick them, or *Select: All*,
+* **Patch again from a deployment** (build 170): open a deployment, select devices (tick them, or *Select: All*,
   *Failed* or *Not Done* for failed, skipped, expired or cancelled devices) and choose *Patch Selected…* with **the same
   updates again** or **everything they still miss**. The deploy dialog opens with those devices, so the source
   (direct or the staging server), restart and note can be chosen as for any deployment.

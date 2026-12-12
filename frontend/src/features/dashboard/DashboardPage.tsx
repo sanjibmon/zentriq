@@ -481,7 +481,7 @@ export function DashboardPage() {
         return C(SEEN.map(([key, color]) => ({ key, label: key === 'Online now' ? 'Online now' : key === 'Last 24 hours' ? 'Last 24 hours' : `Offline ${key}`, value: o.seen.find((r) => r.key === key)?.count ?? 0, color })),
           (s) => go('seen', s.key, `Last contact: ${s.label}`), { centerLabel: 'assets' });
       case 'assets.offline': {
-        // Build 169: cumulative (a device offline 40 days counts in 7, 15 and 30).
+        // Build 170: cumulative (a device offline 40 days counts in 7, 15 and 30).
         const tones = ['var(--warn)', 'var(--warn)', 'var(--crit)', 'var(--crit)', 'var(--crit)'];
         const rows = o.offline ?? [7, 15, 30, 60, 90].map((days) => ({ days, count: (k as unknown as Record<string, number | undefined>)[`offline${days}`] ?? 0 }));
         return C(rows.map((r, i) => ({ key: String(r.days), label: `More than ${r.days} days`, value: r.count, color: tones[i] })),
@@ -627,7 +627,7 @@ function CustomizeDialog({ layout, allowed, onClose, onSave }: { layout: Layout;
         <div className="body form-v">
           {error && <Callout tone="crit" icon="alert">The layout was not saved: {error}</Callout>}
           <small className="muted">Tick the charts you want, choose how each is drawn (share bar, bar, column or pie), drag them (or use the arrows) to change the order, and choose which ones are wide. Saved reports can be added as charts too. Saved for your account.</small>
-          {/* Build 169: the saved-report picker sits above the list (always visible); an added report goes to the top. */}
+          {/* Build 170: the saved-report picker sits above the list (always visible); an added report goes to the top. */}
           <label className="cz-add">
             <span>Add a Saved Report</span>
             <select className="in" value="" disabled={addable.length === 0} onChange={(e) => {

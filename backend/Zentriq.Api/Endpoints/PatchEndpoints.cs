@@ -304,7 +304,7 @@ public static class PatchEndpoints
                     id = r.GetGuid(0), createdAt = r.GetFieldValue<DateTimeOffset>(1), name = r.GetString(2), note = S(r, 3), reboot = r.GetString(4), allMissing = r.GetBoolean(5),
                     chosen = r.GetInt32(6), policy = S(r, 7), createdBy = S(r, 8), devices = r.GetInt64(9), skipped = r.GetInt64(10), waiting = r.GetInt64(11), running = r.GetInt64(12),
                     succeeded = r.GetInt64(13), failed = r.GetInt64(14), patches = r.GetInt64(15), source = r.GetString(16), purpose = r.GetString(17),
-                    // Build 169: the updates of the deployment, so the chosen devices can be patched again with them.
+                    // Build 170: the updates of the deployment, so the chosen devices can be patched again with them.
                     patchIds = r.GetFieldValue<string[]>(18),
                 });
             return Results.Ok(list);

@@ -183,7 +183,7 @@ export interface Column<T> {
   fixed?: boolean;
   /** Name in the column chooser when the label is not plain text. */
   title?: string;
-  /** Column filter (build 169): false hides the filter button of this column. */
+  /** Column filter (build 170): false hides the filter button of this column. */
   filter?: boolean;
 }
 
@@ -253,7 +253,7 @@ function ColumnFilter({ label, values, selected, at, onChange, onClose }: {
 }
 
 /**
- * A table. Every column with values gets a filter in its header (build 169): click it, tick the values to show.
+ * A table. Every column with values gets a filter in its header (build 170): click it, tick the values to show.
  * Filters work on what each cell displays, so they apply to any list without per-page code; on paged lists they
  * filter the rows of the current page.
  */

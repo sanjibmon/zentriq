@@ -66,12 +66,14 @@ jobs:
       - name: Build server
         run: |
           set -o pipefail
+          # Same package-vulnerability gate as the release build (build.ps1): a newly published advisory fails here first.
+          audit='-warnaserror:NU1901;NU1902;NU1903;NU1904'
           for p in Zentriq.Api Zentriq.Worker Zentriq.Setup Zentriq.Tests; do
-            dotnet build backend/$p/$p.csproj -c Release 2>&1 | tee -a build.log
+            dotnet build backend/$p/$p.csproj -c Release "$audit" 2>&1 | tee -a build.log
           done
-          dotnet build agent/Zentriq.Agent/Zentriq.Agent.csproj -c Release 2>&1 | tee -a build.log
-          dotnet build agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj -c Release 2>&1 | tee -a build.log
-          dotnet build licensing/Zentriq.LicenseServer.Tests/Zentriq.LicenseServer.Tests.csproj -c Release 2>&1 | tee -a build.log
+          dotnet build agent/Zentriq.Agent/Zentriq.Agent.csproj -c Release "$audit" 2>&1 | tee -a build.log
+          dotnet build agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj -c Release "$audit" 2>&1 | tee -a build.log
+          dotnet build licensing/Zentriq.LicenseServer.Tests/Zentriq.LicenseServer.Tests.csproj -c Release "$audit" 2>&1 | tee -a build.log
       - name: Remote support engine (MeshCentral) for the live test
         run: |
           set -o pipefail

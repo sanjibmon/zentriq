@@ -5,9 +5,9 @@ using Zentriq.Infrastructure.Reports;
 
 namespace Zentriq.Tests;
 
-/// <summary>Build 169: devices offline more than 7, 15, 30, 60 and 90 days in reports (built-in reports and the
+/// <summary>Build 170: devices offline more than 7, 15, 30, 60 and 90 days in reports (built-in reports and the
 /// "Offline for" column).</summary>
-public sealed class Release169Tests : IAsyncLifetime
+public sealed class Release170Tests : IAsyncLifetime
 {
     private readonly TestDatabase _db = new();
     public Task InitializeAsync() => _db.InitializeAsync();

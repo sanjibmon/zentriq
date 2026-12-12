@@ -7,7 +7,7 @@ interface AuthValue {
   me: Me | null;
   checking: boolean;
   refresh: () => Promise<Me | null>;
-  /** Reloads the signed-in user (permissions, licence) without signing out on a network error (page Refresh, build 169). */
+  /** Reloads the signed-in user (permissions, licence) without signing out on a network error (page Refresh, build 170). */
   reload: () => Promise<void>;
   logout: () => Promise<void>;
   can: (permission: string) => boolean;

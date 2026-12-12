@@ -1,4 +1,4 @@
--- Build 169: built-in reports for devices offline more than 7, 15, 30, 60 and 90 days, and a summary by time offline.
+-- Build 170: built-in reports for devices offline more than 7, 15, 30, 60 and 90 days, and a summary by time offline.
 -- "Days offline" counts from the last contact (agent check-in, scan or inventory), like the dashboard.
 INSERT INTO report_definitions (name, dataset, shared, system, description, definition) VALUES
  ('Devices offline by time', 'assets', true, true, 'Active devices by how long they have been offline (less than 7 days … 90 days or more).',

@@ -2087,7 +2087,7 @@ if (-not $installed) {
             }
         } | Out-Null
 
-        # ---- T114: devices offline more than 7/15/30/60/90 days; patch deployments can be repeated on chosen devices (build 169) ----
+        # ---- T114: devices offline more than 7/15/30/60/90 days; patch deployments can be repeated on chosen devices (build 170) ----
         Check 'T114' 'Offline ranges and repeat patching: the dashboard counts devices offline more than 7, 15, 30, 60 and 90 days, the asset list and six built-in reports agree; a patch deployment lists its updates and each device''s platform so chosen devices can be patched again' {
             $s = Login
             $o = Api GET '/dashboard/overview' -Session $s

@@ -9,7 +9,7 @@ import { cellText, errorText, type ReportDetail, type RunResult } from '../repor
  * short table. The report is run with the viewer's permissions; a report they cannot open shows a message.
  */
 export function ReportWidget({ reportId, chart, tick }: { reportId: string; chart?: ChartKind; tick: number }) {
-  // useApi: the page's Refresh button reloads saved reports too (build 169).
+  // useApi: the page's Refresh button reloads saved reports too (build 170).
   const run = useApi(async () => {
     const r = await api.get<ReportDetail>(`/reports/${reportId}`);
     const res = await api.post<RunResult>('/reports/run', { dataset: r.dataset, definition: r.definition, limit: 25 });
