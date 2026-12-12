@@ -121,6 +121,10 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 170
     needs: [linux-agent, macos-agent]
+    # Build 170: the Windows release does not wait for a Mac. When GitHub has no macOS runner (or the Mac checks fail),
+    # the release is built and tested without the macOS agent packages and its notes say so; the run still shows the
+    # Mac job as failed. Mac packages are shipped only when the Mac job built and checked them.
+    if: ${{ always() && needs.linux-agent.result == 'success' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -135,11 +139,13 @@ jobs:
           path: ${{ runner.temp }}/linux-agent-logs
 
       - uses: actions/download-artifact@v4
+        if: needs.macos-agent.result == 'success'
         with:
           name: macos-agent
           path: artifacts/macos-agent
 
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: macos-agent-logs
           path: ${{ runner.temp }}/macos-agent-logs
@@ -303,11 +309,15 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          MAC_RESULT: ${{ needs.macos-agent.result }}
         run: |
           $tag = "v$($env:ZQ_VERSION)-build.$($env:GITHUB_RUN_NUMBER)"
           Copy-Item "$env:RUNNER_TEMP/acceptance/installer-test-results.md" artifacts/release-main/
           Copy-Item artifacts/test-results/summary.txt artifacts/release-main/unit-test-summary.txt -ErrorAction SilentlyContinue
           $notes = "Automated build $($env:GITHUB_SHA). Unsigned unless a signing certificate is configured. Acceptance results attached (installer-test-results.md)."
+          if (-not (Get-ChildItem artifacts/release-main -Filter 'zentriq-agent-macos-*.pkg' -ErrorAction SilentlyContinue)) {
+            $notes += " This build has no macOS agent packages (macos-agent job: $env:MAC_RESULT; no GitHub macOS runner was free or the Mac checks failed): the server does not offer the macOS agent; use the packages of the previous build."
+          }
           gh release create $tag --prerelease --title "Zentriq $($env:ZQ_VERSION) (build $($env:GITHUB_RUN_NUMBER))" --notes $notes --target $env:GITHUB_SHA (Get-ChildItem artifacts/release-main -File).FullName
 
       - name: Push logs and reports to the ci-logs branch
