@@ -17,6 +17,7 @@ import { AssetNetwork } from '../network/AssetNetwork';
 import { LifecyclePanel } from '../lifecycle/LifecyclePanel';
 import { DeviceExperience } from '../experience/DeviceExperience';
 import { HardwareIdentityDialog, hardwareIdentityRows } from './HardwareIdentity';
+import { browsePage, loadBrowse } from '../assets/browse';
 import { Callout, DataTable, ErrorBox, fmt, Loading, PageHead, Panel, Pill, statusTone } from '../../components/ui';
 
 const yesNo = (b: boolean | null | undefined) => (b == null ? '—' : b ? 'Yes' : 'No');
@@ -36,6 +37,43 @@ type Tab = 'overview' | 'lifecycle' | 'hardware' | 'software' | 'experience' | '
 /** Where the device was opened from: its details stay in that section (IT Asset, Hardware or Software Inventory). */
 export interface DetailSection { path: string; label: string; tab?: 'hardware' | 'software' | 'network' }
 const ASSETS_SECTION: DetailSection = { path: '/assets', label: 'All assets' };
+
+/** Previous / Next through the list the device was opened from (same filters and order), across its pages. */
+function DeviceSteps({ id, section, tab }: { id: string; section: DetailSection; tab: Tab }) {
+  const { navigate } = useRouter();
+  const [list, setList] = useState(() => loadBrowse(section.path));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const i = list ? list.ids.indexOf(id) : -1;
+  if (!list || i < 0) return null;
+  const pos = (list.page - 1) * list.pageSize + i + 1;
+  const hasPrev = pos > 1;
+  const hasNext = pos < list.total;
+  async function go(step: 1 | -1) {
+    let l = list!;
+    let j = i + step;
+    setErr(null);
+    if (j < 0 || j >= l.ids.length) {
+      setBusy(true);
+      try { l = await browsePage(l, l.page + step); }
+      catch (e) { setErr(e instanceof Error ? e.message : String(e)); return; }
+      finally { setBusy(false); }
+      j = step > 0 ? 0 : l.ids.length - 1;
+      setList(l);
+      if (j < 0 || j >= l.ids.length) return;
+    }
+    navigate(`${l.path}/${l.ids[j]}${tab !== 'overview' ? `?tab=${tab}` : ''}`);
+  }
+  const prevName = i > 0 ? list.names[i - 1] : undefined;
+  const nextName = i < list.ids.length - 1 ? list.names[i + 1] : undefined;
+  return (
+    <span className="device-steps" role="group" aria-label="Move between devices">
+      <button className="btn" disabled={!hasPrev || busy} onClick={() => void go(-1)} title={prevName ? `Previous device: ${prevName}` : 'Previous device in the list'}>‹ Previous</button>
+      <span className="faint" title={err ?? 'Position in the list this device was opened from'}>{err ? 'Could not load' : `${pos.toLocaleString()} of ${list.total.toLocaleString()}`}</span>
+      <button className="btn" disabled={!hasNext || busy} onClick={() => void go(1)} title={nextName ? `Next device: ${nextName}` : 'Next device in the list'}>Next ›</button>
+    </span>
+  );
+}
 
 export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; section?: DetailSection }) {
   const asset = useApi(() => api.get<Asset>(`/assets/${id}`), [id]);
@@ -90,6 +128,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
             try { if (await deleteDevices([id], a.hostname ?? a.ip ?? undefined)) navigate(section.path); }
             catch (e) { setNote({ tone: 'crit', text: e instanceof Error ? e.message : String(e) }); }
           })()}>Delete</button>}
+          <DeviceSteps id={id} section={section} tab={tab} />
           <Link className="btn" to={section.path}>{section.label}</Link>
         </>} />
       {note && <Callout tone={note.tone} icon={note.tone === 'crit' ? 'alert' : 'info'}>{note.text}</Callout>}

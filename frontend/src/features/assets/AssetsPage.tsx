@@ -14,6 +14,7 @@ import { AssignOrgDialog, ManageOrgDialog, useLocations } from '../locations/Loc
 import { useColumns } from '../../components/columns';
 import { AddDeviceDialog, DeviceTypeSelect, DuplicatesDialog, useDeleteDevices, useDuplicates } from './DeviceManagement';
 import { deviceTypeLabel } from './deviceTypes';
+import { loadBrowse, saveBrowse } from './browse';
 
 const CATEGORIES = ['endpoint', 'server', 'virtual_host', 'network_device', 'printer', 'iot', 'other'];
 const AGENT: Record<string, [string, Tone]> = { online: ['Online', 'ok'], stale: ['Not seen recently', 'warn'], offline: ['Offline', 'crit'], never: ['Never checked in', ''] };
@@ -49,6 +50,13 @@ export function Availability({ a, long }: { a: Asset; long?: boolean }) {
   );
 }
 
+/** Whether the Zentriq Agent is installed on the device: its version, or how the device is collected without it. */
+function AgentCell({ a }: { a: Asset }) {
+  if (!a.agentId) return <span title="No Zentriq Agent on this device; inventory comes from scans"><Pill>Not installed</Pill></span>;
+  const tip = [`Zentriq Agent${a.agentVersion ? ` ${a.agentVersion}` : ''}`, a.agentEnrolledAt && `installed ${fmt.date(a.agentEnrolledAt)}`, a.agentHealth && AGENT[a.agentHealth]?.[0].toLowerCase()].filter(Boolean).join(' · ');
+  return <span title={tip}><Pill tone="ok">Installed</Pill>{a.agentVersion && <>{' '}<div className="faint mono" style={{ fontSize: 11.5 }}>{a.agentVersion}</div></>}</span>;
+}
+
 export function AssetsPage() {
   const { query } = useRouter();
   const { can } = useAuth();
@@ -73,7 +81,12 @@ export function AssetsPage() {
   const [facet, setFacet] = useState<{ facet: string; value: string; label: string } | null>(
     query.get('facet') && query.get('value') != null ? { facet: query.get('facet')!, value: query.get('value')!, label: query.get('label') ?? `${query.get('facet')}: ${query.get('value')}` } : null);
   const [offline, setOffline] = useSticky('AssetsPage.AssetsPage.offline', '', 'offlineDays');
-  const [page, setPage] = useState(1);
+  // Back from a device page: stay on the page of the list that Previous / Next reached.
+  const [page, setPage] = useState(() => {
+    const b = loadBrowse('/assets');
+    const now = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
+    return b && JSON.stringify(b.params) === JSON.stringify(now) ? b.page : 1;
+  });
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ tone: 'info' | 'crit'; text: string } | null>(null);
   const [deploy, setDeploy] = useState(false);
@@ -82,7 +95,13 @@ export function AssetsPage() {
   // Availability (online / no contact) changes within seconds for agents with a live connection.
   const [refresh, setRefresh] = useState(0);
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) setRefresh((x) => x + 1); }, 30000); return () => clearInterval(t); }, []);
-  const data = useApi(() => api.get<Paged<Asset>>('/assets', { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, offlineDays: offline, page, pageSize, sort: offline ? 'offline' : 'hostname' }), [search, category, deviceType, department, location, status, agent, inventory, facet, offline, page, refresh]);
+  const listParams = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
+  const data = useApi(() => api.get<Paged<Asset>>('/assets', { ...listParams, page, pageSize }), [search, category, deviceType, department, location, status, agent, inventory, facet, offline, page, refresh]);
+  // Remember this list, so a device opened from it can step to the previous and next device.
+  useEffect(() => {
+    if (data.data) saveBrowse({ path: '/assets', params: listParams, page, pageSize, total: data.data.total }, data.data.items);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listParams is rebuilt from the filters each render
+  }, [data.data]);
   const settings = useApi(() => (can('settings.manage') ? api.get<Record<string, unknown>>('/system/settings') : Promise.resolve(null)), []);
   const rows = data.data?.items ?? [];
   const showV6 = rows.some((r) => r.ipv6 != null) || settings.data?.['display.show_ipv6'] === true;
@@ -123,6 +142,7 @@ export function AssetsPage() {
           { key: 'u', label: 'Logged-on user', render: (r) => r.loggedOnUser ? <span title={r.loggedOnUser}>{r.loggedOnUser}</span> : <span className="muted">—</span> },
           { key: 't', label: 'Type', render: (r) => typeLabel(r) },
           { key: 'os', label: 'Operating system', render: (r) => r.osName ?? fmt.label(r.osFamily) },
+          { key: 'ag', label: 'Agent', render: (r) => <AgentCell a={r} /> },
           { key: 'inv', label: 'Inventory', render: (r) => <span title={r.lastInventoryAt ? `${fmt.label(r.inventorySource)} · ${fmt.date(r.lastInventoryAt)}` : undefined}><Pill tone={r.inventoryStatus === 'success' ? 'ok' : r.inventoryStatus === 'not_collected' ? '' : 'warn'}>{fmt.label(r.inventoryStatus)}</Pill></span> },
           { key: 'ls', label: 'Last contact', render: (r) => <><Availability a={r} />{r.agentHealth && !r.online && <div className="faint" style={{ fontSize: 11.5 }}>Agent: {AGENT[r.agentHealth]![0].toLowerCase()}</div>}</> },
           ...(status ? [{ key: 'st', label: 'Status', render: (r: Asset) => <Pill tone={statusTone(r.status)}>{fmt.label(r.status)}</Pill> }] : []),

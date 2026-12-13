@@ -21,7 +21,8 @@ public static class AssetEndpoints
         Guid? DepartmentId = null, string? Department = null, string? DeviceType = null, bool DeviceTypeManual = false,
         string? Manufacturer = null, string? Model = null, IReadOnlyList<string>? IdentifiedBy = null,
         Guid? LocationId = null, string? Location = null,
-        string? ManualManufacturer = null, string? ManualModel = null, string? ManualSerial = null, IReadOnlyList<string>? EnteredManually = null);
+        string? ManualManufacturer = null, string? ManualModel = null, string? ManualSerial = null, IReadOnlyList<string>? EnteredManually = null,
+        string? AgentVersion = null, DateTimeOffset? AgentEnrolledAt = null);
     public sealed record HardwareIdentityBody(string? Manufacturer, string? Model, string? SerialNumber);
 
     public sealed record AssetBody(string? Hostname, string? Ip, string? SerialNumber, string? Category, string? OsFamily,
@@ -360,11 +361,12 @@ public static class AssetEndpoints
                    (d.document #>> '{hardware,isVirtual}')::boolean, d.source, ag.id, ag.last_checkin_at,
                    (SELECT dp.name FROM zentriq.assets aa JOIN zentriq.departments dp ON dp.id = aa.department_id WHERE aa.id = x.id),
                    ag.online, ag.checkin_minutes,
-                   (SELECT l.name FROM zentriq.assets aa JOIN zentriq.locations l ON l.id = aa.location_id WHERE aa.id = x.id)
+                   (SELECT l.name FROM zentriq.assets aa JOIN zentriq.locations l ON l.id = aa.location_id WHERE aa.id = x.id),
+                   ag.agent_version, ag.enrolled_at
               FROM unnest(@ids) AS x(id)
               LEFT JOIN zentriq.asset_inventory_documents d ON d.asset_id = x.id
               LEFT JOIN zentriq.hardware_inventory h ON h.asset_id = x.id
-              LEFT JOIN LATERAL (SELECT r.id, r.last_checkin_at, COALESCE(r.online_until > now(), false) AS online, r.checkin_minutes FROM zentriq.agent_registrations r
+              LEFT JOIN LATERAL (SELECT r.id, r.last_checkin_at, COALESCE(r.online_until > now(), false) AS online, r.checkin_minutes, r.agent_version, r.enrolled_at FROM zentriq.agent_registrations r
                                   WHERE r.asset_id = x.id AND r.status = 'active' ORDER BY r.last_checkin_at DESC NULLS LAST LIMIT 1) ag ON true
             """);
         cmd.Parameters.AddWithValue("ids", items.Select(i => i.Id).ToArray());
@@ -403,6 +405,8 @@ public static class AssetEndpoints
                     AgentCheckinMinutes = r.IsDBNull(10) ? null : r.GetInt32(10),
                     Department = r.IsDBNull(8) ? null : r.GetString(8),
                     Location = r.IsDBNull(11) ? null : r.GetString(11),
+                    AgentVersion = r.IsDBNull(12) ? null : r.GetString(12),
+                    AgentEnrolledAt = r.IsDBNull(13) ? null : r.GetFieldValue<DateTimeOffset>(13),
                 };
             }
         return items.Select(i => extra.TryGetValue(i.Id, out var e) ? e : i).ToList();

@@ -1160,3 +1160,7 @@ a.kpi:hover .l::after { opacity: 1; }
 .dev-search-list li .faint { font-size: 11.5px; }
 .dev-search-list li mark { background: transparent; color: var(--accent); font-weight: 700; }
 .dev-search-list li.dev-search-note { cursor: default; color: var(--muted, inherit); font-size: 12.5px; }
+
+/* Previous / Next between devices on a device's page (build 172). */
+.device-steps { display: inline-flex; align-items: center; gap: 6px; }
+.device-steps .faint { font-size: 12.5px; white-space: nowrap; min-width: 64px; text-align: center; }

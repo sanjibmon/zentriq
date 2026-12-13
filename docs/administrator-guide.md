@@ -63,6 +63,14 @@ scan must be cancelled first.
 * **Addresses.** The inventory shows IPv4 addresses. To also show IPv6, tick *IPv6* on the Asset Inventory toolbar or
   *System Settings › Sign-in security › Show IPv6 addresses* (administrators).
 * **Logged-on user** comes from the latest inventory (console user reported by Windows).
+* **Agent** column (build 172): *Installed* with the Zentriq Agent's version (hover for when it was installed and its
+  state) or *Not installed*, so after a discovery scan you see at once which devices still need the agent. The
+  *Agent: with / without* filter and the column's own filter list the same devices.
+* **Previous / Next** on a device's page (build 172): a device opened from Asset Inventory shows *‹ Previous*, its
+  position (*12 of 340*) and *Next ›* next to *All assets*. They step through the list in the order and with the
+  filters it was opened with, also across its pages, and keep the tab you are on (Hardware, Software …). *All assets*
+  goes back to the list on the page reached. The list's own page buttons are unchanged. They follow the last device list
+  opened in that browser tab; a device that is not in it (opened from a report or a link) shows no Previous / Next.
 * **Type.** Laptop / desktop / physical server from the chassis; any virtual machine (Hyper-V, VMware, VirtualBox,
   KVM/QEMU, Xen, cloud VMs) is shown as *Virtual machine*, even when the hypervisor emulates a laptop chassis or battery.
 * **Services: start, stop, restart** (asset › Services; permission `assets.control`, Administrators by default).

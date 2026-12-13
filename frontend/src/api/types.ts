@@ -107,6 +107,9 @@ export interface Asset {
   offlineDays?: number | null;
   online?: boolean | null;
   agentCheckinMinutes?: number | null;
+  /** Version of the Zentriq Agent and when it enrolled (build 172). */
+  agentVersion?: string | null;
+  agentEnrolledAt?: string | null;
   /** Device type key (see features/assets/deviceTypes.ts); deviceTypeManual when an administrator chose it. */
   deviceType?: string | null;
   deviceTypeManual?: boolean;
