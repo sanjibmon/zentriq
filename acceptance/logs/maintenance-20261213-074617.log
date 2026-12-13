@@ -1,0 +1,6 @@
+﻿2026-12-13T07:46:17.2776441Z INFO Running maintenance.backup 6741c19e-83a1-4b37-8da7-9a10b2ad05d1 (attempt 1/1).
+2026-12-13T07:46:18.5045535Z INFO Data protection keys: 1 file(s), 1 secret(s) made portable.
+2026-12-13T07:46:18.6360430Z INFO Backup written: C:\ProgramData\Zentriq\Backups\zentriq-runnervm7itno-20261213-074617-manual.zbak (8319 KiB, database, configuration, certificates, MFA keys, remote support; key 24B07C4380511486, password protected).
+2026-12-13T07:46:18.7078147Z INFO CI folder: Copied to C:\ZqBackupDest.
+2026-12-13T07:46:18.7330416Z INFO CI share: Copied to \\localhost\ZqBackups\zentriq.
+2026-12-13T07:46:18.8090879Z INFO Backup C:\ProgramData\Zentriq\Backups\zentriq-runnervm7itno-20261213-074617-manual.zbak completed (succeeded).

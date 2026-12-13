@@ -1,0 +1,2 @@
+﻿2026-12-13T08:03:11.6995850Z INFO Removed Zentriq scheduled tasks.
+2026-12-13T08:03:11.7135709Z INFO Customer data was NOT removed: C:\ProgramData\Zentriq and the PostgreSQL database are preserved. See docs/administrator-guide.md for complete removal.

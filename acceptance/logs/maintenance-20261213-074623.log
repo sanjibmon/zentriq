@@ -1,0 +1,13 @@
+﻿2026-12-13T07:46:23.5255577Z INFO Running maintenance.restore 54c5b279-ddef-463b-9a69-2704f0b063ad (attempt 1/1).
+2026-12-13T07:46:23.5631225Z INFO Downloading zentriq-runnervm7itno-20261213-074617-manual.zbak from \\localhost\ZqBackups\zentriq.
+2026-12-13T07:46:23.6651766Z INFO Taking a safety backup of the current data before restoring.
+2026-12-13T07:46:24.7844217Z INFO Data protection keys: 1 file(s), 1 secret(s) made portable.
+2026-12-13T07:46:24.8968439Z INFO Backup written: C:\ProgramData\Zentriq\Backups\zentriq-runnervm7itno-20261213-074623-pre-restore.zbak (8320 KiB, database, configuration, certificates, MFA keys, remote support; key 24B07C4380511486, password protected).
+2026-12-13T07:46:24.9862276Z INFO Stopping Zentriq services.
+2026-12-13T07:46:31.8527935Z INFO Database restored from the backup of 2026-12-13 07:46:18Z (runnervm7itno, version 1.1.1).
+2026-12-13T07:46:31.9999096Z INFO Keeping HTTPS certificate 0C16901F52F2BFD0F3A20A0701E874D8BA8F5BA3 (expires 2029-03-17).
+2026-12-13T07:46:32.0002726Z INFO Console certificate restored (0C16901F52F2BFD0F3A20A0701E874D8BA8F5BA3, same key as the backed-up server).
+2026-12-13T07:46:32.0017197Z INFO Data protection keys: 0 added (MFA keeps working).
+2026-12-13T07:46:32.0315361Z INFO Remote support data restored (21 file(s)).
+2026-12-13T07:46:32.1797591Z INFO Restored backup from 2026-12-13 07:46:18Z (version 1.1.1); applied 0 migration(s).
+2026-12-13T07:46:34.1077370Z INFO Services restarted. Run 'zentriqctl verify' to confirm health.

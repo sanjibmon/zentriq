@@ -1,0 +1,72 @@
+﻿2026-12-13T07:49:33.5134296Z INFO Reusing configuration: PostgreSQL bundled at localhost:5432, HTTPS port 443.
+2026-12-13T07:49:33.5259417Z INFO zentriqctl 1.1.1 provisioning (mode repair), data directory C:\ProgramData\Zentriq
+2026-12-13T07:49:33.5340338Z STEP 1/16 System compatibility and prerequisite checks
+2026-12-13T07:49:33.5341912Z PROGRESS 0 System compatibility and prerequisite checks
+2026-12-13T07:49:33.5477089Z INFO Windows 10.0.20348.0, 4 CPUs, 70 GB free on C:\
+2026-12-13T07:49:33.5478888Z INFO OK  System compatibility and prerequisite checks (13 ms)
+2026-12-13T07:49:33.5496013Z STEP 2/16 Prepare data directories and permissions
+2026-12-13T07:49:33.5496395Z PROGRESS 6 Prepare data directories and permissions
+2026-12-13T07:49:33.5654242Z INFO Data root C:\ProgramData\Zentriq secured (services: ZentriqApi, ZentriqWorker).
+2026-12-13T07:49:33.5654842Z INFO OK  Prepare data directories and permissions (15 ms)
+2026-12-13T07:49:33.5654958Z STEP 3/16 Install or connect to PostgreSQL
+2026-12-13T07:49:33.5655455Z PROGRESS 12 Install or connect to PostgreSQL
+2026-12-13T07:49:33.5795561Z INFO PostgreSQL service postgresql-x64-17 already exists; reusing it.
+2026-12-13T07:49:33.8303182Z INFO Connected to PostgreSQL 17.11 at localhost:5432.
+2026-12-13T07:49:33.8370765Z INFO OK  Install or connect to PostgreSQL (271 ms)
+2026-12-13T07:49:33.8371449Z STEP 4/16 Create database, roles and protected credentials
+2026-12-13T07:49:33.8371600Z PROGRESS 18 Create database, roles and protected credentials
+2026-12-13T07:49:33.8981441Z INFO Updated role zentriq_owner.
+2026-12-13T07:49:33.9115747Z INFO Updated role zentriq_app.
+2026-12-13T07:49:33.9202449Z INFO Database zentriq already exists; it will be preserved and migrated.
+2026-12-13T07:49:34.0149055Z INFO PostgreSQL accepts authenticated connections for the application role.
+2026-12-13T07:49:34.0165009Z INFO OK  Create database, roles and protected credentials (179 ms)
+2026-12-13T07:49:34.0165500Z STEP 5/16 Pre-upgrade backup
+2026-12-13T07:49:34.0165611Z PROGRESS 25 Pre-upgrade backup
+2026-12-13T07:49:34.0729062Z INFO Schema is current; no pre-upgrade backup needed.
+2026-12-13T07:49:34.0730603Z INFO OK  Pre-upgrade backup (56 ms)
+2026-12-13T07:49:34.0730755Z STEP 6/16 Apply database migrations
+2026-12-13T07:49:34.0730831Z PROGRESS 31 Apply database migrations
+2026-12-13T07:49:34.2450963Z INFO Database schema already current.
+2026-12-13T07:49:34.2473127Z INFO OK  Apply database migrations (174 ms)
+2026-12-13T07:49:34.2473773Z STEP 7/16 Record the installed sections
+2026-12-13T07:49:34.2473899Z PROGRESS 37 Record the installed sections
+2026-12-13T07:49:34.2586719Z INFO Standard installation: Overview, Discovery & Inventory, Security Pack, Insight & Admin.
+2026-12-13T07:49:34.2587792Z INFO OK  Record the installed sections (11 ms)
+2026-12-13T07:49:34.2587921Z STEP 8/16 Configure HTTPS certificate
+2026-12-13T07:49:34.2587996Z PROGRESS 43 Configure HTTPS certificate
+2026-12-13T07:49:34.3886025Z INFO Keeping HTTPS certificate 0C16901F52F2BFD0F3A20A0701E874D8BA8F5BA3 (expires 2029-03-17).
+2026-12-13T07:49:34.3962847Z INFO OK  Configure HTTPS certificate (137 ms)
+2026-12-13T07:49:34.3963359Z STEP 9/16 Write configuration
+2026-12-13T07:49:34.3963455Z PROGRESS 50 Write configuration
+2026-12-13T07:49:34.4066672Z INFO Configuration written to C:\ProgramData\Zentriq\Config\zentriq.json (no secrets).
+2026-12-13T07:49:34.4068588Z INFO OK  Write configuration (10 ms)
+2026-12-13T07:49:34.4068700Z STEP 10/16 Configure and start Zentriq services
+2026-12-13T07:49:34.4068793Z PROGRESS 56 Configure and start Zentriq services
+2026-12-13T07:49:35.8176048Z INFO ZentriqWorker: Running, ZentriqApi: Running
+2026-12-13T07:49:35.8177562Z INFO OK  Configure and start Zentriq services (1410 ms)
+2026-12-13T07:49:35.8177785Z STEP 11/16 Configure remote support
+2026-12-13T07:49:35.8178033Z PROGRESS 62 Configure remote support
+2026-12-13T07:49:35.8219536Z INFO Remote support is not part of this installation.
+2026-12-13T07:49:35.8539860Z INFO OK  Configure remote support (36 ms)
+2026-12-13T07:49:35.8542630Z STEP 12/16 Verify API readiness over HTTPS
+2026-12-13T07:49:35.8543213Z PROGRESS 68 Verify API readiness over HTTPS
+2026-12-13T07:49:42.0908697Z INFO API ready: 200 {"status":"ready","checks":{"database":"ok","schemaVersion":55,"expectedSchemaVersion":55,"initialized":true,"worker":"ok"}}
+2026-12-13T07:49:42.0924388Z INFO OK  Verify API readiness over HTTPS (6238 ms)
+2026-12-13T07:49:42.0925061Z STEP 13/16 Verify the worker processes a test job
+2026-12-13T07:49:42.0925447Z PROGRESS 75 Verify the worker processes a test job
+2026-12-13T07:49:44.1527185Z INFO Worker processed self-test job b6382755-9644-404c-a615-a0f00c9466e8.
+2026-12-13T07:49:44.1546961Z INFO OK  Verify the worker processes a test job (2062 ms)
+2026-12-13T07:49:44.1547757Z STEP 14/16 Create the first administrator and start the trial
+2026-12-13T07:49:44.1548100Z PROGRESS 81 Create the first administrator and start the trial
+2026-12-13T07:49:44.1609882Z INFO Installation already initialized; the trial is unchanged.
+2026-12-13T07:49:44.1610948Z INFO OK  Create the first administrator and start the trial (6 ms)
+2026-12-13T07:49:44.1611293Z STEP 15/16 Verify the web console and trial state
+2026-12-13T07:49:44.1611433Z PROGRESS 87 Verify the web console and trial state
+2026-12-13T07:49:44.3804234Z INFO Web console loads; license mode Trial; trial committed.
+2026-12-13T07:49:44.3809017Z INFO OK  Verify the web console and trial state (219 ms)
+2026-12-13T07:49:44.3809349Z STEP 16/16 Register maintenance and backup tasks
+2026-12-13T07:49:44.3809590Z PROGRESS 93 Register maintenance and backup tasks
+2026-12-13T07:49:44.4537622Z INFO Registered scheduled task \Zentriq\Maintenance (every 5 min; also runs the backup schedule).
+2026-12-13T07:49:44.4538425Z INFO OK  Register maintenance and backup tasks (72 ms)
+2026-12-13T07:49:44.4538547Z PROGRESS 100 Zentriq is ready
+2026-12-13T07:49:44.4708481Z INFO Zentriq 1.1.1 is ready at https://localhost/
