@@ -1,6 +1,6 @@
 # Network Inventory
 
-**Discover & inventory → Network Inventory** lists the network equipment that discovery found. This covers switches (managed and unmanaged), routers, firewalls, wireless access points and controllers, and load balancers. For each one you see:
+**Discover & inventory → Network Inventory** lists the network equipment that discovery found. This covers switches (managed and unmanaged), routers, firewalls, wireless access points and controllers, load balancers and VPN appliances; NAS and SAN storage read over SNMP appear in the inventory with their type. For each one you see:
 
 - what it is;
 - how it can be managed;
@@ -246,11 +246,11 @@ The same data is available as report datasets for your own reports: **Network de
 | `GET /api/v1/network/summary` | Tiles and breakdowns |
 | `GET /api/v1/network/devices?type=&management=&q=` | Network devices |
 | `GET /api/v1/network/ports?assetId=&q=&filter=` | Switch port map; `q` takes a MAC, an IP, a name or a port |
-| `GET /api/v1/network/neighbors` | LLDP/CDP links |
+| `GET /api/v1/network/neighbors` | LLDP / CDP / controller neighbour tables |
 | `GET /api/v1/network/vlans` | VLANs |
 | `GET /api/v1/network/unmanaged` | `inferred` and `notManageable` |
 | `GET /api/v1/network/firmware` | Firmware versions per model |
-| `GET /api/v1/assets/{id}/network` | One device: ports, neighbours, VLANs, modules, `connectedTo` |
+| `GET /api/v1/assets/{id}/network` | One device: ports (with their VLANs), neighbours, VLANs, modules, `connectedTo`, `vendor` (sysObjectID, profile, vendor values), `links` (with evidence) |
 
 All endpoints require *assets.view*.
 
