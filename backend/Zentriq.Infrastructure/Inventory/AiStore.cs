@@ -13,16 +13,18 @@ namespace Zentriq.Infrastructure.Inventory;
 /// </summary>
 public static class AiStore
 {
-    private static (AiCatalog Catalog, DateTime At)? _cache;
+    // Per database (host, port, name): a process may serve more than one (tests do).
+    private static readonly Dictionary<string, (AiCatalog Catalog, DateTime At)> Cache = new();
     private static readonly object CacheLock = new();
 
-    public static void Invalidate() { lock (CacheLock) _cache = null; }
+    public static void Invalidate() { lock (CacheLock) Cache.Clear(); }
 
     /// <summary>The effective catalogue: built-in signatures without the switched-off ones, plus custom signatures.</summary>
     public static async Task<AiCatalog> CatalogAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, CancellationToken ct)
     {
+        var cacheKey = $"{conn.Host}:{conn.Port}/{conn.Database}";
         lock (CacheLock)
-            if (_cache is { } c && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(30)) return c.Catalog;
+            if (Cache.TryGetValue(cacheKey, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(30)) return c.Catalog;
         var custom = new List<AiSignature>();
         var disabled = new List<string>();
         await using (var cmd = new NpgsqlCommand("SELECT key, builtin, enabled, definition::text FROM zentriq.ai_signatures", conn, tx))
@@ -41,7 +43,7 @@ public static class AiStore
                 catch (JsonException) { }
             }
         var catalog = AiCatalog.Combine(AiCatalog.Builtin, custom, disabled);
-        lock (CacheLock) _cache = (catalog, DateTime.UtcNow);
+        lock (CacheLock) Cache[cacheKey] = (catalog, DateTime.UtcNow);
         return catalog;
     }
 

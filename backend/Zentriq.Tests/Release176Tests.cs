@@ -224,15 +224,13 @@ public sealed class Release176Tests
     {
         // Found on the CI runner: the Ollama container runs its models in a "llama-server" child process.
         var d = Lin();
-        d.Processes = [new ProcessItem { Name = "ollama", Pid = 100, ParentPid = 1 }, new ProcessItem { Name = "llama-server", Pid = 120, ParentPid = 100 },
-                       new ProcessItem { Name = "llama-server", Pid = 300, ParentPid = 1 }];
+        d.Processes = [new ProcessItem { Name = "ollama", Pid = 100, ParentPid = 1 }, new ProcessItem { Name = "llama-server", Pid = 120, ParentPid = 100 }];
         var all = AiDetector.Detect(d, C);
-        var o = all.Single(x => x.Key == "ollama");
-        Assert.Contains(o.Evidence, e => e.Status == AiStatus.Supporting && e.Detail.Contains("llama-server (PID 120)"));
-        // A llama-server of its own (PID 300, parent init) is still llama.cpp.
-        Assert.Contains(all, x => x.Key == "llama-cpp");
-        d.Processes.RemoveAt(2);
-        Assert.DoesNotContain(AiDetector.Detect(d, C), x => x.Key == "llama-cpp");
+        Assert.DoesNotContain(all, x => x.Key == "llama-cpp");
+        Assert.Contains(all.Single(x => x.Key == "ollama").Evidence, e => e.Status == AiStatus.Supporting && e.Detail.Contains("llama-server (PID 120)"));
+        // A llama-server of its own (PID 300, started by init) is still llama.cpp.
+        d.Processes.Add(new ProcessItem { Name = "llama-server", Pid = 300, ParentPid = 1 });
+        Assert.Contains(AiDetector.Detect(d, C), x => x.Key == "llama-cpp");
     }
 
     [Fact]
