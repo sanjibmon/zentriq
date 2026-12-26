@@ -90,10 +90,22 @@ public static class SnmpCollector
             catch (Lextm.SharpSnmpLib.Messaging.TimeoutException) { return null; }
             void Get3(IEnumerable<string> oids)
             {
-                var request = new GetRequestMessage(VersionCode.V3, Messenger.NextMessageId, Messenger.NextRequestId, user, context, Vars(oids), priv, Messenger.MaxMessageSize, report);
-                var reply = request.GetResponse(ms, endpoint);
-                if (reply.Pdu().ErrorStatus.ToInt32() != 0) throw new InvalidOperationException($"SNMP error status {reply.Pdu().ErrorStatus.ToInt32()}.");
-                Add(values, reply.Pdu().Variables);
+                var list = Vars(oids);
+                for (var attempt = 0; ; attempt++)
+                {
+                    var request = new GetRequestMessage(VersionCode.V3, Messenger.NextMessageId, Messenger.NextRequestId, user, context, list, priv, Messenger.MaxMessageSize, report);
+                    var reply = request.GetResponse(ms, endpoint);
+                    if (reply.Pdu().TypeCode == SnmpType.ReportPdu)
+                    {
+                        // The agent refused the request and said why (RFC 3414 / 3413 counters).
+                        var why = ReportReason(reply.Pdu().Variables.FirstOrDefault()?.Id.ToString());
+                        if (why == NotInTime && attempt == 0) { report = discovery.GetResponse(ms, endpoint); continue; }
+                        throw new InvalidOperationException(why);
+                    }
+                    if (reply.Pdu().ErrorStatus.ToInt32() != 0) throw new InvalidOperationException($"SNMP error status {reply.Pdu().ErrorStatus.ToInt32()}.");
+                    Add(values, reply.Pdu().Variables);
+                    return;
+                }
             }
             Get3(systemOids);
             used = "v3";
@@ -115,6 +127,22 @@ public static class SnmpCollector
         if (doc.NetworkDevice is not null) doc.NetworkDevice.SnmpVersion = used;
         return doc;
     }
+
+    private const string NotInTime = "SNMPv3: the device's time window did not match (retried after a new engine discovery).";
+
+    /// <summary>The reason in an SNMPv3 report (usmStats… and snmpUnknownContexts counters).</summary>
+    internal static string ReportReason(string? oid) => oid?.TrimStart('.') switch
+    {
+        "1.3.6.1.6.3.15.1.1.1.0" => "SNMPv3: the device does not support this security level (authNoPriv / authPriv).",
+        "1.3.6.1.6.3.15.1.1.2.0" => NotInTime,
+        "1.3.6.1.6.3.15.1.1.3.0" => "SNMPv3 authentication failed: unknown user name.",
+        "1.3.6.1.6.3.15.1.1.4.0" => "SNMPv3: unknown engine ID.",
+        "1.3.6.1.6.3.15.1.1.5.0" => "SNMPv3 authentication failed: wrong authentication key or protocol.",
+        "1.3.6.1.6.3.15.1.1.6.0" => "SNMPv3 decryption failed: wrong privacy key or protocol.",
+        "1.3.6.1.6.3.12.1.4.0" => "SNMPv3: the context is unavailable on the device.",
+        "1.3.6.1.6.3.12.1.5.0" => "SNMPv3: unknown context name.",
+        _ => $"SNMPv3: the device refused the request (report {oid ?? "without a reason"}).",
+    };
 
     /// <summary>
     /// Reads the vendor profile's own objects (model, serial, firmware, CPU, memory, facts). A device whose sysObjectID

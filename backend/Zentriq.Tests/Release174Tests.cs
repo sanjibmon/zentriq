@@ -606,7 +606,7 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
     {
         const int port = 11172;
         Start(port, new() { ["fortigate"] = Fortigate() },
-            "--v3-user=zq-sha512", "--v3-auth-key=zq-auth-key-512", "--v3-auth-proto=SHA512", "--v3-priv-proto=NONE");
+            "--v3-user=zq-sha512", "--v3-auth-key=zq-auth-key-512", "--v3-auth-proto=SHA512");
         var fg = await CollectAsync(Cred("snmp_v3", port, user: "zq-sha512", auth: "zq-auth-key-512",
             options: $$""","securityLevel":"authNoPriv","authProtocol":"sha512","context":"{{Context("fortigate")}}" """));
         Assert.Equal(("v3", "firewall", "FG100FTK20000001"), (fg.NetworkDevice!.SnmpVersion, fg.Device.Chassis, fg.Device.SerialNumber));
