@@ -528,18 +528,18 @@ if (-not $installed) {
                 do { Start-Sleep 3; $d = Api GET "/discovery/scans/$Id" -Session $s } while ($d.scan.status -in 'queued', 'running', 'cancelling' -and (Get-Date) -lt $deadline)
                 return $d
             }
-            # 1. Two ranges in one scan: this machine and an unrouted /29 (8 addresses), with the default port profile.
+            # 1. Two ranges in one scan: this machine and an unrouted /29 (6 host addresses), with the default port profile.
             $scan = Api POST '/discovery/scans' @{ name = 'ci-engine'; scanType = 'list'; targetsText = $ip; networkIds = @($net.id); snmpPublic = $false } -Session $s
             $d = Wait-Scan $scan.id
-            Assert ($d.scan.status -eq 'completed' -and $d.scan.totalTargets -eq 9 -and $d.scan.processed -eq 9) "scan: $($d.scan | ConvertTo-Json -Compress)"
+            Assert ($d.scan.status -eq 'completed' -and $d.scan.totalTargets -eq 7 -and $d.scan.processed -eq 7) "scan: $($d.scan | ConvertTo-Json -Compress)"
             $rows = @((Api GET "/discovery/scans/$($scan.id)/results?pageSize=100" -Session $s).items)
-            Assert ($rows.Count -eq 9) "$($rows.Count) results"
+            Assert ($rows.Count -eq 7) "$($rows.Count) results"
             $me = $rows | Where-Object { $_.ip -eq $ip } | Select-Object -First 1
             Assert ($me.reachability -eq 'online') "this machine: $($me.reachability) $($me.detail)"
             Assert (@($me.openPorts) -contains 9100 -and (@($me.services) | Where-Object { $_.port -eq 9100 -and $_.name -like 'Raw printing*' })) "services: $(@($me.services) | ConvertTo-Json -Compress)"
             Assert (@($me.methods) -contains 'tcp' -and $null -ne $me.responseMs) "methods $(@($me.methods) -join ','), response $($me.responseMs)"
             $none = @($rows | Where-Object { $_.ip -like '10.254.254.*' })
-            Assert ($none.Count -eq 8) "$($none.Count) unrouted results"
+            Assert ($none.Count -eq 6) "$($none.Count) unrouted results"
             Assert (-not ($none | Where-Object { $_.reachability -notin 'unresponsive', 'offline' -or $_.assetId })) "unrouted: $(($none | ForEach-Object { "$($_.ip)=$($_.reachability)" }) -join ' ')"
             Assert ($d.scan.reachability.online -ge 1 -and $d.scan.discovered -ge 1) "summary: $($d.scan.reachability | ConvertTo-Json -Compress)"
             # 2. Ping off, no UDP probes: the device is still found by TCP alone (as a device that blocks ICMP would be).
@@ -568,10 +568,10 @@ if (-not $installed) {
             Restart-Service ZentriqWorker -Force
             $dr = Wait-Scan $rs.id 420
             $rtotal = (Api GET "/discovery/scans/$($rs.id)/results?pageSize=1" -Session $s).total
-            Assert ($dr.scan.status -eq 'completed' -and $dr.scan.processed -eq 128 -and $rtotal -eq 128) "restart: status $($dr.scan.status), processed $($dr.scan.processed), results $rtotal"
+            Assert ($dr.scan.status -eq 'completed' -and $dr.scan.processed -eq 126 -and $rtotal -eq 126) "restart: status $($dr.scan.status), processed $($dr.scan.processed), results $rtotal"
             Assert (@($dr.log | Where-Object { $_.message -like 'Resuming:*' }).Count -ge 1) "no resume in the log: $(@($dr.log | ForEach-Object message) -join ' | ')"
             Api DELETE "/discovery/networks/$($net.id)" -Session $s | Out-Null
-            "this machine online with $(@($me.services).Count) service(s) via $(@($me.methods) -join ','); 8 unrouted addresses unresponsive/offline; found without ICMP; assets $before → $after; cancel kept $total results; restart at $mid of 128 resumed and completed"
+            "this machine online with $(@($me.services).Count) service(s) via $(@($me.methods) -join ','); 6 unrouted addresses unresponsive/offline; found without ICMP; assets $before → $after; cancel kept $total results; restart at $mid of 126 resumed and completed"
         } finally { $listener.Stop() }
     } | Out-Null
 

@@ -217,7 +217,8 @@ public sealed class Release173Tests : IAsyncLifetime
         var sg = new ScanSafeguards(["10.0.0.0/8", "192.168.0.0/16"], 70_000, 16);
         var p = TargetParser.Parse("192.168.1.0/24\n192.168.10.0/24, 10.10.0.0/16\n10.20.1.10-10.20.1.50\n10.30.0.5", "192.168.1.1", sg);
         Assert.True(p.IsValid, string.Join("; ", p.Errors));
-        Assert.Equal(256 + 256 + 65536 + 41 + 1 - 1, p.TotalAddresses);
+        // CIDR blocks leave out the network and broadcast addresses.
+        Assert.Equal(254 + 254 + 65534 + 41 + 1 - 1, p.TotalAddresses);
         var v6 = TargetParser.Parse("fe80::1\n2001:db8::/64", null, sg);
         Assert.False(v6.IsValid);
         Assert.Contains(v6.Errors, e => e.Contains("IPv6 targets are not scanned yet"));
@@ -273,7 +274,7 @@ public sealed class Release173Tests : IAsyncLifetime
         Assert.Contains("ssdp", cfg.UdpProbes!);
         Assert.Contains("192.168.10.0/24", cfg.TargetsText);
         Assert.Contains("192.168.10.1", cfg.ExcludeText);
-        Assert.Equal(1 + 256 - 1, r.Scan.TotalTargets);
+        Assert.Equal(1 + 254 - 1, r.Scan.TotalTargets);
         // Explicit ports through the API (earlier builds' callers) keep working.
         var legacy = await ScanFactory.CreateAsync(new ScanRequest("api", "single", "10.1.1.2", null, null, null, [22, 443]), null, null, db, jobs, default);
         Assert.True(legacy.Ok);
