@@ -350,6 +350,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
             assetNote = "Not added to the inventory: only refused connections and nothing identifies a device at this address (routers and firewalls often answer for unused addresses). " +
                         "It is added once it has a name in DNS, an open port or the Zentriq Agent.";
         if (o.Id is { } aid && adObject is not null) await AddIdentifierAsync(aid, "ad_object_guid", adObject.ObjectGuid.ToString("D"), ct);
+        if (o.Id is { } aiAsset) await AiNetworkAsync(aiAsset, ip, ev.OpenPorts, ct);
 
         var e = Evidence(ev, false, hostname is not null, fingerprint.DeviceType is not null, false);
         var reachability = ReachabilityClassifier.Classify(e);
@@ -368,6 +369,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         var r = await inventoryStore.ApplyAsync(conn, attempt.Document!, new MatchHints(Ip: ip), license, ct);
         var detail = attempt.Detail + (r.Note is null ? "" : " " + r.Note);
         if (r.AssetId is { } id && ad is not null) await AddIdentifierAsync(id, "ad_object_guid", ad.ObjectGuid.ToString("D"), ct);
+        if (r.AssetId is { } aiAsset) await AiNetworkAsync(aiAsset, ip, ev.OpenPorts, ct);
         var host = attempt.Document!.Device.Fqdn ?? attempt.Document.Device.Hostname;
         var status = r.AssetId is null ? ScanResultStatus.InventoryFailed : ScanResultStatus.Success;
         var e = Evidence(ev, r.AssetId is not null, host is not null, true, false);
@@ -455,6 +457,20 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
     }
 
     /// <summary>Enabled AD computer objects under the base DN become hostname targets.</summary>
+    /// <summary>AI services that identify themselves on the device's open ports (build 176); never fails the scan.</summary>
+    private async Task AiNetworkAsync(Guid assetId, IPAddress ip, int[] openPorts, CancellationToken ct)
+    {
+        try
+        {
+            var catalog = await AiStore.CatalogAsync(ds, ct);
+            var (found, probed) = await AiNetworkProber.ProbeAsync(ip, openPorts, catalog, TimeSpan.FromSeconds(3), ct);
+            if (!probed) return;
+            await using var conn = await ds.OpenConnectionAsync(ct);
+            await AiStore.SaveNetworkAsync(conn, assetId, found, probed, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogDebug(ex, "AI service probe of {Ip} failed", ip); }
+    }
+
     private async Task<int> SettingIntAsync(string key, int fallback, CancellationToken ct)
     {
         try

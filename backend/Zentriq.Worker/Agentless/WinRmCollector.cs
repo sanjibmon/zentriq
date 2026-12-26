@@ -133,13 +133,17 @@ public static class WinRmCollector
 
     private sealed class CimRegistrySource(CimSession session) : IRegistrySource, IRegistryValueSource
     {
-        private const uint Hklm = 0x80000002;
+        private const uint Hklm = 0x80000002, Hku = 0x80000003;
 
         private CimMethodResult Invoke(string method, string path, string? valueName = null)
         {
+            // "HKU" / "HKU\…" read HKEY_USERS (per-user software, build 176); everything else HKLM.
+            var hive = Hklm;
+            if (path == "HKU") { hive = Hku; path = ""; }
+            else if (path.StartsWith(@"HKU\", StringComparison.OrdinalIgnoreCase)) { hive = Hku; path = path.Substring(4); }
             var p = new CimMethodParametersCollection
             {
-                CimMethodParameter.Create("hDefKey", Hklm, CimType.UInt32, CimFlags.In),
+                CimMethodParameter.Create("hDefKey", hive, CimType.UInt32, CimFlags.In),
                 CimMethodParameter.Create("sSubKeyName", path, CimType.String, CimFlags.In),
             };
             if (valueName is not null) p.Add(CimMethodParameter.Create("sValueName", valueName, CimType.String, CimFlags.In));

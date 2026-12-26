@@ -19,7 +19,7 @@ internal static class LinuxCollector
         // A few at a time, at low priority: the slow ones (package lists, pending updates) do not hold up the rest.
         Parallel.ForEach(commands, new ParallelOptions { MaxDegreeOfParallelism = 4 }, c =>
         {
-            var timeout = TimeSpan.FromSeconds(c.Key is "updates" or "packages" ? 120 : 45);
+            var timeout = TimeSpan.FromSeconds(c.Key is "updates" or "packages" or "pypkgs" or "npmpkgs" ? 120 : 45);
             var r = Nice is { } nice ? Shell.Run(nice, ["-n", "10", "/bin/sh", "-c", c.Value], timeout) : Shell.Run("/bin/sh", ["-c", c.Value], timeout);
             if (r.Code == -1) errors.Add($"{c.Key}: {r.Output}");
             outputs[c.Key] = r.Code < 0 ? "" : r.Output;

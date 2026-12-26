@@ -33,7 +33,7 @@ public static class WindowsCollector
         @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
     };
 
-    public static InventoryDocument Collect(IWmiSource wmi, IRegistrySource? registry, string source, string collectorVersion, bool includeServices = true)
+    public static InventoryDocument Collect(IWmiSource wmi, IRegistrySource? registry, string source, string collectorVersion, bool includeServices = true, ILocalProbe? local = null)
     {
         var doc = new InventoryDocument { Source = source, CollectorVersion = collectorVersion, CollectedAt = DateTimeOffset.UtcNow };
         int? productType = null;
@@ -252,6 +252,45 @@ public static class WindowsCollector
                 doc.ScheduledTasks = list.OrderBy(x => x.BuiltIn).ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(1000).ToList();
             }, optional: true);
 
+        // Listening TCP ports with the owning process (build 176): which AI runtime serves which port.
+        if (includeServices)
+            Section(doc, "listening ports", () =>
+            {
+                var names = (doc.Processes ?? new List<ProcessItem>()).GroupBy(x => x.Pid).ToDictionary(g => g.Key, g => g.First().Name);
+                var list = new List<ListeningPort>();
+                foreach (var c in wmi.Query(@"root\StandardCimv2", "SELECT LocalAddress, LocalPort, OwningProcess FROM MSFT_NetTCPConnection WHERE State = 2"))
+                {
+                    var port = Int(c, "LocalPort") ?? 0;
+                    if (port <= 0) continue;
+                    var pid = Int(c, "OwningProcess");
+                    var addr = Str(c, "LocalAddress");
+                    if (list.Any(x => x.Port == port && x.Address == addr)) continue;
+                    list.Add(new ListeningPort { Port = port, Address = addr, Pid = pid, Process = pid is { } i && names.TryGetValue(i, out var n) ? n : null });
+                }
+                doc.Listening = list.OrderBy(x => x.Port).Take(500).ToList();
+            }, optional: true);
+
+        // Store (MSIX / AppX) apps of every user, from the machine's own list (build 176): ChatGPT, Copilot, Claude …
+        if (registry is not null && doc.Os.Family == "windows")
+            Section(doc, "store apps", () =>
+            {
+                const string store = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore";
+                var pkgs = new List<PackageItem>();
+                foreach (var sid in registry.SubKeys(store).Where(k => k.StartsWith("S-1-5-21-", StringComparison.Ordinal)))
+                    foreach (var full in registry.SubKeys(store + "\\" + sid))
+                        if (ParseAppx(full) is { } pk && !pkgs.Any(x => x.Name == pk.Name && x.User == sid))
+                        {
+                            pk.User = sid;
+                            pkgs.Add(pk);
+                        }
+                if (pkgs.Count > 0) (doc.Packages ??= new List<PackageItem>()).AddRange(pkgs.Take(3000));
+            }, optional: true);
+
+        // On the device itself (the agent): Python and Node.js packages, editor extensions, containers and the
+        // local AI runtime endpoints (build 176). Not available over WinRM (no file access).
+        if (local is not null && includeServices)
+            Section(doc, "local packages", () => WindowsLocalScan.Scan(doc, local), optional: true);
+
         // Hyper-V host: the virtual machines it runs (root\virtualization\v2 exists only with the Hyper-V role). The BIOS
         // GUID of each VM is the SMBIOS UUID its guest reports, so the guest's own record is linked, never duplicated.
         if (doc.Os.Family == "windows")
@@ -438,9 +477,16 @@ public static class WindowsCollector
     public static IEnumerable<SoftwareItem> ReadUninstallKeys(IRegistrySource registry)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var root in UninstallRoots)
+        // Machine-wide keys, then the per-user keys of the user profiles that are loaded (build 176: ChatGPT, Claude,
+        // Cursor, Windsurf and many developer tools install for one user only).
+        var roots = UninstallRoots.Select(r => (Root: r, Sid: (string?)null)).ToList();
+        IReadOnlyList<string> sids;
+        try { sids = registry.SubKeys("HKU"); } catch (Exception) { sids = new string[0]; }
+        foreach (var sid in sids.Where(x => x.StartsWith("S-1-5-21-", StringComparison.Ordinal) && !x.EndsWith("_Classes", StringComparison.Ordinal)))
+            roots.Add(("HKU\\" + sid + "\\" + UninstallRoots[0], sid));
+        foreach (var (root, sid) in roots)
         {
-            var arch = root.Contains("WOW6432Node") ? "x86" : "x64";
+            var arch = sid is not null ? null : root.Contains("WOW6432Node") ? "x86" : "x64";
             IReadOnlyList<string> keys;
             try { keys = registry.SubKeys(root); } catch (Exception) { continue; }
             foreach (var k in keys)
@@ -461,6 +507,8 @@ public static class WindowsCollector
                     Architecture = arch,
                     Source = "registry",
                     InstallLocation = Trim(registry.GetString(path, "InstallLocation")?.Trim().Trim('"'), 400),
+                    Key = Trim(k, 200),
+                    UserSid = sid,
                 };
             }
         }

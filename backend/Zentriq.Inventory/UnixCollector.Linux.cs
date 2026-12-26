@@ -14,6 +14,17 @@ namespace Zentriq.Inventory;
 /// </summary>
 public static partial class UnixCollector
 {
+    /// <summary>Node.js packages looked for in application folders (global packages are all listed).</summary>
+    public static readonly string[] AiNodePackages =
+    {
+        "langchain", "@langchain/core", "@langchain/langgraph", "@langchain/openai", "@langchain/anthropic", "llamaindex", "@mastra/core", "ai",
+        "openai", "@anthropic-ai/sdk", "@anthropic-ai/claude-agent-sdk", "@anthropic-ai/claude-code", "@openai/agents", "@openai/codex",
+        "@google/genai", "@google/generative-ai", "@modelcontextprotocol/sdk", "n8n", "flowise", "@flowiseai/agentflow", "crewai", "autogen",
+        "@huggingface/inference", "ollama", "@microsoft/teams-ai", "botpress",
+    };
+
+    private static string NodeFindNames() => string.Join(" -o ", AiNodePackages.Select(n => $"-path '*/node_modules/{n}'"));
+
     public static readonly IReadOnlyDictionary<string, string> LinuxExtraCommands = new Dictionary<string, string>
     {
         ["osroles"] = "systemctl get-default 2>/dev/null; echo '##'; readlink -f /etc/systemd/system/display-manager.service 2>/dev/null; echo '##'; " +
@@ -45,6 +56,24 @@ public static partial class UnixCollector
         ["hypervisor"] = "if [ -d /etc/pve ]; then echo \"proxmox=$(pveversion 2>/dev/null | head -1)\"; fi; " +
                          "echo \"libvirtd=$(systemctl is-active libvirtd virtqemud 2>/dev/null | grep -c '^active')\"; [ -e /dev/kvm ] && echo kvm=1; " +
                          "command -v xl >/dev/null 2>&1 && [ -d /proc/xen ] && grep -q control_d /proc/xen/capabilities 2>/dev/null && echo xen=dom0; true",
+        // Build 176: software intelligence — Python and Node.js packages, editor extensions, containers, listening
+        // ports, process executables and the local AI runtime endpoints (read-only GETs on the loopback address).
+        ["pypkgs"] = "timeout 50 find / /home /opt /srv /usr/local /var/www -xdev -maxdepth 9 \\( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /snap " +
+                     "-o -path /var/lib/docker -o -path /var/lib/containers -o -path /tmp -o -name .cache -o -name .git \\) -prune -o -type d \\( -name '*.dist-info' -o -name '*.egg-info' \\) " +
+                     "-path '*-packages/*' -print 2>/dev/null | sort -u | head -8000",
+        ["npmpkgs"] = "for r in /usr/lib/node_modules /usr/local/lib/node_modules /home/*/.npm-global/lib/node_modules /home/*/.nvm/versions/node/*/lib/node_modules /root/.nvm/versions/node/*/lib/node_modules /root/.npm-global/lib/node_modules; do " +
+                      "[ -d \"$r\" ] || continue; for d in \"$r\"/* \"$r\"/@*/*; do [ -f \"$d/package.json\" ] && printf '%s\\t%s\\n' \"$d\" \"$(sed -n 's/.*\"version\" *: *\"\\([^\"]*\\)\".*/\\1/p' \"$d/package.json\" | head -1)\"; done; done 2>/dev/null | head -2000; " +
+                      "timeout 40 find / /home /opt /srv /var/www -xdev -maxdepth 8 \\( -path /proc -o -path /sys -o -path /var/lib/docker -o -name .cache \\) -prune -o -type d \\( " + NodeFindNames() + " \\) -print 2>/dev/null | sort -u | head -800 | " +
+                      "while read -r d; do [ -f \"$d/package.json\" ] && printf '%s\\t%s\\n' \"$d\" \"$(sed -n 's/.*\"version\" *: *\"\\([^\"]*\\)\".*/\\1/p' \"$d/package.json\" | head -1)\"; done",
+        ["vscodeext"] = "ls -1d /home/*/.vscode*/extensions/*/ /root/.vscode*/extensions/*/ /home/*/.cursor*/extensions/*/ /root/.cursor*/extensions/*/ /home/*/.windsurf*/extensions/*/ /root/.windsurf*/extensions/*/ 2>/dev/null | head -3000",
+        ["containers"] = "for c in docker podman; do command -v $c >/dev/null 2>&1 && timeout 15 $c ps -a --no-trunc --format '{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Ports}}' 2>/dev/null | sed \"s/^/$c\t/\"; done | head -500",
+        ["listening"] = "ss -ltnpH 2>/dev/null | head -500",
+        // pid, executable, argv[0] (only when it is a full path: never the arguments), and for Python / Node.js
+        // processes the site-packages folders they loaded code from (their memory map).
+        ["procexe"] = "for p in /proc/[0-9]*; do e=$(readlink \"$p/exe\" 2>/dev/null) || continue; a=$(tr '\\0' '\\n' < \"$p/cmdline\" 2>/dev/null | head -1); case \"$a\" in /*) ;; *) a=;; esac; " +
+                      "m=; case \"${e##*/}\" in python*|node*) m=$(grep -o '/[^ ]*/[a-z]*-packages/' \"$p/maps\" 2>/dev/null | sort -u | head -5 | tr '\\n' '|');; esac; " +
+                      "printf '%s\\t%s\\t%s\\t%s\\n' \"${p#/proc/}\" \"$e\" \"$a\" \"$m\"; done 2>/dev/null | head -3000",
+        ["aiprobe"] = AiLocalProbes.ShellCommand(),
         ["updates"] = "if command -v apt-get >/dev/null 2>&1; then timeout 60 apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep '^Inst' | awk '{c++; if ($0 ~ /[Ss]ecurity/) s++} END {print \"apt \" c+0 \" \" s+0}'; " +
                       "elif command -v dnf >/dev/null 2>&1; then echo \"dnf $(timeout 60 dnf -q -C check-update 2>/dev/null | grep -cE '^[A-Za-z0-9_.+-]+\\.[a-z0-9_]+ ') $(timeout 60 dnf -q -C updateinfo list --security 2>/dev/null | grep -c .)\"; " +
                       "elif command -v yum >/dev/null 2>&1; then echo \"yum $(timeout 60 yum -q -C check-update 2>/dev/null | grep -cE '^[A-Za-z0-9_.+-]+\\.[a-z0-9_]+ ') -\"; " +
@@ -126,6 +155,7 @@ public static partial class UnixCollector
                 }
             if (list.Count > 0) doc.ScheduledTasks = list.Take(1500).ToList();
         }
+        LinuxPackages(doc, o);
         if (o.TryGetValue("hypervisor", out var hv))
         {
             var kv = KeyValues(hv, '=');
@@ -137,6 +167,96 @@ public static partial class UnixCollector
             }
             else if (kv.TryGet("xen") == "dom0") doc.Hardware.Hypervisor = "xen";
             else if (int.TryParse(kv.TryGet("libvirtd"), out var lv) && lv > 0 && kv.TryGet("kvm") == "1") doc.Hardware.Hypervisor = "kvm";
+        }
+    }
+
+    /// <summary>Build 176: packages, extensions, containers, listening ports, process paths, local endpoints.</summary>
+    internal static void LinuxPackages(InventoryDocument doc, IReadOnlyDictionary<string, string> o)
+    {
+        if (o.TryGetValue("procexe", out var pe) && doc.Processes is { } procs)
+        {
+            var info = new Dictionary<int, string[]>();
+            foreach (var line in Lines(pe))
+            {
+                var t = line.Split('\t');
+                if (t.Length >= 2 && int.TryParse(t[0].Trim(), out var pid)) info[pid] = t;
+                else if (line.IndexOf(' ') is var sp && sp > 0 && int.TryParse(line.Substring(0, sp), out var pid2)) info[pid2] = new[] { "", line.Substring(sp + 1) };
+            }
+            foreach (var p in procs)
+            {
+                if (!info.TryGetValue(p.Pid, out var t)) continue;
+                p.Path ??= t[1].Trim().Replace(" (deleted)", "").NullIfEmpty();
+                if (t.Length > 2 && t[2].Trim().NullIfEmpty() is { } a0 && a0 != p.Path) p.Argv0 = a0;
+                if (t.Length > 3 && t[3].Trim().Length > 0)
+                    p.Environments = t[3].Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.TrimEnd('/')).Distinct().ToList();
+            }
+        }
+        var pkgs = new List<PackageItem>();
+        if (o.TryGetValue("pypkgs", out var py))
+            foreach (var line in Lines(py))
+            {
+                var path = line.Trim().TrimEnd('/');
+                var cut = path.LastIndexOf('/');
+                if (cut <= 0 || PackageNames.FromDistInfo(path.Substring(cut + 1)) is not { } pk) continue;
+                pk.Location = path.Substring(0, cut); pk.User = PackageNames.UserOf(path);
+                if (!pkgs.Any(x => x.Ecosystem == "pypi" && x.Name == pk.Name && x.Location == pk.Location)) pkgs.Add(pk);
+            }
+        if (o.TryGetValue("npmpkgs", out var npm))
+            foreach (var line in Lines(npm))
+            {
+                var t = line.Split('\t');
+                var path = t[0].Trim().TrimEnd('/');
+                var i = path.LastIndexOf("/node_modules/", StringComparison.Ordinal);
+                if (i < 0) continue;
+                var name = path.Substring(i + 14);
+                if (name.Length == 0 || name.Contains("/node_modules/")) continue;
+                var loc = path.Substring(0, i + 13);
+                if (pkgs.Any(x => x.Ecosystem == "npm" && x.Name == name && x.Location == loc)) continue;
+                pkgs.Add(new PackageItem { Ecosystem = "npm", Name = name, Version = t.Length > 1 ? t[1].Trim().NullIfEmpty() : null, Location = loc, User = PackageNames.UserOf(path) });
+            }
+        if (o.TryGetValue("vscodeext", out var ext))
+            foreach (var line in Lines(ext))
+            {
+                var path = line.Trim().TrimEnd('/');
+                var cut = path.LastIndexOf('/');
+                if (cut <= 0 || PackageNames.FromExtensionFolder(path.Substring(cut + 1)) is not { } pk) continue;
+                pk.Location = path.Substring(0, cut); pk.User = PackageNames.UserOf(path);
+                pkgs.Add(pk);
+            }
+        if (pkgs.Count > 0) doc.Packages = pkgs.Take(8000).ToList();
+
+        if (o.TryGetValue("containers", out var ct) && ct.Trim().Length > 0)
+        {
+            var list = new List<ContainerItem>();
+            foreach (var line in Lines(ct))
+            {
+                var t = line.Split('\t');
+                if (t.Length < 4) continue;
+                list.AddRange(WindowsLocalScan.ContainerLines(t[0], string.Join("\t", t.Skip(1))));
+            }
+            if (list.Count > 0) doc.Containers = list;
+        }
+        if (o.TryGetValue("listening", out var ls) && ls.Trim().Length > 0)
+        {
+            var list = new List<ListeningPort>();
+            foreach (var line in Lines(ls))
+            {
+                var t = Regex.Split(line.Trim(), @"\s+");
+                if (t.Length < 4) continue;
+                var local = t[0] == "LISTEN" ? t[3] : t[2];
+                var c = local.LastIndexOf(':');
+                if (c < 0 || !int.TryParse(local.Substring(c + 1), out var port)) continue;
+                var m = Regex.Match(line, "users:\\(\\(\"([^\"]+)\",pid=(\\d+)");
+                var addr = local.Substring(0, c).Trim('[', ']');
+                if (list.Any(x => x.Port == port && x.Address == addr)) continue;
+                list.Add(new ListeningPort { Port = port, Address = addr, Process = m.Success ? m.Groups[1].Value : null, Pid = m.Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : (int?)null });
+            }
+            if (list.Count > 0) doc.Listening = list.OrderBy(x => x.Port).ToList();
+        }
+        if (o.TryGetValue("aiprobe", out var ap))
+        {
+            var eps = AiLocalProbes.Parse(ap);
+            if (eps.Count > 0) doc.LocalEndpoints = eps;
         }
     }
 

@@ -1,0 +1,1615 @@
+{
+ "catalogVersion": "2026.12.1",
+ "schema": 1,
+ "signatures": [
+  {
+   "key": "chatgpt-desktop",
+   "name": "ChatGPT Desktop",
+   "vendor": "OpenAI",
+   "category": "desktop_assistant",
+   "os": [
+    "windows",
+    "macos"
+   ],
+   "description": "OpenAI's ChatGPT app.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^ChatGPT$",
+     "publisher": "(?i)openai"
+    }
+   ],
+   "packages": [
+    {
+     "ecosystem": "appx",
+     "name": "OpenAI.ChatGPT-Desktop"
+    }
+   ],
+   "registry": [
+    "^OpenAI\\.ChatGPT-Desktop"
+   ],
+   "executables": [
+    "ChatGPT.exe",
+    "ChatGPT"
+   ],
+   "paths": [
+    "\\\\OpenAI\\.ChatGPT-Desktop_",
+    "/ChatGPT\\.app/"
+   ]
+  },
+  {
+   "key": "claude-desktop",
+   "name": "Claude Desktop",
+   "vendor": "Anthropic",
+   "category": "desktop_assistant",
+   "os": [
+    "windows",
+    "macos"
+   ],
+   "description": "Anthropic's Claude app.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^Claude$",
+     "publisher": "(?i)anthropic"
+    }
+   ],
+   "registry": [
+    "^AnthropicClaude$"
+   ],
+   "packages": [
+    {
+     "ecosystem": "appx",
+     "name": "Claude"
+    },
+    {
+     "ecosystem": "appx",
+     "name": "AnthropicPBC.Claude"
+    }
+   ],
+   "paths": [
+    "\\\\AnthropicClaude\\\\",
+    "\\\\WindowsApps\\\\(AnthropicPBC\\.)?Claude_",
+    "/Claude\\.app/Contents/MacOS/Claude$"
+   ]
+  },
+  {
+   "key": "microsoft-copilot",
+   "name": "Microsoft Copilot",
+   "vendor": "Microsoft",
+   "category": "desktop_assistant",
+   "os": [
+    "windows"
+   ],
+   "description": "The Copilot app for Windows.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "appx",
+     "name": "Microsoft.Copilot"
+    },
+    {
+     "ecosystem": "appx",
+     "name": "Microsoft.Windows.Ai.Copilot.Provider"
+    }
+   ],
+   "registry": [
+    "^Microsoft\\.Copilot"
+   ],
+   "executables": [
+    "Copilot.exe",
+    "Microsoft.Copilot.exe"
+   ],
+   "paths": [
+    "\\\\WindowsApps\\\\Microsoft\\.Copilot_"
+   ]
+  },
+  {
+   "key": "microsoft-365-copilot",
+   "name": "Microsoft 365 Copilot app",
+   "vendor": "Microsoft",
+   "category": "desktop_assistant",
+   "os": [
+    "windows"
+   ],
+   "description": "The Microsoft 365 Copilot app (formerly Office hub).",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "appx",
+     "name": "Microsoft.MicrosoftOfficeHub"
+    }
+   ],
+   "paths": [
+    "\\\\WindowsApps\\\\Microsoft\\.MicrosoftOfficeHub_"
+   ]
+  },
+  {
+   "key": "gemini-desktop",
+   "name": "Google Gemini app",
+   "vendor": "Google",
+   "category": "desktop_assistant",
+   "os": [
+    "windows",
+    "macos"
+   ],
+   "description": "Google Gemini desktop app, where available.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^(Google )?Gemini( for desktop)?$",
+     "publisher": "(?i)google"
+    }
+   ],
+   "executables": [
+    "Gemini.exe"
+   ],
+   "paths": [
+    "/Gemini\\.app/"
+   ]
+  },
+  {
+   "key": "cursor",
+   "name": "Cursor",
+   "vendor": "Anysphere",
+   "category": "coding_assistant",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "AI code editor.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^[Cc]ursor( \\(User\\))?$"
+    }
+   ],
+   "executables": [
+    "Cursor.exe",
+    "cursor"
+   ],
+   "paths": [
+    "\\\\Programs\\\\cursor\\\\",
+    "/opt/[Cc]ursor/",
+    "/Cursor\\.app/",
+    "[Cc]ursor.*\\.AppImage"
+   ]
+  },
+  {
+   "key": "windsurf",
+   "name": "Windsurf",
+   "vendor": "Windsurf (Codeium)",
+   "category": "coding_assistant",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "AI code editor.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^Windsurf"
+    }
+   ],
+   "executables": [
+    "Windsurf.exe",
+    "windsurf"
+   ],
+   "paths": [
+    "\\\\Programs\\\\Windsurf\\\\",
+    "/usr/share/windsurf/",
+    "/Windsurf\\.app/"
+   ]
+  },
+  {
+   "key": "github-copilot",
+   "name": "GitHub Copilot",
+   "vendor": "GitHub",
+   "category": "coding_assistant",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Copilot extensions for VS Code-based editors, and the Copilot CLI.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "vscode",
+     "name": "github.copilot"
+    },
+    {
+     "ecosystem": "vscode",
+     "name": "github.copilot-chat"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@github/copilot"
+    }
+   ]
+  },
+  {
+   "key": "continue",
+   "name": "Continue",
+   "vendor": "Continue Dev",
+   "category": "coding_assistant",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Open-source AI code assistant extension.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "vscode",
+     "name": "continue.continue"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@continuedev/cli"
+    }
+   ]
+  },
+  {
+   "key": "claude-code",
+   "name": "Claude Code",
+   "vendor": "Anthropic",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agentic coding tool (CLI).",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "@anthropic-ai/claude-code"
+    }
+   ],
+   "paths": [
+    "/@anthropic-ai/claude-code/",
+    "/\\.local/(bin|share)/claude",
+    "\\\\\\.local\\\\bin\\\\claude\\.exe$"
+   ]
+  },
+  {
+   "key": "openai-codex-cli",
+   "name": "OpenAI Codex CLI",
+   "vendor": "OpenAI",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agentic coding tool (CLI).",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "@openai/codex"
+    }
+   ],
+   "executables": [
+    "codex",
+    "codex.exe"
+   ],
+   "paths": [
+    "/@openai/codex/"
+   ]
+  },
+  {
+   "key": "gemini-cli",
+   "name": "Gemini CLI",
+   "vendor": "Google",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agentic CLI for Gemini.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "@google/gemini-cli"
+    }
+   ],
+   "paths": [
+    "/@google/gemini-cli/"
+   ]
+  },
+  {
+   "key": "aider",
+   "name": "Aider",
+   "vendor": "Aider",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "AI pair-programming CLI.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "aider-chat"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "aider-install"
+    }
+   ],
+   "executables": [
+    "aider"
+   ]
+  },
+  {
+   "key": "openhands",
+   "name": "OpenHands",
+   "vendor": "All Hands AI",
+   "category": "agent_runtime",
+   "os": [
+    "linux",
+    "windows",
+    "macos"
+   ],
+   "description": "Autonomous software-engineering agent platform.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "openhands-ai"
+    }
+   ],
+   "containers": [
+    "all-hands-ai/openhands",
+    "docker.all-hands.dev/all-hands-ai/openhands",
+    "ghcr.io/all-hands-ai/openhands"
+   ]
+  },
+  {
+   "key": "autogpt",
+   "name": "AutoGPT",
+   "vendor": "Significant Gravitas",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Autonomous agent platform.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "containers": [
+    "significantgravitas/auto-gpt",
+    "ghcr.io/significant-gravitas/auto-gpt"
+   ],
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "autogpt"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "agpt"
+    }
+   ]
+  },
+  {
+   "key": "goose",
+   "name": "Goose",
+   "vendor": "Block",
+   "category": "agent_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Local AI agent.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^Goose$",
+     "publisher": "(?i)block"
+    }
+   ],
+   "executables": [
+    "goose",
+    "goosed",
+    "Goose.exe"
+   ]
+  },
+  {
+   "key": "ollama",
+   "name": "Ollama",
+   "vendor": "Ollama",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Runs large language models locally.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^Ollama( version .*)?$"
+    }
+   ],
+   "registry": [
+    "(?i)ollama"
+   ],
+   "executables": [
+    "ollama",
+    "ollama.exe",
+    "ollama app.exe"
+   ],
+   "services": [
+    "ollama"
+   ],
+   "containers": [
+    "ollama/ollama"
+   ],
+   "ports": [
+    11434
+   ],
+   "endpoints": [
+    {
+     "port": 11434,
+     "path": "/api/version",
+     "contains": "\"version\"",
+     "versionPattern": "\"version\"\\s*:\\s*\"v?([0-9][^\"]*)\"",
+     "network": true
+    },
+    {
+     "port": 11434,
+     "path": "/",
+     "contains": "Ollama is running",
+     "network": true
+    },
+    {
+     "port": 11434,
+     "path": "/api/tags",
+     "contains": "\"models\"",
+     "models": "models[].name"
+    },
+    {
+     "port": 11434,
+     "path": "/api/ps",
+     "contains": "\"models\"",
+     "models": "models[].name",
+     "loadedPattern": "\"name\"\\s*:"
+    }
+   ]
+  },
+  {
+   "key": "lm-studio",
+   "name": "LM Studio",
+   "vendor": "Element Labs",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Desktop app and server for local models.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^LM[ -]?Studio"
+    }
+   ],
+   "executables": [
+    "LM Studio.exe",
+    "lm-studio",
+    "lms",
+    "lms.exe"
+   ],
+   "paths": [
+    "\\\\LM Studio\\\\",
+    "/LM Studio\\.app/",
+    "/\\.lmstudio/",
+    "[Ll][Mm]-?[Ss]tudio.*\\.AppImage"
+   ],
+   "ports": [
+    1234
+   ],
+   "endpoints": [
+    {
+     "port": 1234,
+     "path": "/api/v0/models",
+     "contains": "compatibility_type",
+     "models": "data[].id",
+     "loadedPattern": "\"state\"\\s*:\\s*\"loaded\""
+    }
+   ]
+  },
+  {
+   "key": "localai",
+   "name": "LocalAI",
+   "vendor": "LocalAI",
+   "category": "local_llm_runtime",
+   "os": [
+    "linux",
+    "windows",
+    "macos"
+   ],
+   "description": "OpenAI-compatible local inference server.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "executables": [
+    "local-ai",
+    "localai"
+   ],
+   "containers": [
+    "localai/localai",
+    "quay.io/go-skynet/local-ai"
+   ],
+   "ports": [
+    8080
+   ],
+   "endpoints": [
+    {
+     "port": 8080,
+     "path": "/",
+     "contains": "LocalAI",
+     "network": true
+    },
+    {
+     "port": 8080,
+     "path": "/v1/models",
+     "contains": "\"object\"\\s*:\\s*\"list\"",
+     "models": "data[].id",
+     "requiresOther": true
+    }
+   ]
+  },
+  {
+   "key": "vllm",
+   "name": "vLLM",
+   "vendor": "vLLM project",
+   "category": "local_llm_runtime",
+   "os": [
+    "linux"
+   ],
+   "description": "High-throughput LLM serving engine.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "vllm"
+    }
+   ],
+   "executables": [
+    "vllm"
+   ],
+   "containers": [
+    "vllm/vllm-openai"
+   ],
+   "ports": [
+    8000
+   ],
+   "endpoints": [
+    {
+     "port": 8000,
+     "path": "/v1/models",
+     "contains": "\"owned_by\"\\s*:\\s*\"vllm\"",
+     "models": "data[].id",
+     "loadedPattern": "\"id\"\\s*:",
+     "network": true
+    },
+    {
+     "port": 8000,
+     "path": "/version",
+     "contains": "^\\s*\\{\\s*\"version\"",
+     "versionPattern": "\"version\"\\s*:\\s*\"v?([0-9][^\"]*)\"",
+     "requiresOther": true
+    }
+   ]
+  },
+  {
+   "key": "llama-cpp",
+   "name": "llama.cpp",
+   "vendor": "ggml-org",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "C/C++ LLM inference (llama-server, llama-cli, llama-cpp-python).",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "llama-cpp-python"
+    }
+   ],
+   "executables": [
+    "llama-server",
+    "llama-server.exe",
+    "llama-cli",
+    "llama-cli.exe"
+   ],
+   "containers": [
+    "ghcr.io/ggerganov/llama.cpp",
+    "ghcr.io/ggml-org/llama.cpp"
+   ],
+   "ports": [
+    8080
+   ],
+   "endpoints": [
+    {
+     "port": 8080,
+     "path": "/v1/models",
+     "contains": "\"owned_by\"\\s*:\\s*\"llamacpp\"",
+     "models": "data[].id",
+     "loadedPattern": "\"id\"\\s*:",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "gpt4all",
+   "name": "GPT4All",
+   "vendor": "Nomic AI",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Desktop app for local models.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^GPT4All"
+    }
+   ],
+   "paths": [
+    "\\\\gpt4all\\\\bin\\\\chat\\.exe$",
+    "/gpt4all/bin/chat$"
+   ],
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "gpt4all"
+    }
+   ]
+  },
+  {
+   "key": "jan",
+   "name": "Jan",
+   "vendor": "Menlo Research",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Desktop app for local models.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^Jan$"
+    }
+   ],
+   "executables": [
+    "Jan.exe"
+   ],
+   "paths": [
+    "\\\\Programs\\\\[Jj]an\\\\",
+    "/Jan\\.app/"
+   ],
+   "ports": [
+    1337
+   ]
+  },
+  {
+   "key": "hf-tgi",
+   "name": "Hugging Face Text Generation Inference",
+   "vendor": "Hugging Face",
+   "category": "local_llm_runtime",
+   "os": [
+    "linux"
+   ],
+   "description": "LLM serving toolkit.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "containers": [
+    "ghcr.io/huggingface/text-generation-inference"
+   ],
+   "executables": [
+    "text-generation-launcher",
+    "text-generation-router"
+   ],
+   "paths": [
+    "/text-generation-(launcher|router)$"
+   ]
+  },
+  {
+   "key": "nvidia-triton",
+   "name": "NVIDIA Triton Inference Server",
+   "vendor": "NVIDIA",
+   "category": "local_llm_runtime",
+   "os": [
+    "linux"
+   ],
+   "description": "Model inference server.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "containers": [
+    "nvcr.io/nvidia/tritonserver"
+   ],
+   "executables": [
+    "tritonserver"
+   ]
+  },
+  {
+   "key": "koboldcpp",
+   "name": "KoboldCpp",
+   "vendor": "KoboldCpp",
+   "category": "local_llm_runtime",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Local inference with a web UI.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "executables": [
+    "koboldcpp",
+    "koboldcpp.exe"
+   ]
+  },
+  {
+   "key": "langchain",
+   "name": "LangChain",
+   "vendor": "LangChain",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "LLM application and agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "langchain"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "langchain-core"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "langchain"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@langchain/core"
+    }
+   ]
+  },
+  {
+   "key": "langgraph",
+   "name": "LangGraph",
+   "vendor": "LangChain",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Stateful multi-agent orchestration framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "langgraph"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "langgraph-api"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@langchain/langgraph"
+    }
+   ],
+   "containers": [
+    "langchain/langgraph-api"
+   ]
+  },
+  {
+   "key": "crewai",
+   "name": "CrewAI",
+   "vendor": "CrewAI",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Multi-agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "crewai"
+    }
+   ]
+  },
+  {
+   "key": "autogen",
+   "name": "AutoGen / AG2",
+   "vendor": "Microsoft / AG2",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Multi-agent conversation framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "pyautogen"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "autogen-agentchat"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "autogen-core"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "ag2"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "autogen"
+    }
+   ]
+  },
+  {
+   "key": "semantic-kernel",
+   "name": "Semantic Kernel",
+   "vendor": "Microsoft",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "AI orchestration SDK.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "semantic-kernel"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "semantic-kernel"
+    }
+   ]
+  },
+  {
+   "key": "llamaindex",
+   "name": "LlamaIndex",
+   "vendor": "LlamaIndex",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Data and agent framework for LLM apps.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "llama-index"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "llama-index-core"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "llamaindex"
+    }
+   ]
+  },
+  {
+   "key": "haystack",
+   "name": "Haystack",
+   "vendor": "deepset",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "LLM pipeline and agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "haystack-ai"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "farm-haystack"
+    }
+   ]
+  },
+  {
+   "key": "openai-agents-sdk",
+   "name": "OpenAI Agents SDK",
+   "vendor": "OpenAI",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "openai-agents"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@openai/agents"
+    }
+   ]
+  },
+  {
+   "key": "claude-agent-sdk",
+   "name": "Claude Agent SDK",
+   "vendor": "Anthropic",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "claude-agent-sdk"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "claude-code-sdk"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@anthropic-ai/claude-agent-sdk"
+    }
+   ]
+  },
+  {
+   "key": "google-adk",
+   "name": "Google Agent Development Kit",
+   "vendor": "Google",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "google-adk"
+    }
+   ]
+  },
+  {
+   "key": "smolagents",
+   "name": "smolagents",
+   "vendor": "Hugging Face",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "smolagents"
+    }
+   ]
+  },
+  {
+   "key": "pydantic-ai",
+   "name": "Pydantic AI",
+   "vendor": "Pydantic",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "pydantic-ai"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "pydantic-ai-slim"
+    }
+   ]
+  },
+  {
+   "key": "mastra",
+   "name": "Mastra",
+   "vendor": "Mastra",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "TypeScript agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "@mastra/core"
+    }
+   ]
+  },
+  {
+   "key": "agno",
+   "name": "Agno (Phidata)",
+   "vendor": "Agno",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Agent framework.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "agno"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "phidata"
+    }
+   ]
+  },
+  {
+   "key": "letta",
+   "name": "Letta (MemGPT)",
+   "vendor": "Letta",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Stateful agents framework and server.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "letta"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "pymemgpt"
+    }
+   ],
+   "containers": [
+    "letta/letta"
+   ]
+  },
+  {
+   "key": "dspy",
+   "name": "DSPy",
+   "vendor": "Stanford NLP",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Framework for programming LLM pipelines.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "dspy"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "dspy-ai"
+    }
+   ]
+  },
+  {
+   "key": "camel",
+   "name": "CAMEL",
+   "vendor": "CAMEL-AI",
+   "category": "agent_framework",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Multi-agent framework.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "camel-ai"
+    }
+   ]
+  },
+  {
+   "key": "openai-sdk",
+   "name": "OpenAI SDK",
+   "vendor": "OpenAI",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Client library for the OpenAI API.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "openai"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "openai"
+    }
+   ]
+  },
+  {
+   "key": "anthropic-sdk",
+   "name": "Anthropic SDK",
+   "vendor": "Anthropic",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Client library for the Claude API.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "anthropic"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@anthropic-ai/sdk"
+    }
+   ]
+  },
+  {
+   "key": "google-genai-sdk",
+   "name": "Google Gen AI SDK",
+   "vendor": "Google",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Client library for Gemini.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "google-genai"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "google-generativeai"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@google/genai"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@google/generative-ai"
+    }
+   ]
+  },
+  {
+   "key": "ollama-client",
+   "name": "Ollama client library",
+   "vendor": "Ollama",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Client library for an Ollama server (not the runtime).",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "ollama"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "ollama"
+    }
+   ]
+  },
+  {
+   "key": "vercel-ai-sdk",
+   "name": "Vercel AI SDK",
+   "vendor": "Vercel",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "TypeScript AI SDK.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "ai"
+    }
+   ]
+  },
+  {
+   "key": "mcp-sdk",
+   "name": "Model Context Protocol SDK",
+   "vendor": "Anthropic / MCP",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "SDK for MCP servers and clients.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "mcp"
+    },
+    {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/sdk"
+    }
+   ]
+  },
+  {
+   "key": "hf-transformers",
+   "name": "Hugging Face Transformers",
+   "vendor": "Hugging Face",
+   "category": "ai_sdk",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Model library.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "transformers"
+    }
+   ]
+  },
+  {
+   "key": "n8n",
+   "name": "n8n",
+   "vendor": "n8n",
+   "category": "orchestration",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Workflow automation with AI agent nodes.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "n8n"
+    }
+   ],
+   "containers": [
+    "n8nio/n8n",
+    "docker.n8n.io/n8nio/n8n"
+   ],
+   "services": [
+    "n8n"
+   ],
+   "executables": [
+    "n8n"
+   ],
+   "ports": [
+    5678
+   ],
+   "endpoints": [
+    {
+     "port": 5678,
+     "path": "/healthz",
+     "contains": "\"status\"\\s*:\\s*\"ok\"",
+     "requiresOther": true
+    },
+    {
+     "port": 5678,
+     "path": "/",
+     "contains": "<title>[^<]*n8n",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "flowise",
+   "name": "Flowise",
+   "vendor": "FlowiseAI",
+   "category": "orchestration",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Low-code LLM and agent flow builder.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "npm",
+     "name": "flowise"
+    }
+   ],
+   "containers": [
+    "flowiseai/flowise"
+   ],
+   "executables": [
+    "flowise"
+   ],
+   "ports": [
+    3000
+   ],
+   "endpoints": [
+    {
+     "port": 3000,
+     "path": "/api/v1/ping",
+     "contains": "^pong",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "dify",
+   "name": "Dify",
+   "vendor": "LangGenius",
+   "category": "orchestration",
+   "os": [
+    "linux"
+   ],
+   "description": "LLM app and agent platform.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "containers": [
+    "langgenius/dify-api",
+    "langgenius/dify-web",
+    "langgenius/dify-worker"
+   ],
+   "endpoints": [
+    {
+     "path": "/",
+     "contains": "<title>Dify",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "langflow",
+   "name": "Langflow",
+   "vendor": "DataStax",
+   "category": "orchestration",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Visual agent and flow builder.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "langflow"
+    },
+    {
+     "ecosystem": "pypi",
+     "name": "langflow-base"
+    }
+   ],
+   "containers": [
+    "langflowai/langflow"
+   ],
+   "executables": [
+    "langflow"
+   ],
+   "ports": [
+    7860
+   ],
+   "endpoints": [
+    {
+     "port": 7860,
+     "path": "/api/v1/version",
+     "contains": "langflow",
+     "versionPattern": "\"version\"\\s*:\\s*\"v?([0-9][^\"]*)\"",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "open-webui",
+   "name": "Open WebUI",
+   "vendor": "Open WebUI",
+   "category": "orchestration",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Web interface for local and remote models.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "packages": [
+    {
+     "ecosystem": "pypi",
+     "name": "open-webui"
+    }
+   ],
+   "containers": [
+    "ghcr.io/open-webui/open-webui"
+   ],
+   "ports": [
+    8080,
+    3000
+   ],
+   "endpoints": [
+    {
+     "path": "/",
+     "contains": "<title>Open WebUI",
+     "network": true
+    }
+   ]
+  },
+  {
+   "key": "anythingllm",
+   "name": "AnythingLLM",
+   "vendor": "Mintplex Labs",
+   "category": "orchestration",
+   "os": [
+    "windows",
+    "linux",
+    "macos"
+   ],
+   "description": "Desktop app and server for documents and agents.",
+   "confidence": "high",
+   "signatureVersion": "2026.12.1",
+   "software": [
+    {
+     "name": "^AnythingLLM"
+    }
+   ],
+   "containers": [
+    "mintplexlabs/anythingllm"
+   ],
+   "executables": [
+    "AnythingLLM.exe"
+   ]
+  },
+  {
+   "key": "librechat",
+   "name": "LibreChat",
+   "vendor": "LibreChat",
+   "category": "orchestration",
+   "os": [
+    "linux"
+   ],
+   "description": "Chat and agents platform.",
+   "confidence": "medium",
+   "signatureVersion": "2026.12.1",
+   "containers": [
+    "ghcr.io/danny-avila/librechat",
+    "librechat/librechat"
+   ]
+  }
+ ]
+}

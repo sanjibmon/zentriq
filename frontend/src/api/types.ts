@@ -463,6 +463,8 @@ export interface SoftwareRow {
   installs: number;
   versions: number;
   latestVersions: string[];
+  /** desktop | server | development | database | security | backup | virtualization | container | ai | system | other (build 176). */
+  category?: string;
 }
 
 export interface SoftwareInstall {
@@ -644,3 +646,49 @@ export interface Overview {
 
 export interface AgentSettings { checkinMinutes: number; inventoryMinutes: number; uninstallProtection: boolean; autoUpdate: boolean; autoUpdateMax: number }
 export interface AgentSettingsResponse { settings: AgentSettings; checkinChoices: number[]; inventoryChoices: number[] }
+
+// ---- AI Tools (build 176) ------------------------------------------------------------------------------------------
+export type AiCategory = 'desktop_assistant' | 'coding_assistant' | 'local_llm_runtime' | 'agent_framework' | 'agent_runtime' | 'orchestration' | 'ai_sdk';
+export type AiStatusValue = 'unknown' | 'installed' | 'service_registered' | 'network_reachable' | 'running' | 'execution_observed';
+
+export interface AiSummary {
+  applications: number; endpoints: number; detections: number; runtimes: number; runtimesRunning: number; frameworks: number; frameworksInUse: number;
+  services: number; servicesRunning: number; running: number; agentInstances: number; newLast7Days: number; averageConfidence: number | null;
+  lastDetection: string | null; models: number; byCategory: Record<string, number>; byStatus: Record<string, number>; byOs: Record<string, number>;
+  vendors: string[]; catalogVersion: string; signatures: number;
+}
+
+export interface AiDetectionRow {
+  id: number; assetId: string; device: string | null; ip: string | null; os: string | null; deviceType: string | null; location: string | null; department: string | null;
+  key: string; source: 'inventory' | 'network'; name: string; vendor: string | null; category: AiCategory; version: string | null; status: AiStatusValue;
+  installed: boolean; running: boolean; serviceRegistered: boolean; networkReachable: boolean; executionObserved: boolean; agentInstance: boolean;
+  confidence: number; models: string[]; endpoints: string[]; firstSeen: string; lastSeen: string; lastChanged: string;
+}
+
+export interface AiEvidenceRow { type: string; status: string; detail: string; confidence: number; observedAt?: string }
+export interface AiHistoryRow { assetId?: string; device?: string | null; key?: string; name?: string; source?: string; event: 'detected' | 'changed' | 'removed'; status: string | null; version: string | null; confidence?: number | null; detail: string | null; at: string }
+
+export interface AiApplicationRow {
+  key: string; name: string; vendor: string | null; category: AiCategory; devices: number; installed: number; running: number; executing: number; network: number;
+  agentInstances: number; versions: string[]; confidence: number; firstSeen: string; lastSeen: string;
+}
+
+export interface AiSignature {
+  key: string; name: string; vendor?: string | null; category: AiCategory; os: string[]; description?: string | null; confidence: 'high' | 'medium' | 'low';
+  signatureVersion?: string | null; software?: { name: string; publisher?: string | null }[]; registry?: string[]; packages?: { ecosystem: string; name: string }[];
+  executables?: string[]; paths?: string[]; services?: string[]; containers?: string[]; ports?: number[];
+  endpoints?: { port?: number | null; path: string; contains: string; versionPattern?: string | null; models?: string | null; loadedPattern?: string | null; network?: boolean; requiresOther?: boolean }[];
+  versionPattern?: string | null;
+}
+
+export interface AiSignatureList {
+  catalogVersion: string; categories: AiCategory[]; ecosystems: string[];
+  builtin: { signature: AiSignature; builtin: true; overridden: boolean; enabled: boolean; devices: number }[];
+  custom: { signature: AiSignature | null; builtin: false; enabled: boolean; devices: number; updatedAt: string }[];
+}
+
+export interface AssetAi {
+  detections: (Omit<AiDetectionRow, 'device' | 'ip' | 'os' | 'deviceType' | 'location' | 'department'> & { signatureVersion: string | null; evidence: AiEvidenceRow[] })[];
+  history: AiHistoryRow[];
+  packages: { pypi: number; npm: number; appx: number; vscode: number };
+}

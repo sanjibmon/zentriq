@@ -61,7 +61,22 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
 
         await UpdateAssetAsync(conn, tx, assetId.Value, doc, hints, ct);
         await UpsertHardwareAsync(conn, tx, assetId.Value, doc, ct);
+        // Build 176: software categories, then packages and AI detections (own tables; packages never in the document).
+        Zentriq.Inventory.Ai.AiCatalog? aiCatalog = null;
+        try { aiCatalog = await AiStore.CatalogAsync(conn, tx, ct); } catch (PostgresException) { }
+        SoftwareCategories.Apply(doc, aiCatalog is null ? null : Zentriq.Inventory.Ai.AiDetector.SoftwareNames(doc, aiCatalog));
         await ReplaceSoftwareAsync(conn, tx, assetId.Value, doc, ct);
+        if (aiCatalog is not null)
+        {
+            await tx.SaveAsync("ai", ct);
+            try
+            {
+                await AiStore.SavePackagesAsync(conn, tx, assetId.Value, doc, ct);
+                await AiStore.SaveInventoryAsync(conn, tx, assetId.Value, doc, aiCatalog, ct);
+            }
+            catch (PostgresException) { await tx.RollbackAsync("ai", ct); }
+        }
+        doc.Packages = null;
         // Host names from the DNS cache: only known web applications are kept (Web Apps & Accounts); never stored as such.
         var webHosts = doc.WebHosts;
         doc.WebHosts = null;
@@ -333,8 +348,8 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         var items = doc.Software.Where(s => !string.IsNullOrWhiteSpace(s.Name)).Take(10_000).ToList();
         if (items.Count == 0) return;
         await using var ins = new NpgsqlCommand("""
-            INSERT INTO zentriq.software_inventory (asset_id, name, publisher, version, installed_on, architecture, source, install_location, collected_at)
-            SELECT @id, n, p, v, d, a, s, l, now() FROM unnest(@n, @p, @v, @d, @a, @s, @l) AS t(n, p, v, d, a, s, l)
+            INSERT INTO zentriq.software_inventory (asset_id, name, publisher, version, installed_on, architecture, source, install_location, category, registry_key, user_sid, collected_at)
+            SELECT @id, n, p, v, d, a, s, l, c, k, u, now() FROM unnest(@n, @p, @v, @d, @a, @s, @l, @c, @k, @u) AS t(n, p, v, d, a, s, l, c, k, u)
             """, conn, tx);
         ins.Parameters.AddWithValue("id", id);
         ins.Parameters.Add(new NpgsqlParameter("n", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => Trunc(i.Name, 300)!).ToArray() });
@@ -344,6 +359,9 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         ins.Parameters.Add(new NpgsqlParameter("a", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.Architecture).ToArray() });
         ins.Parameters.Add(new NpgsqlParameter("s", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.Source ?? doc.Source).ToArray() });
         ins.Parameters.Add(new NpgsqlParameter("l", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => Trunc(i.InstallLocation, 400)).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.Category).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("k", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => Trunc(i.Key, 200)).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("u", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.UserSid).ToArray() });
         await ins.ExecuteNonQueryAsync(ct);
     }
 

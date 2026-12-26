@@ -744,6 +744,84 @@ if (-not $installed) {
         "$($d.os.name) $($d.os.version).$($d.os.ubr) $($d.os.editionId); $($d.device.manufacturer) $($d.device.model); $($sw.Count) apps ($(@($sw | Where-Object installLocation).Count) with folder), $($svc.Count) services, $($procs.Count) processes, $($tasks.Count) tasks; platform $($virt.platform); repeat scan identical; wrong account auth_failed, inventory unchanged, audited; $lowNote"
     } | Out-Null
 
+    # Build 176: AI Tools on this Windows Server with the agent. Controlled installations: LangChain in a virtual
+    # environment with a running Python process (framework used by an executing application), LangGraph in the user's
+    # Python site-packages (installed, not used), Claude Code with npm (AI application installed, not running).
+    Check 'T118' 'AI Tools: controlled AI installations detected by the agent with the right status; desktop apps and libraries never agents; signatures configurable' {
+        $s = Login
+        Assert $script:agentAsset 'no agent asset from T26'
+        $py = (Get-Command python -ErrorAction SilentlyContinue).Source
+        if (-not $py) { throw 'BLOCKED: no Python on the runner' }
+        $root = 'C:\zq-ai'
+        New-Item -ItemType Directory -Force $root | Out-Null
+        & $py -m venv "$root\agent-venv" 2>&1 | Out-Null
+        & "$root\agent-venv\Scripts\python.exe" -m pip install -q langchain-core 2>&1 | Out-Null
+        & $py -m pip install -q --user langgraph 2>&1 | Out-Null
+        $npm = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
+        if ($npm) { & $npm install -g --prefix "$env:APPDATA\npm" --no-audit --no-fund '@anthropic-ai/claude-code' 2>&1 | Out-Null }
+        $proc = Start-Process "$root\agent-venv\Scripts\python.exe" -ArgumentList '-c', '"import langchain_core.runnables, time; time.sleep(1800)"' -WindowStyle Hidden -PassThru
+        try {
+            Start-Sleep 5
+            Assert (-not $proc.HasExited) 'the LangChain test process did not start'
+            function WaitAi([scriptblock] $Cond, [int] $Seconds, [string] $What) {
+                $deadline = (Get-Date).AddSeconds($Seconds)
+                do {
+                    Api POST '/assets/collect' @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
+                    Start-Sleep 20
+                    $ai = Api GET "/assets/$($script:agentAsset)/ai" -Session $s
+                    if (& $Cond $ai) { return $ai }
+                } while ((Get-Date) -lt $deadline)
+                $list = (@($ai.detections) | ForEach-Object { "$($_.key)=$($_.status)" }) -join ', '
+                throw "timed out: $What (detections: $list; packages: $($ai.packages | ConvertTo-Json -Compress))"
+            }
+            $ai = WaitAi { param($a) @($a.detections | Where-Object { $_.key -eq 'langchain' -and $_.executionObserved }).Count -gt 0 } 420 'LangChain in use by the running Python process'
+            $det = @($ai.detections)
+            $lc = $det | Where-Object key -eq 'langchain' | Select-Object -First 1
+            Assert ($lc.agentInstance -eq $true -and $lc.status -eq 'execution_observed') "langchain: $($lc.status) agent=$($lc.agentInstance)"
+            Assert (@($lc.evidence | Where-Object { $_.type -eq 'environment' -and $_.detail -match 'agent-venv' }).Count -ge 1) 'no environment evidence for the running LangChain process'
+            $lg = $det | Where-Object key -eq 'langgraph' | Select-Object -First 1
+            Assert ($lg -and $lg.installed -and -not $lg.executionObserved -and -not $lg.agentInstance) "langgraph (installed, not used): $($lg.status)"
+            if ($npm) {
+                $cc = $det | Where-Object key -eq 'claude-code' | Select-Object -First 1
+                Assert ($cc -and $cc.status -eq 'installed' -and -not $cc.running) "claude-code (installed, not running): $($cc.status)"
+            }
+            # Never: a desktop app or an SDK as an agent; nothing from ports alone.
+            Assert (-not ($det | Where-Object { $_.agentInstance -and $_.category -in 'desktop_assistant', 'coding_assistant', 'ai_sdk' })) 'a desktop app or library was classified as an agent'
+            Assert (-not ($det | Where-Object { @($_.evidence | Where-Object status -ne 'supporting').Count -eq 0 })) 'a detection without identifying evidence'
+            # Console views and filters.
+            $sum = Api GET '/ai/summary' -Session $s
+            Assert ($sum.endpoints -ge 1 -and $sum.frameworks -ge 1 -and $sum.frameworksInUse -ge 1 -and $sum.signatures -ge 50) "summary: $($sum | ConvertTo-Json -Compress -Depth 3)"
+            $f = Api GET '/ai/detections?category=agent_framework&status=execution_observed&os=windows' -Session $s
+            Assert (@($f.items | Where-Object key -eq 'langchain').Count -ge 1) 'filter category + status + OS'
+            $none = Api GET '/ai/detections?category=agent_framework&status=execution_observed&os=linux' -Session $s
+            Assert (@($none.items | Where-Object assetId -eq $script:agentAsset).Count -eq 0) 'OS filter'
+            $one = Api GET "/ai/detections/$($lc.id)" -Session $s
+            Assert (@($one.history | Where-Object event -eq 'detected').Count -ge 1) 'no history for the detection'
+            $cat = Api GET '/inventory/software/categories' -Session $s
+            Assert (@($cat).Count -ge 3) 'software categories'
+            # A custom signature, applied to the stored inventory without contacting the device, then removed.
+            $tag = Get-Random -Maximum 99999
+            $sig = @{ key = "ci-house-$tag"; name = "CI house agent $tag"; vendor = 'CI'; category = 'agent_runtime'; os = @('windows'); confidence = 'medium';
+                      packages = @(@{ ecosystem = 'pypi'; name = 'langgraph' }) }
+            $v = Api POST '/ai/signatures/validate' $sig -Session $s
+            Assert $v.valid "custom signature invalid: $($v.errors -join ' ')"
+            Api POST '/ai/signatures' $sig -Session $s | Out-Null
+            try {
+                Api POST '/ai/reevaluate' -Session $s | Out-Null
+                $after = Api GET "/assets/$($script:agentAsset)/ai" -Session $s
+                $h = @($after.detections) | Where-Object key -eq "ci-house-$tag" | Select-Object -First 1
+                Assert ($h -and $h.status -eq 'installed' -and -not $h.agentInstance) "custom signature: $($h.status)"
+                $aud = Api GET '/audit?action=ai_signature&pageSize=10' -Session $s
+                Assert ($aud.total -ge 2) 'ai_signature changes not audited'
+            } finally { Api DELETE "/ai/signatures/ci-house-$tag" -Session $s | Out-Null }
+            $evidenceCount = (@($det | ForEach-Object { @($_.evidence).Count }) | Measure-Object -Sum).Sum
+            "$(@($det).Count) detection(s) [$((@($det) | ForEach-Object { "$($_.key)=$($_.status) $($_.confidence)%" }) -join ', ')]; $evidenceCount evidence item(s); packages $($ai.packages | ConvertTo-Json -Compress); custom signature applied and removed"
+        } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+            Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" | Where-Object { $_.ExecutablePath -like "$root*" -or $_.CommandLine -like '*langchain_core.runnables*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        }
+    } | Out-Null
+
     Check 'T42' 'Collect inventory now for all assets' {
         $s = Login
         $r = Api POST '/assets/collect' @{ all = $true } -Session $s

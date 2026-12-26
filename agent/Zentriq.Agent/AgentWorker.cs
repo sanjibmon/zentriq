@@ -520,7 +520,7 @@ internal sealed class AgentWorker
         Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
         try
         {
-            var doc = WindowsCollector.Collect(new LocalWmiSource(), new LocalRegistrySource(), "agent", Program.Version, includeServices: true);
+            var doc = WindowsCollector.Collect(new LocalWmiSource(), new LocalRegistrySource(), "agent", Program.Version, includeServices: true, local: new LocalProbe());
             Experience.AddTo(doc);
             Detection.AddTo(doc);
             summary = $"{doc.Device.Hostname}, {doc.Os.Name}, {doc.Software.Count} software, {doc.Patches.Count} updates, {doc.Errors.Count} section error(s)";

@@ -63,6 +63,14 @@ NAS and SAN arrays recognised; and a topology whose links are created only from 
 sides, controller access-point tables, MAC address tables) with the VLANs each link carries. See
 [network-inventory.md](network-inventory.md).
 
+**AI Tools (build 176).** *Discovery & Inventory › AI Tools* lists AI desktop apps, coding assistants, local LLM runtimes,
+agent frameworks, agent runtimes and AI orchestration platforms found by the agent, WinRM / SSH scans and (port profile
+*AI services*) network probes — each as installed, service registered, network reachable, running or execution observed,
+with evidence, confidence and history. A library, an open port, a desktop app or a host name alone is never reported as
+an active agent. The signature catalogue is configurable (*AI Tools › Signature catalogue*). *Software Inventory* now
+has categories (desktop, server, development, database, security, backup, virtualization, container, AI). See
+[ai-tools.md](ai-tools.md).
+
 **Scan history.** Click a scan's name to see the result for every device (open ports, how inventory was collected,
 or why it was not). Finished scans can be deleted one by one, by selection, or with *Delete old scans…* (older than
 N days). Deleting a scan removes its results and log only; devices it found stay in the asset inventory. A running

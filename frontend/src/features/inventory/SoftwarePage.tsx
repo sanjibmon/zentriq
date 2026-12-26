@@ -20,12 +20,14 @@ export function SoftwarePage() {
   const [department, setDepartment] = useSticky('SoftwarePage.SoftwarePage.department', '');
   const [location, setLocation] = useSticky('SoftwarePage.SoftwarePage.location', '');
   const [os, setOs] = useSticky('SoftwarePage.SoftwarePage.os', '');
+  const [category, setCategory] = useSticky('SoftwarePage.SoftwarePage.category', '');
+  const cats = useApi(() => api.get<{ category: string; label: string; products: number; devices: number }[]>('/inventory/software/categories'), []);
   const deps = useDepartments();
   const locs = useLocations();
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'all' | 'changes'>(new URLSearchParams(window.location.search).get('tab') === 'changes' ? 'changes' : 'all');
   const pageSize = 50;
-  const data = useApi(() => api.get<Paged<SoftwareRow>>('/inventory/software', { q: search, department, location, os, page, pageSize }), [search, department, location, os, page]);
+  const data = useApi(() => api.get<Paged<SoftwareRow>>('/inventory/software', { q: search, department, location, os, category, page, pageSize }), [search, department, location, os, category, page]);
   const installs = useApi(() => (selected ? api.get<SoftwareInstall[]>('/inventory/software/installs', { name: selected }) : Promise.resolve(null)), [selected]);
   const { can } = useAuth();
   const confirm = useConfirm();
@@ -82,6 +84,10 @@ export function SoftwarePage() {
           <option value="macos">macOS</option>
           <option value="linux">Linux</option>
         </select>
+        <select className="in" value={category} onChange={(e) => { setPage(1); setCategory(e.target.value); }} aria-label="Software category">
+          <option value="">All categories</option>
+          {(cats.data ?? []).slice().sort((a, b) => a.label.localeCompare(b.label)).map((c) => <option key={c.category} value={c.category}>{c.label} ({c.products})</option>)}
+        </select>
         <select className="in" value={department} onChange={(e) => { setPage(1); setDepartment(e.target.value); }} aria-label="Department">
           <option value="">All departments</option>
           <option value="none">Not assigned</option>
@@ -100,6 +106,7 @@ export function SoftwarePage() {
           <ChoosableTable tableId="software" tools={data.data && <Pager top page={page} pageSize={pageSize} total={data.data.total} onPage={setPage} />} rows={(data.data?.items ?? []).map((r) => ({ ...r, id: r.name }))} empty={data.loading ? 'Loading…' : 'No software inventory yet. Install agents or run a scan with credentials.'} columns={[
             { key: 'n', label: 'Product', render: (r) => <button className="linkish" onClick={() => setSelected(r.name)}><b>{r.name}</b></button> },
             { key: 'p', label: 'Publisher', render: (r) => r.publisher ?? '—' },
+            { key: 'cat', label: 'Category', render: (r) => r.category === 'ai' ? <Link to="/ai-tools"><Pill tone="info">AI</Pill></Link> : (cats.data?.find((c) => c.category === r.category)?.label ?? r.category ?? '—') },
             { key: 'i', label: 'Installs', render: (r) => r.installs.toLocaleString() },
             { key: 'v', label: 'Versions', className: 'wrap', render: (r) => r.versions > 0 ? <span title={r.latestVersions.join(', ')}>{r.versions} ({r.latestVersions.slice(0, 2).join(', ')}{r.versions > 2 ? '…' : ''})</span> : '—' },
           ]} />

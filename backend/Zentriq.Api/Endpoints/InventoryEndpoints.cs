@@ -84,21 +84,22 @@ public static class InventoryEndpoints
 
         var g = api.MapGroup("/inventory").WithTags("Inventory");
 
-        g.MapGet("/software", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? os, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("/software", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? os, string? category, int? page, int? pageSize, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             await using var cmd = ds.CreateCommand("""
                 WITH s AS (
-                  SELECT s.name, s.publisher, s.version, s.asset_id
+                  SELECT s.name, s.publisher, s.version, s.asset_id, s.category
                     FROM zentriq.software_inventory s JOIN zentriq.assets a ON a.id = s.asset_id AND a.status = 'active'
                    WHERE (@q::text IS NULL OR s.name ILIKE @q OR s.publisher ILIKE @q)
                      AND (@dep::text IS NULL OR (@dep = 'none' AND a.department_id IS NULL) OR a.department_id::text = @dep)
                      AND (@loc::text IS NULL OR (@loc = 'none' AND a.location_id IS NULL) OR a.location_id::text = @loc)
                      AND (@os::text IS NULL OR a.os_family = @os)
+                     AND (@cat::text IS NULL OR COALESCE(s.category, 'other') = @cat)
                 )
                 SELECT name, max(publisher), count(DISTINCT asset_id) AS installs, count(DISTINCT version) AS versions,
                        (array_agg(DISTINCT version ORDER BY version DESC) FILTER (WHERE version IS NOT NULL))[1:5],
-                       count(*) OVER () AS total
+                       count(*) OVER () AS total, COALESCE(mode() WITHIN GROUP (ORDER BY category), 'other')
                   FROM s GROUP BY name ORDER BY installs DESC, lower(name)
                  LIMIT @l OFFSET @o
                 """);
@@ -106,6 +107,7 @@ public static class InventoryEndpoints
             cmd.Parameters.Add(new NpgsqlParameter("dep", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(department) ? DBNull.Value : department.Trim() });
             cmd.Parameters.Add(new NpgsqlParameter("loc", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(location) ? DBNull.Value : location.Trim() });
             cmd.Parameters.Add(new NpgsqlParameter("os", NpgsqlDbType.Text) { Value = os is "windows" or "linux" or "macos" ? os : DBNull.Value });
+            cmd.Parameters.Add(new NpgsqlParameter("cat", NpgsqlDbType.Text) { Value = category is { Length: > 0 } && Zentriq.Inventory.SoftwareCategories.All.Contains(category) ? category : DBNull.Value });
             cmd.Parameters.AddWithValue("l", size);
             cmd.Parameters.AddWithValue("o", (p - 1) * size);
             var items = new List<object>();
@@ -113,10 +115,23 @@ public static class InventoryEndpoints
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
-                items.Add(new { name = r.GetString(0), publisher = r.IsDBNull(1) ? null : r.GetString(1), installs = r.GetInt64(2), versions = r.GetInt64(3), latestVersions = r.IsDBNull(4) ? Array.Empty<string>() : r.GetFieldValue<string[]>(4) });
+                items.Add(new { name = r.GetString(0), publisher = r.IsDBNull(1) ? null : r.GetString(1), installs = r.GetInt64(2), versions = r.GetInt64(3), latestVersions = r.IsDBNull(4) ? Array.Empty<string>() : r.GetFieldValue<string[]>(4), category = r.GetString(6) });
                 total = r.GetInt64(5);
             }
             return Results.Ok(new { items, total, page = p, pageSize = size });
+        }).RequireAuthorization(Permissions.AssetsView);
+
+        g.MapGet("/software/categories", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        {
+            await using var cmd = ds.CreateCommand("""
+                SELECT COALESCE(s.category, 'other'), count(DISTINCT s.name), count(DISTINCT s.asset_id)
+                  FROM zentriq.software_inventory s JOIN zentriq.assets a ON a.id = s.asset_id AND a.status = 'active' GROUP BY 1
+                """);
+            var list = new List<object>();
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                list.Add(new { category = r.GetString(0), label = Zentriq.Inventory.SoftwareCategories.Labels.GetValueOrDefault(r.GetString(0), r.GetString(0)), products = r.GetInt64(1), devices = r.GetInt64(2) });
+            return Results.Ok(list);
         }).RequireAuthorization(Permissions.AssetsView);
 
         g.MapGet("/software/installs", async (NpgsqlDataSource ds, string name, CancellationToken ct) =>

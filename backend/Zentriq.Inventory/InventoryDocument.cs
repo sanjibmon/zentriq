@@ -27,6 +27,20 @@ public sealed class InventoryDocument
     [JsonPropertyName("processes")] public List<ProcessItem>? Processes { get; set; }
     /// <summary>Scheduled tasks (Windows Task Scheduler), systemd timers and cron.d entries (Linux). Build 175.</summary>
     [JsonPropertyName("scheduledTasks")] public List<ScheduledTaskItem>? ScheduledTasks { get; set; }
+    /// <summary>
+    /// Packages outside the operating system's software list (build 176): Python (pypi), Node.js (npm), Windows Store
+    /// apps (appx), editor extensions (vscode). Stored in their own table; used by the AI signature engine.
+    /// </summary>
+    [JsonPropertyName("packages")] public List<PackageItem>? Packages { get; set; }
+    /// <summary>Docker / Podman containers (name, image, state, published ports). Build 176.</summary>
+    [JsonPropertyName("containers")] public List<ContainerItem>? Containers { get; set; }
+    /// <summary>TCP ports in LISTEN state with the owning process. Build 176.</summary>
+    [JsonPropertyName("listening")] public List<ListeningPort>? Listening { get; set; }
+    /// <summary>
+    /// Answers of read-only GET requests to known local AI runtime endpoints on the loopback address (version, model
+    /// list), made only when the port is listening. Build 176.
+    /// </summary>
+    [JsonPropertyName("localEndpoints")] public List<LocalEndpoint>? LocalEndpoints { get; set; }
     /// <summary>Virtual machines a hypervisor host runs (Hyper-V), with the BIOS UUID that links each to its own record. Build 175.</summary>
     [JsonPropertyName("virtualMachines")] public List<VirtualMachineItem>? VirtualMachines { get; set; }
     [JsonPropertyName("security")] public SecurityInfo Security { get; set; } = new();
@@ -220,6 +234,52 @@ public sealed class SoftwareItem
     [JsonPropertyName("source")] public string? Source { get; set; }
     /// <summary>Installation folder (Windows InstallLocation).</summary>
     [JsonPropertyName("installLocation")] public string? InstallLocation { get; set; }
+    /// <summary>Uninstall registry key name (Windows) — a registry identifier for software signatures. Build 176.</summary>
+    [JsonPropertyName("key")] public string? Key { get; set; }
+    /// <summary>Installed for one user only (Windows HKEY_USERS uninstall key): that user's SID. Build 176.</summary>
+    [JsonPropertyName("userSid")] public string? UserSid { get; set; }
+    /// <summary>desktop | server | development | database | security | backup | virtualization | container | ai | system | other (server-side).</summary>
+    [JsonPropertyName("category")] public string? Category { get; set; }
+}
+
+public sealed class PackageItem
+{
+    /// <summary>pypi | npm | appx | vscode</summary>
+    [JsonPropertyName("ecosystem")] public string Ecosystem { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("version")] public string? Version { get; set; }
+    /// <summary>Environment or folder it is installed in (site-packages of a virtual environment, node_modules, extensions folder).</summary>
+    [JsonPropertyName("location")] public string? Location { get; set; }
+    /// <summary>User the package belongs to (home folder owner, Windows SID), when per-user.</summary>
+    [JsonPropertyName("user")] public string? User { get; set; }
+}
+
+public sealed class ContainerItem
+{
+    /// <summary>docker | podman</summary>
+    [JsonPropertyName("engine")] public string Engine { get; set; } = "docker";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("image")] public string Image { get; set; } = "";
+    /// <summary>running | exited | created | paused | restarting | dead</summary>
+    [JsonPropertyName("state")] public string? State { get; set; }
+    [JsonPropertyName("ports")] public string? Ports { get; set; }
+}
+
+public sealed class ListeningPort
+{
+    [JsonPropertyName("port")] public int Port { get; set; }
+    [JsonPropertyName("address")] public string? Address { get; set; }
+    [JsonPropertyName("pid")] public int? Pid { get; set; }
+    [JsonPropertyName("process")] public string? Process { get; set; }
+}
+
+public sealed class LocalEndpoint
+{
+    [JsonPropertyName("port")] public int Port { get; set; }
+    [JsonPropertyName("path")] public string Path { get; set; } = "/";
+    [JsonPropertyName("status")] public int Status { get; set; }
+    /// <summary>The start of the answer (at most 8 KB).</summary>
+    [JsonPropertyName("body")] public string? Body { get; set; }
 }
 
 public sealed class ProcessItem
@@ -231,6 +291,10 @@ public sealed class ProcessItem
     [JsonPropertyName("user")] public string? User { get; set; }
     [JsonPropertyName("memoryBytes")] public long? MemoryBytes { get; set; }
     [JsonPropertyName("startedAt")] public DateTimeOffset? StartedAt { get; set; }
+    /// <summary>The program as started (argv[0] when it is a full path; a virtual environment's python is a link to the base interpreter). Never the arguments. Build 176.</summary>
+    [JsonPropertyName("argv0")] public string? Argv0 { get; set; }
+    /// <summary>Python site-packages folders the process has loaded code from (Linux, from its memory map). Build 176.</summary>
+    [JsonPropertyName("environments")] public List<string>? Environments { get; set; }
 }
 
 public sealed class ScheduledTaskItem
