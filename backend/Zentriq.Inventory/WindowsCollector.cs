@@ -536,6 +536,14 @@ public static class WindowsCollector
     }
 
     /// <summary>The virtualization platform of a virtual machine, from its manufacturer, model and BIOS.</summary>
+    /// <summary>"OpenAI.ChatGPT-Desktop_1.2025.112.0_x64__2p2nqsd0c76g0" → name OpenAI.ChatGPT-Desktop, version 1.2025.112.0.</summary>
+    public static PackageItem? ParseAppx(string fullName)
+    {
+        var p = fullName.Split('_');
+        if (p.Length < 5 || p[0].Length == 0) return null;
+        return new PackageItem { Ecosystem = "appx", Name = p[0], Version = p[1].Length > 0 ? p[1] : null, Location = p[4] };
+    }
+
     public static string? VirtualPlatform(string? manufacturer, string? model, string? biosVersion)
     {
         var s = ((manufacturer ?? "") + " " + (model ?? "") + " " + (biosVersion ?? "")).ToLowerInvariant();
