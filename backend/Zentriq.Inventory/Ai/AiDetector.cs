@@ -44,6 +44,8 @@ public sealed class AiDetection
     public List<string> Models { get; set; } = new();
     public List<string> Endpoints { get; set; } = new();
     public List<AiEvidence> Evidence { get; set; } = new();
+    /// <summary>Process IDs this detection's process evidence refers to (not stored).</summary>
+    public List<int> Pids { get; } = new();
 
     public string Status =>
         ExecutionObserved ? AiStatus.ExecutionObserved : Running ? AiStatus.Running : NetworkReachable ? AiStatus.NetworkReachable
@@ -83,7 +85,27 @@ public static class AiDetector
             var d = Match(doc, sig);
             if (d is not null) result.Add(d);
         }
+        FoldChildProcesses(doc, result);
         return result.OrderBy(x => x.Category).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// A runtime's own worker processes are part of it: Ollama runs its models in "llama-server" / "ollama runner"
+    /// child processes. A detection whose only evidence is processes whose parent belongs to another detected product
+    /// is folded into that product (as supporting evidence) instead of being reported as a second runtime.
+    /// </summary>
+    private static void FoldChildProcesses(InventoryDocument doc, List<AiDetection> result)
+    {
+        var parent = (doc.Processes ?? new List<ProcessItem>()).GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First().ParentPid);
+        foreach (var child in result.ToList())
+        {
+            if (child.Pids.Count == 0 || child.Evidence.Any(e => e.Type is not ("process" or "path" or "listening"))) continue;
+            var owner = result.FirstOrDefault(o => o != child && o.Pids.Count > 0 &&
+                child.Pids.All(pid => parent.TryGetValue(pid, out var pp) && pp is { } ppid && o.Pids.Contains(ppid)));
+            if (owner is null) continue;
+            result.Remove(child);
+            owner.Evidence.Add(new AiEvidence { Type = "process", Status = AiStatus.Supporting, Detail = $"Worker process(es) of {owner.Name}: {string.Join(", ", child.Pids.Select(p => (doc.Processes!.First(x => x.Pid == p).Name) + " (PID " + p + ")"))}", Confidence = 50 });
+        }
     }
 
     private static AiDetection? Match(InventoryDocument doc, AiSignature sig)
@@ -157,6 +179,7 @@ public static class AiDetector
             var byPath = proc.Path is { } path && sig.Paths.Any(r => Is(r, path));
             if (!byName && !byPath) continue;
             pids.Add(proc.Pid);
+            d.Pids.Add(proc.Pid);
             Add(byPath ? "path" : "process", AiStatus.Running, $"Running process {proc.Name} (PID {proc.Pid}{(proc.User is null ? "" : ", user " + proc.User)}){(proc.Path is null ? "" : " · " + proc.Path)}", byPath ? "path" : "process");
         }
 

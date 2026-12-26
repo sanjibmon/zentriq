@@ -257,7 +257,7 @@ public sealed class Release173Tests : IAsyncLifetime
         await using (var conn = await ds.OpenConnectionAsync())
         {
             var profiles = await ScanFactory.PortProfilesAsync(conn, default);
-            Assert.Equal(4, profiles.Count(p => p.Builtin));
+            Assert.Equal(5, profiles.Count(p => p.Builtin));   // Standard, Quick, Infrastructure, Servers; AI services (build 176)
             var std = Assert.Single(profiles, p => p.IsDefault);
             Assert.Equal("Standard", std.Name);
             Assert.Contains(9100, std.TcpPorts);
