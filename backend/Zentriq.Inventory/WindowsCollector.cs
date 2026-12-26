@@ -204,9 +204,78 @@ public static class WindowsCollector
         if (includeServices)
             Section(doc, "services", () =>
             {
-                foreach (var s in wmi.Query(Cimv2, "SELECT Name, DisplayName, State, StartMode FROM Win32_Service"))
-                    doc.Services.Add(new ServiceItem { Name = Str(s, "Name") ?? "", DisplayName = Str(s, "DisplayName"), State = Str(s, "State"), StartMode = Str(s, "StartMode") });
+                foreach (var s in wmi.Query(Cimv2, "SELECT Name, DisplayName, State, StartMode, StartName, PathName, ProcessId FROM Win32_Service"))
+                    doc.Services.Add(new ServiceItem
+                    {
+                        Name = Str(s, "Name") ?? "", DisplayName = Str(s, "DisplayName"), State = Str(s, "State"), StartMode = Str(s, "StartMode"),
+                        Account = Str(s, "StartName"), Path = Trim(Str(s, "PathName"), 400), Pid = Int(s, "ProcessId") is > 0 and var pid ? pid : null,
+                    });
             });
+
+        // Running processes: name, ID, parent, executable, memory, start time. Command lines are not read: they can hold
+        // passwords and keys. Without administrator rights Windows hides the path of other users' processes.
+        if (includeServices)
+            Section(doc, "processes", () =>
+            {
+                var list = new List<ProcessItem>();
+                foreach (var p in wmi.Query(Cimv2, "SELECT Name, ProcessId, ParentProcessId, ExecutablePath, CreationDate, WorkingSetSize FROM Win32_Process"))
+                {
+                    var pid = Int(p, "ProcessId") ?? 0;
+                    var name = Str(p, "Name");
+                    if (pid == 0 || name is null) continue;
+                    list.Add(new ProcessItem
+                    {
+                        Name = name, Pid = pid, ParentPid = Int(p, "ParentProcessId"), Path = Trim(Str(p, "ExecutablePath"), 400),
+                        MemoryBytes = Long(p, "WorkingSetSize"), StartedAt = Date(p, "CreationDate"),
+                    });
+                }
+                doc.Processes = list.OrderByDescending(x => x.MemoryBytes ?? 0).Take(1000).ToList();
+            }, optional: true);
+
+        // Scheduled tasks (Task Scheduler CIM provider, Windows 8 / Server 2012 and later).
+        if (includeServices)
+            Section(doc, "scheduled tasks", () =>
+            {
+                var list = new List<ScheduledTaskItem>();
+                foreach (var t in wmi.Query(@"root\Microsoft\Windows\TaskScheduler", "SELECT TaskName, TaskPath, State, Author FROM MSFT_ScheduledTask"))
+                {
+                    var name = Str(t, "TaskName");
+                    if (name is null) continue;
+                    var path = Str(t, "TaskPath") ?? "\\";
+                    list.Add(new ScheduledTaskItem
+                    {
+                        Name = name, Path = path, Kind = "task", Author = Trim(Str(t, "Author"), 200),
+                        State = Int(t, "State") switch { 1 => "Disabled", 2 => "Queued", 3 => "Ready", 4 => "Running", _ => "Unknown" },
+                        BuiltIn = path.StartsWith("\\Microsoft\\", StringComparison.OrdinalIgnoreCase),
+                    });
+                }
+                doc.ScheduledTasks = list.OrderBy(x => x.BuiltIn).ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(1000).ToList();
+            }, optional: true);
+
+        // Hyper-V host: the virtual machines it runs (root\virtualization\v2 exists only with the Hyper-V role). The BIOS
+        // GUID of each VM is the SMBIOS UUID its guest reports, so the guest's own record is linked, never duplicated.
+        if (doc.Os.Family == "windows")
+            Section(doc, "hyper-v", () =>
+            {
+                const string ns = @"root\virtualization\v2";
+                var states = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var c in wmi.Query(ns, "SELECT Name, EnabledState FROM Msvm_ComputerSystem WHERE Caption = 'Virtual Machine'"))
+                    if (Str(c, "Name") is { } id)
+                        states[id] = Int(c, "EnabledState") switch { 2 => "running", 3 => "off", 32768 => "paused", 32769 => "saved", 6 => "saved", _ => "other" };
+                var vms = new List<VirtualMachineItem>();
+                foreach (var v in wmi.Query(ns, "SELECT ElementName, VirtualSystemIdentifier, BIOSGUID, VirtualSystemSubType FROM Msvm_VirtualSystemSettingData WHERE VirtualSystemType = 'Microsoft:Hyper-V:System:Realized'"))
+                {
+                    var id = Str(v, "VirtualSystemIdentifier");
+                    vms.Add(new VirtualMachineItem
+                    {
+                        Name = Str(v, "ElementName") ?? id ?? "?", Id = id, BiosUuid = NormalizeUuid(Str(v, "BIOSGUID")?.Trim('{', '}')),
+                        State = id is not null && states.TryGetValue(id, out var st) ? st : null,
+                        Generation = Str(v, "VirtualSystemSubType") switch { "Microsoft:Hyper-V:SubType:2" => "2", "Microsoft:Hyper-V:SubType:1" => "1", _ => null },
+                    });
+                }
+                doc.Hardware.Hypervisor = "hyper-v";
+                doc.VirtualMachines = vms.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).Take(2000).ToList();
+            }, optional: true);
 
         // Windows and Office activation (Software License Management: genuine / licensed check) with the last five
         // characters of each product key.
@@ -391,6 +460,7 @@ public static class WindowsCollector
                     InstallDate = ParseYyyyMmDd(registry.GetString(path, "InstallDate")),
                     Architecture = arch,
                     Source = "registry",
+                    InstallLocation = Trim(registry.GetString(path, "InstallLocation")?.Trim().Trim('"'), 400),
                 };
             }
         }
@@ -402,9 +472,52 @@ public static class WindowsCollector
         var model = (doc.Device.Model ?? "") + " " + (doc.Device.Manufacturer ?? "");
         doc.Hardware.IsVirtual ??= IsVirtualModel(model);
         // VirtualBox, Hyper-V and others report a laptop chassis (PCSystemType 2) or pass the host battery through; a VM is a VM.
-        if (doc.Hardware.IsVirtual == true) doc.Device.Chassis = "virtual";
+        if (doc.Hardware.IsVirtual == true)
+        {
+            doc.Device.Chassis = "virtual";
+            doc.Hardware.VirtualPlatform ??= VirtualPlatform(doc.Device.Manufacturer, doc.Device.Model, doc.Hardware.BiosVersion);
+        }
         doc.Device.Category = doc.Os.IsServer == true ? "server" : doc.Os.Family is "windows" or "macos" ? "endpoint" : doc.Device.Category;
+        // A physical server running a hypervisor (Hyper-V role, Proxmox VE, KVM / libvirt) is a hypervisor host. A Windows
+        // laptop or desktop with Hyper-V turned on stays an endpoint (its virtual machines are still listed).
+        if (doc.Hardware.Hypervisor is not null && doc.Hardware.IsVirtual != true && (doc.Os.Family != "windows" || doc.Os.IsServer == true))
+        {
+            doc.Device.Chassis = "hypervisor";
+            doc.Device.Category = "virtual_host";
+        }
     }
+
+    /// <summary>The virtualization platform of a virtual machine, from its manufacturer, model and BIOS.</summary>
+    public static string? VirtualPlatform(string? manufacturer, string? model, string? biosVersion)
+    {
+        var s = ((manufacturer ?? "") + " " + (model ?? "") + " " + (biosVersion ?? "")).ToLowerInvariant();
+        if (s.Contains("vmware")) return "vmware";
+        if (s.Contains("virtualbox") || s.Contains("innotek")) return "virtualbox";
+        if (s.Contains("parallels")) return "parallels";
+        if (s.Contains("amazon ec2") || s.Contains("amazon")) return "aws";
+        if (s.Contains("google")) return "gcp";
+        if (s.Contains("xen") || s.Contains("hvm domu")) return "xen";
+        if (s.Contains("qemu") || s.Contains("kvm") || s.Contains("proxmox") || s.Contains("bochs") || s.Contains("openstack")) return "kvm";
+        if (s.Contains("microsoft") && s.Contains("virtual")) return "hyperv";
+        return s.Trim().Length == 0 ? null : "other";
+    }
+
+    /// <summary>systemd-detect-virt names → the platforms above (containers keep their own name).</summary>
+    public static string? VirtualPlatformFromSystemd(string? v) => (v ?? "").Trim() switch
+    {
+        "" or "none" => null,
+        "kvm" or "qemu" or "bochs" => "kvm",
+        "vmware" => "vmware",
+        "microsoft" => "hyperv",
+        "oracle" => "virtualbox",
+        "xen" => "xen",
+        "amazon" => "aws",
+        "google" => "gcp",
+        "parallels" => "parallels",
+        var other => other,
+    };
+
+    private static string? Trim(string? s, int max) => s is null ? null : s.Length <= max ? s : s.Substring(0, max);
 
     public static bool IsVirtualModel(string s)
     {

@@ -23,6 +23,12 @@ public sealed class InventoryDocument
     [JsonPropertyName("software")] public List<SoftwareItem> Software { get; set; } = new();
     [JsonPropertyName("patches")] public List<PatchItem> Patches { get; set; } = new();
     [JsonPropertyName("services")] public List<ServiceItem> Services { get; set; } = new();
+    /// <summary>Running processes (name, ID, parent, path, memory, start time; never command lines, which can hold secrets). Build 175.</summary>
+    [JsonPropertyName("processes")] public List<ProcessItem>? Processes { get; set; }
+    /// <summary>Scheduled tasks (Windows Task Scheduler), systemd timers and cron.d entries (Linux). Build 175.</summary>
+    [JsonPropertyName("scheduledTasks")] public List<ScheduledTaskItem>? ScheduledTasks { get; set; }
+    /// <summary>Virtual machines a hypervisor host runs (Hyper-V), with the BIOS UUID that links each to its own record. Build 175.</summary>
+    [JsonPropertyName("virtualMachines")] public List<VirtualMachineItem>? VirtualMachines { get; set; }
     [JsonPropertyName("security")] public SecurityInfo Security { get; set; } = new();
     [JsonPropertyName("users")] public UserInfo Users { get; set; } = new();
     /// <summary>Sections that could not be collected, with the reason (no secrets).</summary>
@@ -137,6 +143,11 @@ public sealed class HardwareInfo
     [JsonPropertyName("tpmPresent")] public bool? TpmPresent { get; set; }
     [JsonPropertyName("tpmVersion")] public string? TpmVersion { get; set; }
     [JsonPropertyName("isVirtual")] public bool? IsVirtual { get; set; }
+    /// <summary>The virtualization platform of a virtual machine: vmware | hyperv | kvm | xen | virtualbox | parallels | aws | azure | gcp | other.</summary>
+    [JsonPropertyName("virtualPlatform")] public string? VirtualPlatform { get; set; }
+    /// <summary>The hypervisor this machine itself runs: hyper-v | proxmox | kvm | xen | esxi (null = not a host).</summary>
+    [JsonPropertyName("hypervisor")] public string? Hypervisor { get; set; }
+    [JsonPropertyName("hypervisorVersion")] public string? HypervisorVersion { get; set; }
     [JsonPropertyName("disks")] public List<Disk> Disks { get; set; } = new();
     [JsonPropertyName("volumes")] public List<Volume> Volumes { get; set; } = new();
 }
@@ -207,6 +218,47 @@ public sealed class SoftwareItem
     [JsonPropertyName("architecture")] public string? Architecture { get; set; }
     /// <summary>registry | appx | dpkg | rpm | brew | other</summary>
     [JsonPropertyName("source")] public string? Source { get; set; }
+    /// <summary>Installation folder (Windows InstallLocation).</summary>
+    [JsonPropertyName("installLocation")] public string? InstallLocation { get; set; }
+}
+
+public sealed class ProcessItem
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("pid")] public int Pid { get; set; }
+    [JsonPropertyName("parentPid")] public int? ParentPid { get; set; }
+    [JsonPropertyName("path")] public string? Path { get; set; }
+    [JsonPropertyName("user")] public string? User { get; set; }
+    [JsonPropertyName("memoryBytes")] public long? MemoryBytes { get; set; }
+    [JsonPropertyName("startedAt")] public DateTimeOffset? StartedAt { get; set; }
+}
+
+public sealed class ScheduledTaskItem
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    /// <summary>Folder (Windows TaskPath), or the unit a timer starts.</summary>
+    [JsonPropertyName("path")] public string? Path { get; set; }
+    /// <summary>task | timer | cron</summary>
+    [JsonPropertyName("kind")] public string Kind { get; set; } = "task";
+    /// <summary>Ready | Running | Disabled | Queued | Unknown; active / inactive for timers.</summary>
+    [JsonPropertyName("state")] public string? State { get; set; }
+    [JsonPropertyName("author")] public string? Author { get; set; }
+    [JsonPropertyName("nextRun")] public DateTimeOffset? NextRun { get; set; }
+    [JsonPropertyName("lastRun")] public DateTimeOffset? LastRun { get; set; }
+    /// <summary>Part of the operating system (\Microsoft\ tasks, distribution timers).</summary>
+    [JsonPropertyName("builtIn")] public bool BuiltIn { get; set; }
+}
+
+public sealed class VirtualMachineItem
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    /// <summary>The hypervisor's own ID of the VM.</summary>
+    [JsonPropertyName("id")] public string? Id { get; set; }
+    /// <summary>The guest's SMBIOS UUID (Hyper-V BIOSGUID): the same as the guest reports, so the two records link.</summary>
+    [JsonPropertyName("biosUuid")] public string? BiosUuid { get; set; }
+    /// <summary>running | off | paused | saved | other</summary>
+    [JsonPropertyName("state")] public string? State { get; set; }
+    [JsonPropertyName("generation")] public string? Generation { get; set; }
 }
 
 public sealed class PatchItem
@@ -222,6 +274,11 @@ public sealed class ServiceItem
     [JsonPropertyName("displayName")] public string? DisplayName { get; set; }
     [JsonPropertyName("state")] public string? State { get; set; }
     [JsonPropertyName("startMode")] public string? StartMode { get; set; }
+    /// <summary>The account the service runs as (Windows StartName).</summary>
+    [JsonPropertyName("account")] public string? Account { get; set; }
+    /// <summary>Executable path (Windows PathName, systemd unit file).</summary>
+    [JsonPropertyName("path")] public string? Path { get; set; }
+    [JsonPropertyName("pid")] public int? Pid { get; set; }
 }
 
 public sealed class SecurityInfo

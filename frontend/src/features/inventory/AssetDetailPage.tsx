@@ -19,6 +19,7 @@ import { DeviceExperience } from '../experience/DeviceExperience';
 import { HardwareIdentityDialog, hardwareIdentityRows } from './HardwareIdentity';
 import { browsePage, loadBrowse } from '../assets/browse';
 import { Callout, DataTable, ErrorBox, fmt, Loading, PageHead, Panel, Pill, statusTone } from '../../components/ui';
+import { ProcessesAndTasks, VirtualizationPanel } from './DeepInventory';
 
 const yesNo = (b: boolean | null | undefined) => (b == null ? '—' : b ? 'Yes' : 'No');
 
@@ -32,7 +33,7 @@ function KV({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-type Tab = 'overview' | 'lifecycle' | 'hardware' | 'software' | 'experience' | 'network' | 'updates' | 'security' | 'services' | 'vulnerabilities' | 'changes';
+type Tab = 'overview' | 'lifecycle' | 'hardware' | 'software' | 'experience' | 'network' | 'updates' | 'security' | 'services' | 'processes' | 'vulnerabilities' | 'changes';
 
 /** Where the device was opened from: its details stay in that section (IT Asset, Hardware or Software Inventory). */
 export interface DetailSection { path: string; label: string; tab?: 'hardware' | 'software' | 'network' }
@@ -80,7 +81,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
   const inv = useApi(() => api.get<AssetInventory>(`/assets/${id}/inventory`), [id]);
   const { query, navigate } = useRouter();
   const deleteDevices = useDeleteDevices();
-  const [tab, setTab] = useState<Tab>((['overview', 'lifecycle', 'hardware', 'software', 'experience', 'network', 'updates', 'security', 'services', 'vulnerabilities', 'changes'] as Tab[]).find((t) => t === query.get('tab')) ?? section.tab ?? 'overview');
+  const [tab, setTab] = useState<Tab>((['overview', 'lifecycle', 'hardware', 'software', 'experience', 'network', 'updates', 'security', 'services', 'processes', 'vulnerabilities', 'changes'] as Tab[]).find((t) => t === query.get('tab')) ?? section.tab ?? 'overview');
   const [filter, setFilter] = useState('');
   const { can, me } = useAuth();
   const control = useApi(() => (can('assets.control') ? api.get<ControlInfo>(`/assets/${id}/control`) : Promise.resolve(null)), [id]);
@@ -111,6 +112,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
     ['overview', 'Overview'], ...(lifecycleOn ? [['lifecycle', 'Lifecycle'] as [Tab, string]] : []), ['hardware', 'Hardware'], ['software', 'Software', sw.length],
     ...(d?.os.family === 'windows' || d?.os.family === 'linux' ? [['experience', 'Experience'] as [Tab, string]] : []), ['network', 'Network', d?.network.length],
     ['updates', 'Updates', d?.patches.length], ['security', 'Security'], ['services', 'Services', d?.services.length],
+    ...(d?.processes || d?.scheduledTasks ? [['processes', 'Processes & tasks', d?.processes?.length] as [Tab, string, number?]] : []),
     ...(can('vuln.view') ? [['vulnerabilities', 'Vulnerabilities'] as [Tab, string]] : []),
     ['changes', 'Changes'],
   ];
@@ -242,6 +244,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
               ]} />
             </Panel>
           </div>
+          <VirtualizationPanel assetId={id} />
         </>
       )}
 
@@ -253,10 +256,12 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
             { key: 'p', label: 'Publisher', className: 'wrap', render: (s) => s.publisher ?? '—' },
             { key: 'd', label: 'Installed', render: (s) => fmt.day(s.installedOn) },
             { key: 'a', label: 'Arch', render: (s) => s.architecture ?? '—' },
+            ...(sw.some((s) => s.installLocation) ? [{ key: 'l', label: 'Location', className: 'wrap', render: (s: { installLocation?: string | null }) => <span className="mono faint" style={{ fontSize: 11 }}>{s.installLocation ?? '—'}</span> }] : []),
           ]} />
         </Panel>
       )}
 
+      {tab === 'processes' && d && <ProcessesAndTasks doc={d} />}
       {tab === 'experience' && <DeviceExperience assetId={id} />}
       {tab === 'network' && <AssetNetwork assetId={id} />}
       {tab === 'network' && (a.category !== 'network_device' || (d?.network.length ?? 0) > 0) && (
@@ -318,6 +323,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
               { key: 'n', label: 'Service', className: 'wrap', render: (x) => <><b>{x.displayName ?? x.name}</b><div className="faint mono" style={{ fontSize: 11 }}>{x.name}</div></> },
               { key: 's', label: 'State', render: (x) => <Pill tone={/^running$/i.test(x.state ?? '') ? 'ok' : /pending/i.test(x.state ?? '') ? 'warn' : ''}>{x.state ?? '—'}</Pill> },
               { key: 'm', label: 'Start mode', render: (x) => x.startMode ?? '—' },
+              ...(d?.services.some((x) => x.account || x.path) ? [{ key: 'u', label: 'Runs as', className: 'wrap', render: (x: { account?: string | null; path?: string | null; pid?: number | null }) => <>{x.account ?? '—'}{x.path && <div className="faint mono" style={{ fontSize: 11 }} title={x.path}>{x.path.length > 70 ? x.path.slice(0, 70) + '…' : x.path}</div>}</> }] : []),
               ...(control.data && a.osFamily !== 'linux' ? [{
                 key: 'x', label: '', render: (x: { name: string; displayName?: string | null; state?: string | null; startMode?: string | null }) => {
                   const running = /^running$/i.test(x.state ?? '');

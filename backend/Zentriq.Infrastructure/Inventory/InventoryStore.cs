@@ -110,6 +110,14 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         await HardwareProfiles.RestoreAsync(conn, tx, assetId.Value, doc, ct);
         // A retired / disposed device in use again (Asset Lifecycle alert).
         if (created) await Zentriq.Infrastructure.Lifecycle.LifecycleStore.RecordRetiredSeenAsync(conn, tx, assetId.Value, LifecycleIds(doc), ct);
+        // Virtual machines of a hypervisor host, and the host's VM row of this machine if it is a guest (build 175).
+        await tx.SaveAsync("vms", ct);
+        try
+        {
+            await VirtualMachineStore.SaveAsync(conn, tx, assetId.Value, doc, ct);
+            if (doc.Hardware.IsVirtual == true && doc.Device.SmbiosUuid is { } guestUuid) await VirtualMachineStore.LinkAsync(conn, tx, null, guestUuid, ct);
+        }
+        catch (PostgresException) { await tx.RollbackAsync("vms", ct); }
         if (doc.NetworkDevice is { } net)
         {
             await NetworkStore.SaveAsync(conn, tx, assetId.Value, net, ct);
@@ -325,8 +333,8 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         var items = doc.Software.Where(s => !string.IsNullOrWhiteSpace(s.Name)).Take(10_000).ToList();
         if (items.Count == 0) return;
         await using var ins = new NpgsqlCommand("""
-            INSERT INTO zentriq.software_inventory (asset_id, name, publisher, version, installed_on, architecture, source, collected_at)
-            SELECT @id, n, p, v, d, a, s, now() FROM unnest(@n, @p, @v, @d, @a, @s) AS t(n, p, v, d, a, s)
+            INSERT INTO zentriq.software_inventory (asset_id, name, publisher, version, installed_on, architecture, source, install_location, collected_at)
+            SELECT @id, n, p, v, d, a, s, l, now() FROM unnest(@n, @p, @v, @d, @a, @s, @l) AS t(n, p, v, d, a, s, l)
             """, conn, tx);
         ins.Parameters.AddWithValue("id", id);
         ins.Parameters.Add(new NpgsqlParameter("n", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => Trunc(i.Name, 300)!).ToArray() });
@@ -335,6 +343,7 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         ins.Parameters.Add(new NpgsqlParameter("d", NpgsqlDbType.Array | NpgsqlDbType.Date) { Value = items.Select(i => i.InstallDate is { } d ? DateOnly.FromDateTime(d.UtcDateTime) : (DateOnly?)null).ToArray() });
         ins.Parameters.Add(new NpgsqlParameter("a", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.Architecture).ToArray() });
         ins.Parameters.Add(new NpgsqlParameter("s", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => i.Source ?? doc.Source).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("l", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = items.Select(i => Trunc(i.InstallLocation, 400)).ToArray() });
         await ins.ExecuteNonQueryAsync(ct);
     }
 

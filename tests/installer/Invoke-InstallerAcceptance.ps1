@@ -642,6 +642,108 @@ if (-not $installed) {
         }
     } | Out-Null
 
+    # Build 175: authenticated deep inventory of this Windows Server over WinRM with the T28 administrator credential.
+    # Every field the brief asks for, a repeat scan (same device, same counts), a wrong account (auth_failed, the job
+    # completes, the inventory is unchanged, the credential use is audited) and a non-administrator (informational).
+    Check 'T117' 'Deep Windows inventory over WinRM: hardware, OS, software, services, processes, tasks; repeatable; failed sign-in harmless' {
+        $s = Login
+        Assert $script:ciCred 'no credential from T28'
+        $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
+        Assert $ip 'no private IPv4 address on this machine'
+        function Scan117([string] $Name, [string[]] $Creds) {
+            $scan = Api POST '/discovery/scans' @{ name = $Name; scanType = 'single'; targetsText = $ip; credentialIds = @($Creds) } -Session $s
+            $deadline = (Get-Date).AddMinutes(6)
+            do { Start-Sleep 5; $d = Api GET "/discovery/scans/$($scan.id)" -Session $s } while ($d.scan.status -in 'queued', 'running' -and (Get-Date) -lt $deadline)
+            $res = (Api GET "/discovery/scans/$($scan.id)/results" -Session $s).items | Select-Object -First 1
+            [pscustomobject]@{ Status = $d.scan.status; Result = $res }
+        }
+        $first = Scan117 'ci-deep-1' @($script:ciCred)
+        Assert ($first.Result.status -eq 'success' -and $first.Result.protocol -like 'WinRM*') "deep scan: $($first.Result.status) $($first.Result.protocol): $($first.Result.detail)"
+        $id = $first.Result.assetId
+        $inv = Api GET "/assets/$id/inventory" -Session $s
+        $d = $inv.document
+        $miss = @()
+        foreach ($f in 'manufacturer', 'model', 'hostname') { if (-not $d.device.$f) { $miss += "device.$f" } }
+        foreach ($f in 'cpuName', 'memoryBytes', 'biosVersion') { if (-not $d.hardware.$f) { $miss += "hardware.$f" } }
+        foreach ($f in 'name', 'version', 'build', 'editionId', 'architecture', 'installDate', 'lastBoot') { if (-not $d.os.$f) { $miss += "os.$f" } }
+        if (-not $d.os.ubr) { $miss += 'os.ubr' }
+        if (@($d.hardware.disks).Count -lt 1) { $miss += 'disks' }
+        if (@($d.network | Where-Object { $_.mac -and @($_.ipv4).Count -gt 0 }).Count -lt 1) { $miss += 'network adapter with MAC and IPv4' }
+        if (-not (@($d.licenses) | Where-Object application -eq 'windows')) { $miss += 'Windows activation' }
+        $sw = @($inv.software)
+        if ($sw.Count -lt 5) { $miss += "software ($($sw.Count))" }
+        if (-not ($sw | Where-Object { $_.version -and $_.publisher })) { $miss += 'software version/publisher' }
+        if (-not ($sw | Where-Object installLocation)) { $miss += 'software install location' }
+        if (-not ($sw | Where-Object architecture)) { $miss += 'software architecture' }
+        $svc = @($d.services)
+        if ($svc.Count -lt 50) { $miss += "services ($($svc.Count))" }
+        if (-not ($svc | Where-Object { $_.account -match 'LocalSystem' })) { $miss += 'service accounts' }
+        if (-not ($svc | Where-Object { $_.pid -gt 0 -and $_.path })) { $miss += 'service PID and path' }
+        $procs = @($d.processes)
+        if ($procs.Count -lt 20) { $miss += "processes ($($procs.Count))" }
+        if (-not ($procs | Where-Object { $_.path -and $_.memoryBytes -gt 0 -and $_.startedAt })) { $miss += 'process path/memory/start' }
+        $tasks = @($d.scheduledTasks)
+        if ($tasks.Count -lt 10 -or -not ($tasks | Where-Object builtIn)) { $miss += "scheduled tasks ($($tasks.Count))" }
+        Assert ($miss.Count -eq 0) "missing: $($miss -join ', '); errors: $(@($d.errors) -join ' | ')"
+        $json = $inv | ConvertTo-Json -Depth 12 -Compress
+        Assert ($json -notmatch '"commandLine"' -and $json -notmatch [regex]::Escape($scanPassword)) 'a command line or the scan password is in the inventory'
+        $virt = Api GET "/assets/$id/virtualization" -Session $s
+        Assert ($virt.isVirtual -eq $true -and $virt.platform -eq 'hyperv') "virtualization: virtual=$($virt.isVirtual) platform=$($virt.platform) (CI runs on Azure, a Hyper-V VM)"
+
+        # Repeat: same device, same software and services, no new device.
+        $assets = (Api GET '/assets/summary' -Session $s).total
+        $second = Scan117 'ci-deep-2' @($script:ciCred)
+        Assert ($second.Result.status -eq 'success' -and $second.Result.assetId -eq $id) "repeat scan: $($second.Result.status) asset $($second.Result.assetId) (first $id)"
+        $inv2 = Api GET "/assets/$id/inventory" -Session $s
+        $swA = ($sw | ForEach-Object { "$($_.name)|$($_.version)" } | Sort-Object) -join "`n"
+        $swB = (@($inv2.software) | ForEach-Object { "$($_.name)|$($_.version)" } | Sort-Object) -join "`n"
+        Assert ($swA -eq $swB) "software differs between two scans ($($sw.Count) vs $(@($inv2.software).Count))"
+        $svA = (@($d.services).name | Sort-Object) -join ','; $svB = (@($inv2.document.services).name | Sort-Object) -join ','
+        Assert ($svA -eq $svB) 'service list differs between two scans'
+        Assert ((Api GET '/assets/summary' -Session $s).total -eq $assets) 'the repeat scan created a device'
+
+        # Wrong account (a user that does not exist, so no real account is locked out): auth_failed, the scan completes,
+        # the stored inventory is not touched, the credential use is audited as a failure.
+        $tag = Get-Random -Maximum 99999
+        $bad = Api POST '/credentials' @{ name = "ci-wrong-$tag"; kind = 'windows_local'; username = "$env:COMPUTERNAME\zq-nobody-$tag"; secret = @{ password = "Wrong-$tag-pw!" } } -Session $s
+        $nonAdminUser = "zqlow$tag"
+        $nonAdminPw = 'Zl-' + [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(12)).Replace('+', 'x').Replace('/', 'y') + '-3c'
+        $low = $null
+        try {
+            $failed = Scan117 'ci-deep-wrong' @($bad.id)
+            Assert ($failed.Status -in 'completed', 'completed_errors') "scan with a wrong password ended '$($failed.Status)'"
+            Assert ($failed.Result.status -eq 'auth_failed') "wrong password: result $($failed.Result.status): $($failed.Result.detail)"
+            Assert ($failed.Result.detail -notmatch "Wrong-$tag-pw") 'the password is in the result detail'
+            $inv3 = Api GET "/assets/$id/inventory" -Session $s
+            Assert ($inv3.collectedAt -eq $inv2.collectedAt -and @($inv3.software).Count -eq @($inv2.software).Count) "a failed sign-in changed the inventory ($($inv2.collectedAt) -> $($inv3.collectedAt))"
+            Assert ((Api GET '/assets/summary' -Session $s).total -eq $assets) 'the failed scan created a device'
+            $aud = Api GET "/audit?action=scan.credential_use&pageSize=20" -Session $s
+            $row = @($aud.items) | Where-Object { $_.target -eq "ci-wrong-$tag" } | Select-Object -First 1
+            Assert ($row -and $row.outcome -eq 'Failure' -and $row.detail.rejected -ge 1) "no failed credential use audited for ci-wrong-$tag"
+            $ok = @($aud.items) | Where-Object { $_.target -eq 'ci-local-admin' -and $_.outcome -eq 'Success' } | Select-Object -First 1
+            Assert $ok 'no successful credential use audited for ci-local-admin'
+
+            # Least privilege (informational): a standard user in Remote Management Users, not an administrator.
+            New-LocalUser $nonAdminUser -Password (ConvertTo-SecureString $nonAdminPw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+            Add-LocalGroupMember -Group 'Remote Management Users' -Member $nonAdminUser
+            $low = Api POST '/credentials' @{ name = "ci-standard-$tag"; kind = 'windows_local'; username = "$env:COMPUTERNAME\$nonAdminUser"; secret = @{ password = $nonAdminPw } } -Session $s
+            $lp = Scan117 'ci-deep-standard-user' @($low.id)
+            Assert ($lp.Status -in 'completed', 'completed_errors') "standard-user scan ended '$($lp.Status)'"
+            $lowNote = "standard user: $($lp.Result.status)"
+            if ($lp.Result.status -eq 'success') {
+                $li = Api GET "/assets/$id/inventory" -Session $s
+                $lowNote += " ($(@($li.software).Count) apps, $(@($li.document.processes).Count) processes, errors: $(@($li.document.errors).Count))"
+            }
+            # The administrator scan restores the full inventory after the informational scan.
+            Scan117 'ci-deep-restore' @($script:ciCred) | Out-Null
+        } finally {
+            Api DELETE "/credentials/$($bad.id)" -Session $s | Out-Null
+            if ($low) { Api DELETE "/credentials/$($low.id)" -Session $s | Out-Null }
+            Remove-LocalUser $nonAdminUser -ErrorAction SilentlyContinue
+        }
+        "$($d.os.name) $($d.os.version).$($d.os.ubr) $($d.os.editionId); $($d.device.manufacturer) $($d.device.model); $($sw.Count) apps ($(@($sw | Where-Object installLocation).Count) with folder), $($svc.Count) services, $($procs.Count) processes, $($tasks.Count) tasks; platform $($virt.platform); repeat scan identical; wrong account auth_failed, inventory unchanged, audited; $lowNote"
+    } | Out-Null
+
     Check 'T42' 'Collect inventory now for all assets' {
         $s = Login
         $r = Api POST '/assets/collect' @{ all = $true } -Session $s

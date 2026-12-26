@@ -14,7 +14,7 @@ public sealed class AgentlessInventory(NpgsqlDataSource ds, ILogger<AgentlessInv
 {
     public static string Version => typeof(AgentlessInventory).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
-    public async Task<CollectionAttempt> TryCollectAsync(IPAddress ip, string? hostname, int[] openPorts, bool tcpAlive, IReadOnlyList<ScanCredential> creds, TimeSpan timeout, CancellationToken ct)
+    public async Task<CollectionAttempt> TryCollectAsync(IPAddress ip, string? hostname, int[] openPorts, bool tcpAlive, IReadOnlyList<ScanCredential> creds, TimeSpan timeout, CancellationToken ct, CredentialGuard? guard = null)
     {
         if (creds.Count == 0) return CollectionAttempt.None("No credentials selected for this scan.");
         var target = hostname ?? ip.ToString();
@@ -25,22 +25,35 @@ public sealed class AgentlessInventory(NpgsqlDataSource ds, ILogger<AgentlessInv
 
         async Task<CollectionAttempt?> Try(string protocol, ScanCredential c, Func<Task<Zentriq.Inventory.InventoryDocument?>> run, Func<Exception, bool> isAuth)
         {
+            if (guard is not null && !guard.TryBegin(c.Id))
+            {
+                authFailures.Add($"{protocol} '{c.Name}' to {target}: not tried, paused for this scan after {guard.MaxFailures} rejected sign-ins (prevents account lock-out)");
+                return null;
+            }
+            void Rejected(string why)
+            {
+                authFailures.Add(why);
+                if (guard?.Rejected(c.Id, why) == true)
+                    logger.LogWarning("Credential {Credential} paused for the rest of the scan after {Count} rejected sign-ins", c.Name, guard.MaxFailures);
+            }
             try
             {
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(TimeSpan.FromMinutes(3));
                 var doc = await run().WaitAsync(cts.Token);
-                if (doc is null) { errors.Add($"{protocol}: no response"); return null; }
+                if (doc is null) { errors.Add($"{protocol}: no response"); guard?.Errored(c.Id); return null; }
                 // Connected, but the core sections could not be read (e.g. WMI/registry access denied for this account):
                 // that is a failed collection, not an empty device.
                 if (doc.Device.Hostname is null && doc.Os.Name is null && doc.Device.SerialNumber is null)
                 {
                     var why = doc.Errors.Count > 0 ? string.Join("; ", doc.Errors.Take(4)) : "no data returned";
                     var denied = doc.Errors.Any(e => e.Contains("denied", StringComparison.OrdinalIgnoreCase));
-                    (denied ? authFailures : errors).Add($"{protocol} '{c.Name}' to {target}: could not read inventory ({Zentriq.Application.Security.Redactor.Redact(why)})");
+                    var line = $"{protocol} '{c.Name}' to {target}: could not read inventory ({Zentriq.Application.Security.Redactor.Redact(why)})";
+                    if (denied) Rejected(line); else { errors.Add(line); guard?.Errored(c.Id); }
                     return null;
                 }
                 await ScanCredential.MarkUsedAsync(ds, c.Id);
+                guard?.Succeeded(c.Id);
                 return new CollectionAttempt(CollectionAttempt.Success, doc, protocol, c.Id,
                     $"Inventoried {target} over {protocol} with credential '{c.Name}' ({doc.Software.Count} software items{(doc.Errors.Count > 0 ? $"; partial: {string.Join("; ", doc.Errors.Take(3))}" : "")}).");
             }
@@ -48,8 +61,8 @@ public sealed class AgentlessInventory(NpgsqlDataSource ds, ILogger<AgentlessInv
             catch (Exception ex)
             {
                 var msg = Zentriq.Application.Security.Redactor.Redact(ex.Message);
-                if (isAuth(ex)) authFailures.Add($"{protocol} '{c.Name}' to {target}: {msg}");
-                else errors.Add($"{protocol} '{c.Name}' to {target}: {msg}");
+                if (isAuth(ex)) Rejected($"{protocol} '{c.Name}' to {target}: {msg}");
+                else { errors.Add($"{protocol} '{c.Name}' to {target}: {msg}"); guard?.Errored(c.Id); }
                 logger.LogDebug(ex, "{Protocol} collection from {Target} with {Credential} failed", protocol, target, c.Name);
                 return null;
             }

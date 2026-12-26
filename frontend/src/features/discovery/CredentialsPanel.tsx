@@ -82,6 +82,7 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
   const [privPassword, setPrivPassword] = useState('');
   const [port, setPort] = useState(o.port ? String(o.port) : '');
   const [https, setHttps] = useState(Boolean(o.https));
+  const [sudo, setSudo] = useState(Boolean(o.sudo));
   const [skipCert, setSkipCert] = useState(Boolean(o.skipCertificateCheck));
   const [authProtocol, setAuthProtocol] = useState(String(o.authProtocol ?? 'sha256'));
   const [privProtocol, setPrivProtocol] = useState(String(o.privProtocol ?? 'aes'));
@@ -100,6 +101,7 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
     const options: Record<string, unknown> = {};
     if (port) options.port = Number(port);
     if (win) { options.https = https; options.skipCertificateCheck = https && skipCert; }
+    if (ssh && sudo) options.sudo = true;
     if (kind === 'snmp_v3') {
       options.securityLevel = level;
       if (level !== 'noAuthNoPriv') options.authProtocol = authProtocol;
@@ -193,6 +195,11 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
           )}
           {(ssh || snmp) && (
             <label>Port <input className="in" type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} placeholder={ssh ? '22' : '161'} /></label>
+          )}
+          {ssh && (
+            <label className="row-check" title="Runs only: sudo -n cat /sys/class/dmi/id/product_serial and product_uuid. Never prompts; without a matching sudo rule the two fields stay empty.">
+              <input type="checkbox" checked={sudo} onChange={(e) => setSudo(e.target.checked)} /> Read the serial number and BIOS UUID with sudo -n (needs a NOPASSWD rule for that one command)
+            </label>
           )}
           {win && (
             <>

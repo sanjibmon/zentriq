@@ -31,6 +31,58 @@ What is collected: manufacturer, model, serial number, SMBIOS UUID, chassis, CPU
 installed updates, services, firewall/Secure Boot/TPM, antivirus (Security Center/Defender), logged-on user and local
 administrators. SNMP: vendor, model, serial (ENTITY-MIB), firmware, interfaces and MACs.
 
+### Deep inventory (build 175)
+
+The same collector runs in the agent and over WinRM / SSH, so the device page looks the same either way.
+
+| | Windows (WMI/CIM over WinRM, DCOM or the agent) | Linux (SSH or the agent) |
+|---|---|---|
+| Hardware | manufacturer, model, serial, SMBIOS UUID, BIOS, CPU, memory, disks, volumes, adapters with MAC and IP, architecture | the same from `/proc`, `/sys/class/dmi`, `lsblk`, `ip`; serial / UUID need root (agent) or the SSH *sudo* option |
+| OS | name, edition (EditionID), version, build + UBR, feature update, install date, last boot, activation and product key channel | distribution, version, kernel, installation type, last boot |
+| Software | name, version, publisher, install date, **install folder**, architecture | dpkg / rpm / pacman / apk packages; **rpm install time** (dpkg keeps none) |
+| Services | name, state, start mode, **account it runs as, executable, PID** | systemd units: state and **unit-file state** (enabled, disabled, static, masked) |
+| Processes | name, PID, parent, executable, memory, start time (largest 1 000) | name, PID, parent, user, memory, start time (largest 800) |
+| Scheduled work | Task Scheduler tasks: folder, state, author; Microsoft's own marked *built-in* | systemd timers (next run, unit) and `/etc/cron.d` entries |
+| Virtualization | VM platform (Hyper-V, VMware, KVM, Xen, VirtualBox, cloud); **Hyper-V host**: its VMs with state, generation and BIOS UUID | VM platform (`systemd-detect-virt`); **Proxmox VE, KVM / libvirt and Xen dom0 hosts** |
+
+**Command lines are never collected** (they often contain passwords and keys). Optional parts that an account may not
+read (Task Scheduler, Hyper-V, other users' process paths) are left out without an error: *not collected* is shown,
+never an empty list that would read as "none".
+
+*Device › Processes & tasks* lists processes and scheduled tasks (built-in tasks hidden by default). *Hardware ›
+Virtualization* shows the platform of a VM and the host it runs on, or the VMs of a host with a link to each guest's own
+record. API: `GET /api/v1/assets/{id}/virtualization`.
+
+**One device per VM.** A host's VM list never creates devices. A guest becomes a device when it is discovered or
+inventoried itself and is then linked to the host by its SMBIOS UUID (both byte orders, as Windows and Linux show the
+same VM differently). VMs read from vCenter, Proxmox, Nutanix and cloud accounts are linked the same way
+([cloud-infrastructure.md](cloud-infrastructure.md)).
+
+### Credentials and failed sign-ins (build 175)
+
+* Secrets are encrypted at rest (AES-256-GCM), never returned by the API and never written to logs or results.
+* A credential is sent only to addresses in its *allowed scope*; WinRM / SSH connections time out (scan timeout × 10,
+  at least 15 s; every command 60 s, a whole device 3 min).
+* **Lock-out guard**: after `discovery.max_credential_failures` rejected sign-ins in one scan (default **10**, `0` = no
+  limit) a credential is not tried again in that scan, so a wrong password costs a few failed logons instead of one per
+  host of the subnet. The scan log names the paused credential.
+* A rejected credential gives the result *Credentials rejected*; the job continues, the device's stored inventory is
+  not changed and no device is created from it.
+* **Audit**: at the end of every scan, one `scan.credential_use` event per credential used: attempts, successes,
+  rejections, errors and whether it was paused (names only, no secrets).
+* SSH host keys are pinned per address **and port** (build 175), so two SSH servers behind one address (NAT,
+  containers) are told apart. Port 22 keys pinned by earlier versions stay valid.
+
+**Least privilege.**
+* Windows: a member of the local *Administrators* group gives everything. Without it, add the account to *Remote
+  Management Users* (WinRM) and grant *Enable account* + *Remote enable* on the WMI namespaces `root\cimv2`,
+  `root\StandardCimv2`, `root\Microsoft\Windows\TaskScheduler` (and `root\virtualization\v2` on Hyper-V hosts) and
+  registry read access; BitLocker, other users' process paths and some security settings still need an administrator.
+* Linux: any account reads almost everything. For the serial number and SMBIOS UUID, tick *Read the serial number and
+  BIOS UUID with sudo -n* on the SSH credential and allow only these two commands, for example
+  `zqscan ALL=(root) NOPASSWD: /usr/bin/cat /sys/class/dmi/id/product_serial, /usr/bin/cat /sys/class/dmi/id/product_uuid`.
+  No other command uses sudo; without the rule the two fields stay empty.
+
 ### Requirements on targets
 
 * **Windows (WinRM)** – WinRM enabled (`Enable-PSRemoting` or GPO), TCP 5985 (or 5986 with a certificate) allowed from
@@ -41,8 +93,8 @@ administrators. SNMP: vendor, model, serial (ENTITY-MIB), firmware, interfaces a
 * **Windows (DCOM fallback)** – TCP 135 plus the dynamic RPC range, "Windows Management Instrumentation" firewall
   rules enabled.
 * **Linux / macOS** – SSH reachable; any user works for most data. Serial number and SMBIOS UUID are readable only by
-  root on Linux (`/sys/class/dmi/id`) – without them, merging relies on MAC and host name. Commands are read-only; no
-  `sudo` is used.
+  root on Linux (`/sys/class/dmi/id`) – without them, merging relies on MAC and host name, unless the credential's
+  *sudo -n* option is on (build 175, see *Least privilege* above). Commands are read-only.
 * **SNMP** – v3 (authPriv, SHA-256 or stronger with AES) recommended; v2c and v1 only on trusted management networks.
 * **Active Directory** – see below.
 
@@ -109,8 +161,11 @@ can read these attributes; no administrator account is needed for AD itself.
   break collection until the credential is updated. Local accounts are subject to UAC remote restrictions; NTLM over
   HTTP requires `TrustedHosts` or HTTPS.
 * **Point in time** – data is only as current as the last scan; changes between scans are not seen.
-* **Linux without root** – serial number and SMBIOS UUID are not readable; macOS application versions are not
-  collected (application names only).
+* **Linux without root** – serial number and SMBIOS UUID are not readable unless the *sudo -n* option and rule are set;
+  macOS application versions are not collected (application names only).
+* **VMware ESXi and Hyper-V hosts over SSH / WinRM** – ESXi hosts and their VMs come from the vCenter / ESXi connection
+  ([cloud-infrastructure.md](cloud-infrastructure.md)), not from SSH; Proxmox VMs from the Proxmox connection. Hyper-V
+  VMs are read from the host's own WMI (above).
 * **SNMP** – identity and interfaces only (no installed software); v2c communities travel in clear text.
 * **Active Directory** – a computer object is not proof that the device exists or is online; stale objects are skipped
   by the *inactive for N days* filter.

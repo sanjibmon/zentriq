@@ -48,7 +48,7 @@ public static class InventoryEndpoints
                 }
             }
             var software = new List<object>();
-            await using (var cmd = new NpgsqlCommand("SELECT name, publisher, version, installed_on, architecture, source FROM zentriq.software_inventory WHERE asset_id = @id ORDER BY lower(name), version", conn))
+            await using (var cmd = new NpgsqlCommand("SELECT name, publisher, version, installed_on, architecture, source, install_location FROM zentriq.software_inventory WHERE asset_id = @id ORDER BY lower(name), version", conn))
             {
                 cmd.Parameters.AddWithValue("id", id);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -57,6 +57,7 @@ public static class InventoryEndpoints
                     {
                         name = r.GetString(0), publisher = r.IsDBNull(1) ? null : r.GetString(1), version = r.IsDBNull(2) ? null : r.GetString(2),
                         installedOn = r.IsDBNull(3) ? (DateOnly?)null : r.GetFieldValue<DateOnly>(3), architecture = r.IsDBNull(4) ? null : r.GetString(4), source = r.GetString(5),
+                        installLocation = r.IsDBNull(6) ? null : r.GetString(6),
                     });
             }
             await using (var cmd = new NpgsqlCommand("SELECT id, status, agent_version, last_checkin_at, last_inventory_at FROM zentriq.agent_registrations WHERE asset_id = @id ORDER BY enrolled_at DESC LIMIT 1", conn))

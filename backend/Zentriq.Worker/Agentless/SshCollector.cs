@@ -29,7 +29,10 @@ public static class SshCollector
         if (!string.IsNullOrEmpty(cred.Secret.Password)) methods.Add(new PasswordAuthenticationMethod(user, cred.Secret.Password));
         if (methods.Count == 0) throw new InvalidOperationException("SSH credential has neither a password nor a private key.");
 
-        var known = await KnownKeyAsync(ds, host, ct);
+        // Host keys are pinned per address and port (build 175): two SSH servers behind one address (NAT, containers)
+        // have different keys. Port 22 keeps the plain host name, as pinned by earlier versions.
+        var pinHost = port == 22 ? host : $"{host}:{port}";
+        var known = await KnownKeyAsync(ds, pinHost, ct);
         string? seenType = null, seenPrint = null;
         var info = new ConnectionInfo(host, port, user, methods.ToArray()) { Timeout = timeout };
         using var client = new SshClient(info);
@@ -45,9 +48,9 @@ public static class SshCollector
         }
         catch (SshConnectionException) when (known is not null && seenPrint is not null && seenPrint != known)
         {
-            throw new HostKeyMismatchException($"SSH host key of {host} changed (expected {known}, got {seenPrint}). Credentials were not sent. Clear the pinned key in Discovery > Credentials if the change is expected.");
+            throw new HostKeyMismatchException($"SSH host key of {pinHost} changed (expected {known}, got {seenPrint}). Credentials were not sent. Clear the pinned key in Discovery > Credentials if the change is expected.");
         }
-        if (known is null && seenPrint is not null) await PinAsync(ds, host, seenType ?? "", seenPrint, ct);
+        if (known is null && seenPrint is not null) await PinAsync(ds, pinHost, seenType ?? "", seenPrint, ct);
 
         string Run(string command)
         {
@@ -59,6 +62,9 @@ public static class SshCollector
         var uname = Run(UnixCollector.ProbeCommand);
         var isMac = uname.StartsWith("Darwin", StringComparison.Ordinal);
         var commands = isMac ? UnixCollector.MacCommands : UnixCollector.LinuxCommands.Concat(UnixCollector.LinuxExtraCommands);
+        // Opt-in (credential option "sudo"): the serial number and SMBIOS UUID are readable by root only. sudo -n never
+        // prompts; without a sudo rule it fails at once and the fields stay empty. Only this one read-only command uses sudo.
+        if (!isMac && cred.Bool("sudo")) commands = commands.Concat(new[] { new KeyValuePair<string, string>("dmiroot", UnixCollector.SudoDmiCommand) });
         var outputs = new Dictionary<string, string>();
         foreach (var (k, cmd) in commands)
         {

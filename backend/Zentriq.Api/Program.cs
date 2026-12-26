@@ -187,6 +187,7 @@ api.MapSignInEndpoints();
 api.MapAssetEndpoints();
 api.MapNetworkEndpoints();
 api.MapNetworkTopologyEndpoints();
+api.MapVirtualizationEndpoints();
 api.MapNonItEndpoints();
 api.MapAssetActionEndpoints();
 api.MapActivityAndUninstallEndpoints();

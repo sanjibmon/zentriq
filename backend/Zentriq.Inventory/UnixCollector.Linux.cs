@@ -38,11 +38,21 @@ public static partial class UnixCollector
         ["daemons"] = "echo \"auditd=$(systemctl is-active auditd 2>/dev/null)\"; echo \"ntp=$(timedatectl show -p NTPSynchronized --value 2>/dev/null)\"; " +
                       "if [ -f /var/run/reboot-required ]; then echo reboot=yes; elif command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 && echo reboot=no || echo reboot=check; fi; " +
                       "for u in telnet.socket telnetd inetd xinetd; do systemctl is-active \"$u\" 2>/dev/null | grep -q '^active' && echo \"telnet=$u\"; done",
+        // Build 175: processes (no command lines), systemd unit files (enabled / disabled), timers and cron.d, hypervisor role.
+        ["processes"] = "ps -eo pid=,ppid=,user:32=,rss=,etimes=,comm= --sort=-rss 2>/dev/null | head -800",
+        ["unitfiles"] = "systemctl list-unit-files --type=service --no-legend --no-pager 2>/dev/null | head -800",
+        ["timers"] = "systemctl list-timers --all --no-legend --no-pager 2>/dev/null | head -300; echo '##'; ls -1 /etc/cron.d 2>/dev/null | head -300",
+        ["hypervisor"] = "if [ -d /etc/pve ]; then echo \"proxmox=$(pveversion 2>/dev/null | head -1)\"; fi; " +
+                         "echo \"libvirtd=$(systemctl is-active libvirtd virtqemud 2>/dev/null | grep -c '^active')\"; [ -e /dev/kvm ] && echo kvm=1; " +
+                         "command -v xl >/dev/null 2>&1 && [ -d /proc/xen ] && grep -q control_d /proc/xen/capabilities 2>/dev/null && echo xen=dom0; true",
         ["updates"] = "if command -v apt-get >/dev/null 2>&1; then timeout 60 apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep '^Inst' | awk '{c++; if ($0 ~ /[Ss]ecurity/) s++} END {print \"apt \" c+0 \" \" s+0}'; " +
                       "elif command -v dnf >/dev/null 2>&1; then echo \"dnf $(timeout 60 dnf -q -C check-update 2>/dev/null | grep -cE '^[A-Za-z0-9_.+-]+\\.[a-z0-9_]+ ') $(timeout 60 dnf -q -C updateinfo list --security 2>/dev/null | grep -c .)\"; " +
                       "elif command -v yum >/dev/null 2>&1; then echo \"yum $(timeout 60 yum -q -C check-update 2>/dev/null | grep -cE '^[A-Za-z0-9_.+-]+\\.[a-z0-9_]+ ') -\"; " +
                       "elif command -v zypper >/dev/null 2>&1; then echo \"zypper $(timeout 60 zypper -q --no-refresh lu 2>/dev/null | grep -c '^v ') $(timeout 60 zypper -q --no-refresh lp --category security 2>/dev/null | grep -c '| needed')\"; fi",
     };
+
+    /// <summary>Root-only DMI fields, read with sudo -n when an SSH credential has the "sudo" option (build 175).</summary>
+    public const string SudoDmiCommand = "for f in product_serial product_uuid; do printf '%s=' $f; sudo -n cat /sys/class/dmi/id/$f 2>/dev/null || echo; done";
 
     /// <summary>Security products by systemd unit (Linux).</summary>
     private static readonly (string Unit, string Product)[] SecurityProducts =
@@ -53,6 +63,97 @@ public static partial class UnixCollector
         ("mfetpd", "Trellix Endpoint Security"), ("mfeespd", "Trellix Endpoint Security"), ("bdsec", "Bitdefender GravityZone"), ("kesl", "Kaspersky Endpoint Security"),
         ("cylancesvc", "Cylance"), ("elastic-agent", "Elastic Defend"), ("wazuh-agent", "Wazuh"), ("qualys-cloud-agent", "Qualys Cloud Agent"),
     };
+
+    /// <summary>
+    /// Processes, service enablement, systemd timers, cron.d entries and the hypervisor role (build 175). The parts that
+    /// did not run (older agents, no systemd, BusyBox ps) are left out, not guessed.
+    /// </summary>
+    internal static void DeepLinux(InventoryDocument doc, IReadOnlyDictionary<string, string> o)
+    {
+        if (o.TryGetValue("processes", out var ps) && ps.Trim().Length > 0)
+        {
+            var list = new List<ProcessItem>();
+            foreach (var line in Lines(ps))
+            {
+                // pid ppid user rss(KiB) etimes(s) comm (comm may contain spaces: the rest of the line)
+                var m = Regex.Match(line, @"^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(.+?)\s*$");
+                if (!m.Success) continue;
+                var pid = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                if (pid <= 0) continue;
+                list.Add(new ProcessItem
+                {
+                    Pid = pid, ParentPid = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), User = m.Groups[3].Value,
+                    MemoryBytes = long.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture) * 1024,
+                    StartedAt = doc.CollectedAt.AddSeconds(-long.Parse(m.Groups[5].Value, CultureInfo.InvariantCulture)), Name = m.Groups[6].Value,
+                });
+            }
+            if (list.Count > 0) doc.Processes = list.Take(1500).ToList();
+        }
+        if (o.TryGetValue("unitfiles", out var uf))
+        {
+            var state = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var line in Lines(uf))
+            {
+                var p = Regex.Split(line.Trim(), @"\s+");
+                if (p.Length >= 2 && p[0].EndsWith(".service", StringComparison.Ordinal)) state[p[0].Substring(0, p[0].Length - 8)] = p[1];
+            }
+            foreach (var s in doc.Services)
+                if (state.TryGetValue(s.Name, out var st)) s.StartMode = st;   // enabled | disabled | static | masked | generated …
+        }
+        if (o.TryGetValue("timers", out var tm) && tm.Trim().Length > 0)
+        {
+            var parts = tm.Split(new[] { "##" }, 2, StringSplitOptions.None);
+            var list = new List<ScheduledTaskItem>();
+            foreach (var line in Lines(parts[0]))
+            {
+                var tok = Regex.Split(line.Trim(), @"\s+");
+                var ti = Array.FindIndex(tok, t => t.EndsWith(".timer", StringComparison.Ordinal));
+                if (ti < 0) continue;
+                var name = tok[ti].Substring(0, tok[ti].Length - 6);
+                list.Add(new ScheduledTaskItem
+                {
+                    Name = name, Kind = "timer", Path = ti + 1 < tok.Length ? tok[ti + 1] : null, NextRun = TimerTime(tok, 0),
+                    State = tok[0] is "n/a" or "-" ? "inactive" : "active",
+                    BuiltIn = BuiltInTimers.Any(b => name.StartsWith(b, StringComparison.Ordinal)),
+                });
+            }
+            if (parts.Length > 1)
+                foreach (var line in Lines(parts[1]))
+                {
+                    var n = line.Trim();
+                    if (n.Length == 0 || n.StartsWith(".", StringComparison.Ordinal) || n.EndsWith("~", StringComparison.Ordinal)) continue;
+                    list.Add(new ScheduledTaskItem { Name = n, Kind = "cron", Path = "/etc/cron.d", State = "active", BuiltIn = BuiltInCron.Contains(n) });
+                }
+            if (list.Count > 0) doc.ScheduledTasks = list.Take(1500).ToList();
+        }
+        if (o.TryGetValue("hypervisor", out var hv))
+        {
+            var kv = KeyValues(hv, '=');
+            if (kv.TryGet("proxmox") is { } pve)
+            {
+                doc.Hardware.Hypervisor = "proxmox";
+                var v = Regex.Match(pve, @"pve-manager/([0-9][0-9.]*)");
+                doc.Hardware.HypervisorVersion = v.Success ? v.Groups[1].Value : pve.Trim().NullIfEmpty();
+            }
+            else if (kv.TryGet("xen") == "dom0") doc.Hardware.Hypervisor = "xen";
+            else if (int.TryParse(kv.TryGet("libvirtd"), out var lv) && lv > 0 && kv.TryGet("kvm") == "1") doc.Hardware.Hypervisor = "kvm";
+        }
+    }
+
+    private static readonly string[] BuiltInTimers =
+    {
+        "apt-daily", "dpkg-db-backup", "e2scrub", "fstrim", "fwupd", "logrotate", "man-db", "motd-news", "plocate", "mlocate", "snapd", "systemd-",
+        "ua-timer", "update-notifier", "dnf-makecache", "unbound-anchor", "raid-check", "sysstat", "btrfs", "packagekit", "certbot", "phpsessionclean",
+    };
+    private static readonly HashSet<string> BuiltInCron = new(StringComparer.Ordinal) { "e2scrub_all", "popularity-contest", "php", "sysstat", "0hourly", "raid-check", "anacron", "certbot" };
+
+    /// <summary>"Sat 2026-12-26 14:00:00 UTC …": the date and time at token <paramref name="i"/> + 1 and + 2.</summary>
+    private static DateTimeOffset? TimerTime(string[] tok, int i)
+    {
+        if (tok.Length < i + 3 || tok[i] is "n/a" or "-") return null;
+        return DateTimeOffset.TryParseExact(tok[i + 1] + " " + tok[i + 2], "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal, out var t) ? t : null;
+    }
 
     /// <summary>Adds the Linux details to a document made by <see cref="ParseLinux"/>.</summary>
     internal static void EnrichLinux(InventoryDocument doc, IReadOnlyDictionary<string, string> o, string? kernel)

@@ -31,7 +31,7 @@ namespace Zentriq.Worker.Handlers;
 ///  * Devices are matched by MAC address first; an IP address alone never decides which device it is.
 /// </summary>
 public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber prober, DiscoveryAssets assets, LicensingService licensing, AgentlessInventory agentless,
-    CredentialProtector protector, InventoryStore inventoryStore, Zentriq.Infrastructure.ActiveDirectory.DirectoryStore directoryStore, ILogger<DiscoveryScanHandler> logger) : IJobHandler
+    CredentialProtector protector, InventoryStore inventoryStore, Zentriq.Infrastructure.ActiveDirectory.DirectoryStore directoryStore, Zentriq.Infrastructure.Audit.AuditWriter audit, ILogger<DiscoveryScanHandler> logger) : IJobHandler
 {
     public string JobType => JobTypes.DiscoveryScan;
 
@@ -41,6 +41,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         Guid[]? CredentialIds = null, DirectorySource? Directory = null, bool? SnmpPublic = null, bool? FollowNeighbors = null,
         Guid? PortProfileId = null, string? PortProfileName = null, string[]? UdpProbes = null, bool? Icmp = null, int? Retries = null, Guid[]? NetworkIds = null);
     private List<ScanCredential> _creds = [];
+    private CredentialGuard _guard = new(10);
     private bool _snmpPublic = true;
     private Dictionary<IPAddress, SegmentSighting> _sightings = new();
 
@@ -77,6 +78,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
             throw new PermanentJobException("Scan credentials could not be decrypted: " + ex.Message);
         }
         var plan = PlanFor(cfg, legacy);
+        _guard = new CredentialGuard(await SettingIntAsync("discovery.max_credential_failures", 10, ct));
 
         List<string> targets;
         if (cfg.ScanType == "ad")
@@ -208,6 +210,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         catch (NpgsqlException ex) { logger.LogWarning("Network links could not be refreshed: {Message}", ex.Message); }
         var final = errors > 0 ? "completed_errors" : "completed";
         await FinishAsync(scanId, final, null, ct);
+        await AuditCredentialsAsync(scanId, context, ct);
         var summary = string.Join(", ", counts.OrderBy(k => k.Key).Select(k => $"{k.Key}: {k.Value}"));
         var reachSummary = string.Join(", ", Reachability.All.Where(reach.ContainsKey).Select(k => $"{k} {reach[k]}"));
         await context.LogAsync($"Finished. Reachability: {(reachSummary.Length == 0 ? "none" : reachSummary)}. Results: {summary}. Assets created {created}, updated {updated}.", ct: ct);
@@ -289,7 +292,7 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         CollectionAttempt? attempt = null;
         if (hostCreds.Count > 0)
         {
-            attempt = await agentless.TryCollectAsync(ip, hostname, ev.OpenPorts, true, hostCreds, TimeSpan.FromSeconds(Math.Max(15, cfg.TimeoutMs / 1000.0 * 10)), ct);
+            attempt = await agentless.TryCollectAsync(ip, hostname, ev.OpenPorts, true, hostCreds, TimeSpan.FromSeconds(Math.Max(15, cfg.TimeoutMs / 1000.0 * 10)), ct, _guard);
             if (attempt.Outcome == CollectionAttempt.Success) return await StoreInventoryAsync(scanId, target, ip, attempt, ev, methods, adObject, license, ct);
         }
         // Printers, switches, routers, firewalls, UPS: not Windows computers, so try the factory SNMP community too
@@ -452,6 +455,40 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
     }
 
     /// <summary>Enabled AD computer objects under the base DN become hostname targets.</summary>
+    private async Task<int> SettingIntAsync(string key, int fallback, CancellationToken ct)
+    {
+        try
+        {
+            await using var cmd = ds.CreateCommand("SELECT value::text FROM zentriq.system_settings WHERE key = @k");
+            cmd.Parameters.AddWithValue("k", key);
+            return int.TryParse(((await cmd.ExecuteScalarAsync(ct)) as string)?.Trim('"'), out var v) ? v : fallback;
+        }
+        catch (NpgsqlException) { return fallback; }
+    }
+
+    /// <summary>
+    /// One audit event per credential the scan used (build 175): sign-ins attempted, succeeded and rejected, and whether
+    /// the credential was paused. Names only: no secrets, no user names of other credentials.
+    /// </summary>
+    private async Task AuditCredentialsAsync(Guid scanId, JobContext context, CancellationToken ct)
+    {
+        foreach (var (id, st) in _guard.All)
+        {
+            var c = _creds.FirstOrDefault(x => x.Id == id);
+            if (c is null || st.Attempts == 0) continue;
+            var outcome = st.Rejected > 0 || st.Paused ? "Failure" : "Success";
+            try
+            {
+                await audit.WriteAsync(Zentriq.Infrastructure.Audit.AuditActor.System("discovery-scan"), "scan.credential_use", c.Name, outcome,
+                    new { scanId, credentialId = id, kind = c.Kind, attempts = st.Attempts, succeeded = st.Successes, rejected = st.Rejected, errors = st.Errors,
+                          paused = st.Paused, maxFailures = _guard.MaxFailures, lastRejection = st.LastRejection }, ct: ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogWarning("Credential audit for scan {Scan} failed: {Message}", scanId, ex.Message); }
+            if (st.Paused)
+                await context.LogAsync($"Credential '{c.Name}' was paused for the rest of the scan after {st.Rejected} rejected sign-ins (limit {_guard.MaxFailures}, setting discovery.max_credential_failures). Check its password before the next scan.", "warning", ct);
+        }
+    }
+
     private async Task<List<string>> DirectoryTargetsAsync(Guid scanId, Config cfg, JobContext context, CancellationToken ct)
     {
         var d = cfg.Directory ?? throw new PermanentJobException("Directory settings are missing.");

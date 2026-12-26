@@ -505,6 +505,19 @@ export interface HardwareRow {
   collectedAt: string;
 }
 
+/** A running process (no command line: those can hold secrets). */
+export interface InventoryProcess { name: string; pid: number; parentPid: number | null; path: string | null; user: string | null; memoryBytes: number | null; startedAt: string | null }
+
+/** A Windows scheduled task, systemd timer or cron.d entry. */
+export interface InventoryScheduledTask { name: string; path: string | null; kind: 'task' | 'timer' | 'cron'; state: string | null; author: string | null; nextRun: string | null; lastRun: string | null; builtIn: boolean }
+
+/** GET /assets/{id}/virtualization */
+export interface AssetVirtualization {
+  platform: string | null; isVirtual: boolean | null; hypervisor: string | null; hypervisorVersion: string | null;
+  vms: { vmId: string; name: string; biosUuid: string | null; state: string | null; generation: string | null; guestAssetId: string | null; guestName: string | null; lastSeen: string }[];
+  runsOn: { source: string; hostAssetId: string | null; hostName: string | null; hypervisor: string | null; vmName: string | null; state: string | null }[];
+}
+
 /** Normalized inventory document (see backend Zentriq.Inventory.InventoryDocument). */
 export interface InventoryDocument {
   source: string;
@@ -515,6 +528,7 @@ export interface InventoryDocument {
   hardware: {
     cpuName: string | null; cpuCores: number | null; cpuThreads: number | null; memoryBytes: number | null;
     biosVendor: string | null; biosVersion: string | null; biosDate: string | null; tpmPresent: boolean | null; tpmVersion: string | null; isVirtual: boolean | null;
+    virtualPlatform?: string | null; hypervisor?: string | null; hypervisorVersion?: string | null;
     disks: { model: string | null; serial: string | null; sizeBytes: number | null; mediaType: string | null; interface: string | null }[];
     volumes: { name: string | null; fileSystem: string | null; sizeBytes: number | null; freeBytes: number | null; encrypted: boolean | null }[];
   };
@@ -522,7 +536,10 @@ export interface InventoryDocument {
   printer?: { pageCount: number | null; status: string | null; supplies: { name: string; levelPercent: number | null }[] } | null;
   ports?: { physical: number; up: number; routing: boolean | null; switching: boolean | null } | null;
   patches: { id: string; description: string | null; installedOn: string | null }[];
-  services: { name: string; displayName: string | null; state: string | null; startMode: string | null }[];
+  services: { name: string; displayName: string | null; state: string | null; startMode: string | null; account?: string | null; path?: string | null; pid?: number | null }[];
+  processes?: InventoryProcess[] | null;
+  scheduledTasks?: InventoryScheduledTask[] | null;
+  virtualMachines?: { name: string; id: string | null; biosUuid: string | null; state: string | null; generation: string | null }[] | null;
   security: { antivirus: { name: string; enabled: boolean | null; upToDate: boolean | null }[]; firewallEnabled: boolean | null; diskEncryption: boolean | null; secureBoot: boolean | null };
   users: { loggedOn: string | null; localAdmins: string[] };
   errors: string[];
@@ -533,7 +550,7 @@ export interface AssetInventory {
   collectedAt: string | null;
   document: InventoryDocument | null;
   hardware: (Omit<HardwareRow, 'assetId' | 'hostname' | 'category' | 'osName' | 'diskGb'> & { cpuThreads: number | null; smbiosUuid: string | null }) | null;
-  software: { name: string; publisher: string | null; version: string | null; installedOn: string | null; architecture: string | null; source: string }[];
+  software: { name: string; publisher: string | null; version: string | null; installedOn: string | null; architecture: string | null; source: string; installLocation?: string | null }[];
   agent: { id: string; status: string; version: string; lastCheckinAt: string | null; lastInventoryAt: string | null } | null;
   identifiers: { kind: string; value: string }[];
 }

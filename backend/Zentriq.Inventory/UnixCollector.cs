@@ -18,7 +18,7 @@ public static partial class UnixCollector
 
     public static readonly IReadOnlyDictionary<string, string> LinuxCommands = new Dictionary<string, string>
     {
-        ["hostname"] = "hostname -f 2>/dev/null || hostname",
+        ["hostname"] = "hostname -f 2>/dev/null || hostname 2>/dev/null || cat /etc/hostname",
         ["osrelease"] = "cat /etc/os-release 2>/dev/null",
         ["cpuinfo"] = "cat /proc/cpuinfo 2>/dev/null",
         ["meminfo"] = "cat /proc/meminfo 2>/dev/null",
@@ -27,7 +27,7 @@ public static partial class UnixCollector
         ["ipaddr"] = "ip -o addr show 2>/dev/null",
         ["iplink"] = "ip -o link show 2>/dev/null",
         ["route"] = "ip route show default 2>/dev/null",
-        ["packages"] = "if command -v dpkg-query >/dev/null 2>&1; then dpkg-query -W -f='dpkg\\t${Package}\\t${Version}\\t${Architecture}\\n' 2>/dev/null; fi; if command -v rpm >/dev/null 2>&1; then rpm -qa --qf 'rpm\\t%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{ARCH}\\t%{VENDOR}\\n' 2>/dev/null; fi; " +
+        ["packages"] = "if command -v dpkg-query >/dev/null 2>&1; then dpkg-query -W -f='dpkg\\t${Package}\\t${Version}\\t${Architecture}\\n' 2>/dev/null; fi; if command -v rpm >/dev/null 2>&1; then rpm -qa --qf 'rpm\\t%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{ARCH}\\t%{VENDOR}\\t%{INSTALLTIME}\\n' 2>/dev/null; fi; " +
                        "if command -v pacman >/dev/null 2>&1; then pacman -Q 2>/dev/null | awk '{print \"pacman\\t\" $1 \"\\t\" $2 \"\\t\"}'; fi; " +
                        "if command -v apk >/dev/null 2>&1; then apk list -I 2>/dev/null | awk '{print \"apk\\t\" $1 \"\\t\\t\" $2}'; fi",
         ["uptime"] = "cat /proc/uptime 2>/dev/null",
@@ -95,6 +95,7 @@ public static partial class UnixCollector
             doc.Device.Chassis = WindowsCollector.ChassisName(new[] { ct });
 
         var virt = Get(o, "virt").Trim();
+        doc.Hardware.VirtualPlatform = WindowsCollector.VirtualPlatformFromSystemd(virt);
         doc.Hardware.IsVirtual = virt.Length > 0 && virt != "none" ? true : WindowsCollector.IsVirtualModel((doc.Device.Model ?? "") + " " + (doc.Device.Manufacturer ?? "")) ? true : (bool?)(virt == "none" ? false : null);
 
         foreach (var line in Lines(Get(o, "df")).Skip(1))
@@ -130,7 +131,12 @@ public static partial class UnixCollector
         {
             var p = line.Split('\t');
             if (p.Length >= 4 && p[1].Length > 0)
-                doc.Software.Add(new SoftwareItem { Source = p[0], Name = p[1], Version = p[2].NullIfEmpty(), Architecture = p[3].NullIfEmpty(), Publisher = p.Length > 4 ? p[4].NullIfEmpty() : null });
+                doc.Software.Add(new SoftwareItem
+                {
+                    Source = p[0], Name = p[1], Version = p[2].NullIfEmpty(), Architecture = p[3].NullIfEmpty(), Publisher = p.Length > 4 ? p[4].NullIfEmpty() : null,
+                    // rpm: install time in Unix seconds (dpkg keeps no install date).
+                    InstallDate = p.Length > 5 && long.TryParse(p[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out var it) && it > 0 ? DateTimeOffset.FromUnixTimeSeconds(it) : null,
+                });
         }
 
         var up = Regex.Match(Get(o, "uptime"), @"^(\d+(?:\.\d+)?)");
@@ -146,11 +152,23 @@ public static partial class UnixCollector
         var who = Get(o, "who").Trim();
         if (who.Length > 0) doc.Users.LoggedOn = who.Split(' ')[0];
 
-        if (doc.Hardware.IsVirtual == true) doc.Device.Chassis = "virtual";
+        // Root-only identity fields read with sudo -n when the SSH credential allows it (build 175).
+        var root = KeyValues(Get(o, "dmiroot"), '=');
+        doc.Device.SerialNumber ??= WindowsCollector.Clean(root.TryGet("product_serial"));
+        doc.Device.SmbiosUuid ??= WindowsCollector.NormalizeUuid(root.TryGet("product_uuid"));
+        DeepLinux(doc, o);
+
+        if (doc.Hardware.IsVirtual == true)
+        {
+            doc.Device.Chassis = "virtual";
+            doc.Hardware.VirtualPlatform ??= WindowsCollector.VirtualPlatform(doc.Device.Manufacturer, doc.Device.Model, doc.Hardware.BiosVersion);
+        }
         doc.Os.IsServer = true;
         doc.Device.Category = doc.Device.Chassis == "laptop" || doc.Device.Chassis == "desktop" ? "endpoint" : "server";
         // Distribution, edition (server / desktop) and the rest, when those commands ran (agent, or SSH since build 100).
         if (o.ContainsKey("osroles")) EnrichLinux(doc, o, doc.Os.Build);
+        // A physical server running Proxmox VE, Xen (dom0) or KVM / libvirt is a hypervisor host (a desktop with GNOME Boxes is not).
+        if (doc.Hardware.Hypervisor is not null && doc.Hardware.IsVirtual != true && (doc.Hardware.Hypervisor != "kvm" || doc.Os.IsServer == true)) { doc.Device.Chassis = "hypervisor"; doc.Device.Category = "virtual_host"; }
         if (doc.Device.SerialNumber is null && doc.Device.SmbiosUuid is null) doc.Errors.Add("serial/uuid: readable only by root (/sys/class/dmi/id); use an agent or a sudo-capable account for these fields.");
         return doc;
     }
