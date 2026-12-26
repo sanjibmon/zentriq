@@ -98,7 +98,8 @@ jobs:
           echo "ZENTRIQ_TEST_MESHCENTRAL=$RUNNER_TEMP/mc" >> "$GITHUB_ENV"
       - name: SNMP agent simulator (snmpsim) for the live SNMP test
         run: |
-          python3 -m pip install --user --break-system-packages --quiet snmpsim pysmi 2>&1 | tail -5 | tee snmp.log || true
+          python3 -m pip install --user --break-system-packages --quiet snmpsim pysmi cryptography pycryptodomex 2>&1 | tail -5 | tee snmp.log || true
+          python3 -c "import cryptography; print('cryptography', cryptography.__version__)" 2>&1 | tee -a snmp.log || true
           exe="$HOME/.local/bin/snmpsim-command-responder"
           if [ -x "$exe" ] && python3 -c "import snmpsim.commands.responder" 2>>snmp.log; then echo "ZENTRIQ_TEST_SNMPSIM=$exe" >> "$GITHUB_ENV"; "$exe" --version 2>&1 | head -3 | tee -a snmp.log || true; else echo "snmpsim not available" | tee -a snmp.log; fi
       - name: SNMPv3 cross-check (Net-SNMP snmpget against snmpsim)
@@ -114,9 +115,9 @@ jobs:
             "$ZENTRIQ_TEST_SNMPSIM" --data-dir="$d/data" --cache-dir="$d/cache-$port" --agent-udpv4-endpoint=127.0.0.1:$port \
               --v3-user=zq --v3-auth-key=zq-auth-key-174 --v3-auth-proto=$a --v3-priv-key=zq-priv-key-174 --v3-priv-proto=$x > "$d/sim-$port.log" 2>&1 &
             pid=$!; sleep 6
-            na=$a; [ "$a" = SHA256 ] && na=SHA-256; [ "$a" = SHA512 ] && na=SHA-512
-            nx=$x; [ "$x" = AES256 ] && nx=AES-256
-            out=$(snmpget -v3 -l authPriv -u zq -a $na -A zq-auth-key-174 -x $nx -X zq-priv-key-174 -n "$ctx" -t 2 -r 1 127.0.0.1:$port 1.3.6.1.2.1.1.1.0 2>&1)
+            na=$a; if [ "$a" = SHA256 ]; then na=SHA-256; fi; if [ "$a" = SHA512 ]; then na=SHA-512; fi
+            nx=$x; if [ "$x" = AES256 ]; then nx=AES-256; fi
+            out=$(snmpget -v3 -l authPriv -u zq -a $na -A zq-auth-key-174 -x $nx -X zq-priv-key-174 -n "$ctx" -t 2 -r 1 127.0.0.1:$port 1.3.6.1.2.1.1.1.0 2>&1) || true
             echo "net-snmp $na/$nx against snmpsim $a/$x: $out" | tee -a snmp.log
             kill $pid 2>/dev/null || true
           done
