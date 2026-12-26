@@ -421,6 +421,15 @@ public sealed class Release174DatabaseTests : IAsyncLifetime
     }
 }
 
+public sealed class SnmpdFactAttribute : FactAttribute
+{
+    public SnmpdFactAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SNMPD")))
+            Skip = "ZENTRIQ_TEST_SNMPD not set (SNMPv3 privacy against Net-SNMP's snmpd).";
+    }
+}
+
 public sealed class SnmpSimDbFactAttribute : FactAttribute
 {
     public SnmpSimDbFactAttribute()
@@ -431,8 +440,9 @@ public sealed class SnmpSimDbFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// The collector against snmpsim (a validated SNMP agent simulator): vendor devices over SNMP v1, v2c and v3
-/// (SHA-256 + AES-128 authPriv; SHA-512 authNoPriv), and a small network whose topology is built from what was read.
+/// The collector against snmpsim (an SNMP agent simulator): vendor devices over SNMP v1, v2c and v3 (SHA-256 and SHA-512
+/// authNoPriv), a small network whose topology is built from what was read; and SNMPv3 authPriv (SHA-1 / SHA-256 / SHA-512
+/// with AES-128) against Net-SNMP's agent, including the errors for a wrong key or user.
 /// </summary>
 public sealed class Release174SnmpLiveTests : IAsyncLifetime
 {
@@ -573,11 +583,13 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
     }
 
     [SnmpSimFact]
-    public async Task Vendor_devices_over_snmp_v1_v2c_and_v3_with_aes()
+    public async Task Vendor_devices_over_snmp_v1_v2c_and_v3()
     {
         const int port = 11171;
         Start(port, new() { ["mikrotik"] = Mikrotik(), ["fortigate"] = Fortigate(), ["paloalto"] = PaloAlto(), ["cisco"] = CiscoWlc() },
-            "--v3-user=zq-aes", "--v3-auth-key=zq-auth-key-174", "--v3-auth-proto=SHA", "--v3-priv-key=zq-priv-key-174", "--v3-priv-proto=AES");
+            // snmpsim's SNMPv3 privacy (pysnmp 7.1) answers every encrypted request with a decryption error, also to Net-SNMP's
+            // snmpget: encryption is tested against Net-SNMP's agent (Snmpv3_privacy_against_the_net_snmp_agent).
+            "--v3-user=zq-v3", "--v3-auth-key=zq-auth-key-174", "--v3-auth-proto=SHA256");
 
         var mt = await CollectAsync(Cred("snmp_v1", port, community: "mikrotik"));
         Assert.Equal(("v1", "router", "RB4011iGS+5HacQ2HnD", "7.12.1", "HD0123456789"), (mt.NetworkDevice!.SnmpVersion, mt.Device.Chassis, mt.Device.Model, mt.Os.Version, mt.Device.SerialNumber));
@@ -593,23 +605,40 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
         var pa = await CollectAsync(Cred("snmp_v2c", port, community: "paloalto"));
         Assert.Equal(("firewall", "PA-3220", "10.2.4-h4"), (pa.Device.Chassis, pa.Device.Model, pa.Os.Version));
 
-        var wlc = await CollectAsync(Cred("snmp_v3", port, user: "zq-aes", auth: "zq-auth-key-174", priv: "zq-priv-key-174",
-            options: $$""","securityLevel":"authPriv","authProtocol":"sha1","privProtocol":"aes","context":"{{Context("cisco")}}" """));
+        var wlc = await CollectAsync(Cred("snmp_v3", port, user: "zq-v3", auth: "zq-auth-key-174",
+            options: $$""","securityLevel":"authNoPriv","authProtocol":"sha256","context":"{{Context("cisco")}}" """));
         Assert.Equal(("v3", "wireless_controller", "C9800-40-K9", "17.9.4a", "TTM2233X0AB"), (wlc.NetworkDevice!.SnmpVersion, wlc.Device.Chassis, wlc.Device.Model, wlc.Os.Version, wlc.Device.SerialNumber));
         var ap = wlc.NetworkDevice.Neighbors.Single(x => x.Protocol == "wlc");
         Assert.Equal(("AP-FLOOR1", "10.0.20.11", "00:11:22:33:44:55"), (ap.RemoteName!, ap.RemoteAddress!, ap.RemoteChassisId!));
 
     }
 
-    [SnmpSimFact]
-    public async Task Snmp_v3_sha256_with_aes128()
+    [SnmpdFact]
+    public async Task Snmpv3_privacy_against_the_net_snmp_agent()
     {
-        const int port = 11174;
-        Start(port, new() { ["paloalto"] = PaloAlto() },
-            "--v3-user=zq-sha256", "--v3-auth-key=zq-auth-key-256", "--v3-auth-proto=SHA256", "--v3-priv-key=zq-priv-key-256", "--v3-priv-proto=AES");
-        var pa = await CollectAsync(Cred("snmp_v3", port, user: "zq-sha256", auth: "zq-auth-key-256", priv: "zq-priv-key-256",
-            options: $$""","securityLevel":"authPriv","authProtocol":"sha256","privProtocol":"aes","context":"{{Context("paloalto")}}" """));
-        Assert.Equal(("v3", "firewall", "PA-3220"), (pa.NetworkDevice!.SnmpVersion, pa.Device.Chassis, pa.Device.Model));
+        var port = int.Parse(Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SNMPD")!);
+        foreach (var (user, auth, key) in new[] { ("zqsha256", "sha256", "256"), ("zqsha512", "sha512", "512"), ("zqsha1", "sha1", "160") })
+        {
+            var cred = Cred("snmp_v3", port, user: user, auth: $"zq-auth-key-{key}", priv: $"zq-priv-key-{key}",
+                options: $$""","securityLevel":"authPriv","authProtocol":"{{auth}}","privProtocol":"aes" """);
+            var doc = await Task.Run(() => SnmpCollector.Collect(System.Net.IPAddress.Loopback, cred, TimeSpan.FromSeconds(3), "1"));
+            Assert.True(doc is not null, $"{user}: no answer");
+            Assert.Equal(("zq-snmpd", "Zentriq CI runner", "ci@example.com"), (doc!.Device.Hostname!, doc.Device.Location!, doc.Device.Contact!));
+            Assert.NotEmpty(doc.Network);
+        }
+        // Mistakes are named, not reported as "no answer".
+        async Task<string> Fails(ScanCredential c)
+        {
+            var ex = await Record.ExceptionAsync(() => Task.Run(() => SnmpCollector.Collect(System.Net.IPAddress.Loopback, c, TimeSpan.FromSeconds(3), "1")));
+            return ex?.Message ?? "no error";
+        }
+        var wrongPriv = await Fails(Cred("snmp_v3", port, user: "zqsha256", auth: "zq-auth-key-256", priv: "wrong-priv-key-0", options: ""","authProtocol":"sha256","privProtocol":"aes" """));
+        Assert.Contains("decryption", wrongPriv, StringComparison.OrdinalIgnoreCase);
+        var wrongAuth = await Fails(Cred("snmp_v3", port, user: "zqsha256", auth: "wrong-auth-key-0", priv: "zq-priv-key-256", options: ""","authProtocol":"sha256","privProtocol":"aes" """));
+        Assert.Contains("authentication", wrongAuth, StringComparison.OrdinalIgnoreCase);
+        var unknown = await Fails(Cred("snmp_v3", port, user: "nobody", auth: "zq-auth-key-256", priv: "zq-priv-key-256", options: ""","authProtocol":"sha256","privProtocol":"aes" """));
+        Assert.Contains("unknown user", unknown, StringComparison.OrdinalIgnoreCase);
+        Assert.True(SnmpCollector.IsAuthFailure(new InvalidOperationException(wrongAuth)) && SnmpCollector.IsAuthFailure(new InvalidOperationException(unknown)));
     }
 
     [SnmpSimFact]
