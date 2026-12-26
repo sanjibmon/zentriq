@@ -1,0 +1,9 @@
+﻿2026-12-26 09:31:19 WARN LicenseServer: No signing key yet: The license server is not set up yet: finish the setup at http://localhost:5080/setup on the license server.
+2026-12-26 09:31:19 WARN LicenseServer: No portal account exists. Run 'create-admin --email <email>' or set ZLS_BOOTSTRAP_EMAIL and ZLS_ADMIN_PASSPHRASE.
+2026-12-26 09:31:33 INFO LicenseServer: Signing key zentriq-ci-setup loaded and self-tested. Fingerprint SHA256:3C:B8:BC:16:F4:93:90:79:2C:4F:A7:70:7A:B3:89:7C:FB:66:E3:7C:A3:80:53:C7:1A:B6:84:EC:A8:77:8C:9F
+2026-12-26 09:31:37 WARN Setup: Restarting to apply the new address settings (Windows starts the service again in a few seconds).
+2026-12-26 09:31:43 INFO LicenseServer: Signing key zentriq-ci-setup loaded and self-tested. Fingerprint SHA256:3C:B8:BC:16:F4:93:90:79:2C:4F:A7:70:7A:B3:89:7C:FB:66:E3:7C:A3:80:53:C7:1A:B6:84:EC:A8:77:8C:9F
+2026-12-26 09:31:46 WARN Setup: Restarting to apply the new address settings (Windows starts the service again in a few seconds).
+2026-12-26 09:31:52 INFO LicenseServer: Signing key zentriq-ci-setup loaded and self-tested. Fingerprint SHA256:3C:B8:BC:16:F4:93:90:79:2C:4F:A7:70:7A:B3:89:7C:FB:66:E3:7C:A3:80:53:C7:1A:B6:84:EC:A8:77:8C:9F
+2026-12-26 09:32:12 INFO DailyBackup: Database backup written: C:\ProgramData\Zentriq\LicenseServer\backups\zentriq_license-20261226-093212.dump
+2026-12-26 09:32:33 INFO LicenseServer: Signing key zentriq-ci-setup loaded and self-tested. Fingerprint SHA256:3C:B8:BC:16:F4:93:90:79:2C:4F:A7:70:7A:B3:89:7C:FB:66:E3:7C:A3:80:53:C7:1A:B6:84:EC:A8:77:8C:9F

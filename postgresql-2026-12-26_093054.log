@@ -1,0 +1,8 @@
+2026-12-26 09:30:54.313 UTC [7316] LOG:  database system was shut down at 2026-12-26 09:30:47 UTC
+2026-12-26 09:31:30.966 UTC [3648] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-12-26 09:31:30.966 UTC [7372] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-12-26 09:31:31.221 UTC [3556] LOG:  shutting down
+2026-12-26 09:31:31.226 UTC [3556] LOG:  checkpoint starting: shutdown immediate
+2026-12-26 09:31:32.771 UTC [3556] LOG:  checkpoint complete: wrote 1023 buffers (6.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.014 s, sync=1.516 s, total=1.550 s; sync files=339, longest=0.093 s, average=0.005 s; distance=4743 kB, estimate=4743 kB; lsn=0/1A0CB80, redo lsn=0/1A0CB80
