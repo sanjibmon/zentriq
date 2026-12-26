@@ -348,7 +348,8 @@ public sealed class Release175LinuxTests
         Assert.Equal("VMware-56 4d 1a 2b", doc.Device.SerialNumber);
         Assert.Equal("2d0e5f3a-9b1c-4e7d-8a6f-1234567890ab", doc.Device.SmbiosUuid?.ToLowerInvariant());
         Assert.Contains("sudo -n cat /sys/class/dmi/id/$f", UnixCollector.SudoDmiCommand);
-        Assert.DoesNotContain("sudo", string.Join(" ", UnixCollector.LinuxCommands.Values.Concat(UnixCollector.LinuxExtraCommands.Values)));
+        // No standard command runs sudo (reading the sudo group's members is not running sudo).
+        Assert.DoesNotContain("sudo -n", string.Join(" ", UnixCollector.LinuxCommands.Values.Concat(UnixCollector.LinuxExtraCommands.Values)));
     }
 
     [Fact]
@@ -427,7 +428,7 @@ public sealed class Release175DatabaseTests : IAsyncLifetime
         // 1. The guest is inventoried first (WinRM) — Windows shows its SMBIOS UUID with the first three groups swapped.
         var guestCase = new Release175WindowsTests.WinCase("app01", "Microsoft Windows Server 2022 Standard", "10.0.20348", "20348", 3, "ServerStandard", "21H2", "Server", "Microsoft Corporation", "Virtual Machine", 3091);
         var (gw, gr) = Release175WindowsTests.Fixture(guestCase);
-        var guest = WindowsCollector.Collect(gw, gr, "agentless", "1");
+        var guest = WindowsCollector.Collect(gw, gr, "winrm", "1");
         guest.Device.SmbiosUuid = VirtualMachineStore.SwapUuid("2D0E5F3A-9B1C-4E7D-8A6F-1234567890AB")!.ToLowerInvariant();
         guest.Device.SerialNumber = "SN-APP01"; guest.Network[0].Mac = "00:15:5D:00:00:01"; guest.Network[0].Ipv4 = ["10.20.30.61"];
         var g = await store.ApplyAsync(c, guest, new MatchHints(Ip: System.Net.IPAddress.Parse("10.20.30.61")), lic, default);
@@ -435,7 +436,7 @@ public sealed class Release175DatabaseTests : IAsyncLifetime
         // 2. Then the Hyper-V host, which lists APP-01 (BIOSGUID in the other byte order) and TEST-OLD (not inventoried).
         var hostCase = new Release175WindowsTests.WinCase("hv01", "Microsoft Windows Server 2025 Datacenter", "10.0.26100", "26100", 3, "ServerDatacenter", "24H2", "Server", "Dell Inc.", "PowerEdge R760", 2605);
         var (hw, hr) = Release175WindowsTests.Fixture(hostCase, hyperV: true);
-        var host = WindowsCollector.Collect(hw, hr, "agentless", "1");
+        var host = WindowsCollector.Collect(hw, hr, "winrm", "1");
         host.Network[0].Mac = "3C:FD:FE:AA:BB:99"; host.Network[0].Ipv4 = ["10.20.30.5"];
         var h = await store.ApplyAsync(c, host, new MatchHints(Ip: System.Net.IPAddress.Parse("10.20.30.5")), lic, default);
 
