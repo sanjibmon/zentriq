@@ -1,6 +1,46 @@
 # Test report
 
-Latest: GitHub Actions run 51927980395, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 51954065065, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.174` (pre-release, **unsigned**), package version **1.1.1.174**, commit `9059d78`.
+Results: unit + PostgreSQL integration tests **610 PASS** (616, 6 skipped: live SNMP tests that need the simulators
+of the Linux CI job); installer acceptance **107 passed, 0 failed** (10 not run: need hardware, a domain, a reboot or
+old Windows); upgrade suites **14/14** (schema 57); Linux agent on 11 distributions **11/11**; macOS agent **10/10**;
+Microsoft Defender scan of every file in every installer (signatures 1.467.182.0) **clean**.
+
+New in build 174: **network infrastructure and topology** (Phase 3). SNMP v1 credentials besides v2c and v3; SNMPv3
+with MD5, SHA-1, SHA-256/384/512 authentication, DES, 3DES, AES-128/192/256 privacy and a context name, with clear
+messages for an unknown user, a wrong key or a wrong privacy protocol. 22 built-in **vendor profiles** (Cisco,
+HPE/Aruba, Juniper, Fortinet, Palo Alto, MikroTik, Ubiquiti, Dell, Arista, Extreme, Huawei, F5, Citrix, SonicWall,
+Check Point, Synology, NetApp and generic VPN, wireless, NAS, SAN and load-balancer profiles) matched by sysObjectID
+and sysDescr, plus custom profiles. VLAN membership per port (Q-BRIDGE, Cisco trunks), access points of wireless
+controllers, and a **topology** of evidence-backed links (LLDP / CDP from one or both sides, controller tables, MAC
+tables) with confidence, VLANs and filters by VLAN, subnet and location. New device types SAN and VPN appliance.
+Tests: Release174Tests (unit, PostgreSQL topology, snmpsim vendor devices over v1 / v2c / v3 authNoPriv and SHA-512,
+Net-SNMP snmpd authPriv SHA-1 / SHA-256 / SHA-512 with AES-128 including wrong key and wrong user) and acceptance
+**T116** (SNMP v1 and v3 SHA-512 / AES-256 credentials stored and never returned, bad options refused, 22 profiles,
+9 product lines identified, a custom profile validated, matched and removed, topology API filters). AES-192/256, DES
+and 3DES and real vendor hardware were not tested live; vendor object IDs were checked against simulated data.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `96cfa96853aa7d6f18cb6079b48fc2fff1a36fcd16fed1c25da67f61b56b591d` |
+| Zentriq.msi | `b6dfb5885af96a1541758e3e1a4890cca3de38e43bed4d0a4cf828de66f6297b` |
+| ZentriqAgent-x64.msi | `1b81969476996bf57821176acc915436c89eae413eff793c80ecf234393b6127` |
+| zentriq-agent-macos-arm64.pkg | `3ed88e93b51434e1d9e4949e60457a5fac721fb06f44c2a323c7bbb6302dd9e9` |
+| zentriq-agent-macos-x64.pkg | `6dcf2cd74020d90f3f83dbbe946c2890784351be04fc76e93db45492ee66a68c` |
+| zentriq-agent-linux-x64.deb | `a78b5b96cf683a831ef63634370438ac17dba537e055a9f8fc33c564a69d9ad9` |
+| zentriq-agent-linux-x64.rpm | `1c9df1ce24b147ad2e439172d9b98ef8f6a732d4cc597104bc7847cfaf869e2e` |
+| zentriq-agent-linux-x64.tar.gz | `381f1a2f707e6afa33510e6f0939a71568f43703b99e70e0410d94694b4ae991` |
+| zentriq-agent-linux-arm64.deb | `d01a47a1d9b21c221d1272ab7e769b6c948adfd9de526880d9ccd63abd369339` |
+| zentriq-agent-linux-arm64.rpm | `a56b1dd0672ce9f8ef59a60c9dd47a41f0252d75cdc3a585b8059e806430bbe4` |
+| zentriq-agent-linux-arm64.tar.gz | `ab15692bb9a93431a44035120dca4c3539955cd815fb1c4fbfe963b65b8a4499` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `8f132c7947bea7d16c63b799718c5c2e894496a68d193f908a724586c7aaa5b5` |
+| Zentriq-1.1.1-docs.zip | `afa1fdb1fead2099926150187f916ad145f58dd7a513d49d884e316327731250` |
+
+## Build 173
+
+GitHub Actions run 51927980395, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.173` (pre-release, **unsigned**), package version **1.1.1.173**, commit `45cfab8`.
 Results: unit + PostgreSQL integration tests **601 PASS** (603, 2 skipped); installer acceptance **106 passed, 0
