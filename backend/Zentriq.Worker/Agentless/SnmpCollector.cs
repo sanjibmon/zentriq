@@ -94,7 +94,13 @@ public static class SnmpCollector
                 for (var attempt = 0; ; attempt++)
                 {
                     var request = new GetRequestMessage(VersionCode.V3, Messenger.NextMessageId, Messenger.NextRequestId, user, context, list, priv, Messenger.MaxMessageSize, report);
-                    var reply = request.GetResponse(ms, endpoint);
+                    ISnmpMessage reply;
+                    try { reply = request.GetResponse(ms, endpoint); }
+                    catch (Lextm.SharpSnmpLib.Messaging.TimeoutException)
+                    {
+                        // The agent answered engine discovery, so it is there: agents drop a request they cannot decrypt.
+                        throw new InvalidOperationException("SNMPv3: the device answered engine discovery but not the request: usually a wrong privacy (decryption) key or protocol.");
+                    }
                     if (reply.Pdu().TypeCode == SnmpType.ReportPdu)
                     {
                         // The agent refused the request and said why (RFC 3414 / 3413 counters).
