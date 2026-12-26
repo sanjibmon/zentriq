@@ -128,6 +128,7 @@ jobs:
           case "$ok" in *zq-snmpd*) echo "ZENTRIQ_TEST_SNMPD=11175" >> "$GITHUB_ENV" ;; *) cat "$d/snmpd.log" | tail -20 | tee -a snmp.log ;; esac
       - name: SSH servers (runner and Linux containers) for the live agentless inventory test
         continue-on-error: true
+        timeout-minutes: 12
         run: bash tests/ssh-inventory/start-targets.sh ssh-targets.log
       - name: Tests (unit + PostgreSQL)
         env:

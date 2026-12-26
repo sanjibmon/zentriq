@@ -54,8 +54,8 @@ for p in "${pending[@]}"; do
   [ -z "$p" ] && continue
   name=${p%%:*}; port=${p##*:}
   ok=no
-  for _ in $(seq 1 120); do
-    if banner=$(timeout 3 bash -c "exec 3<>/dev/tcp/127.0.0.1/$port; head -c 64 <&3" 2>/dev/null) && [[ "$banner" == SSH-* ]]; then ok=yes; break; fi
+  for _ in $(seq 1 90); do
+    if banner=$(timeout 3 bash -c "exec 3<>/dev/tcp/127.0.0.1/$port; head -n 1 <&3" 2>/dev/null) && [[ "$banner" == SSH-* ]]; then ok=yes; break; fi
     docker inspect -f '{{.State.Running}}' "zq-ssh-$name" 2>/dev/null | grep -q true || break
     sleep 3
   done
