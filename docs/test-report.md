@@ -1,6 +1,54 @@
 # Test report
 
-Latest: GitHub Actions run 51954065065, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 51974483913, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.175` (pre-release, **unsigned**), package version **1.1.1.175**, commit `74a5b86`.
+Results: unit + PostgreSQL integration tests **642 PASS** (652, 10 skipped: live SNMP and SSH tests that need the
+simulators and SSH servers of the Linux CI job, where they pass); installer acceptance **108 passed, 0 failed** (10 not
+run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 58); Linux agent on 11
+distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every installer (signatures
+1.467.184.0) **clean**.
+
+New in build 175: **authenticated deep Windows and Linux inventory** (Phase 4). Windows: processes (no command lines),
+Task Scheduler tasks, the account, path and PID of each service, software install folders, the virtual platform, and
+Hyper-V hosts with their VMs (linked to each guest's own record by BIOS UUID, never duplicated). Linux: processes,
+systemd unit-file state, timers and cron.d, rpm install times, Proxmox / KVM / Xen hosts, optional `sudo -n` for the
+serial number and BIOS UUID. A per-scan credential lock-out guard (`discovery.max_credential_failures`, default 10), a
+`scan.credential_use` audit event per credential, and SSH host keys pinned per host and port.
+
+**Windows results** (acceptance T117, WinRM to this Windows Server 2022 with the T28 administrator credential): Windows
+Server 2022 Datacenter 10.0.20348.6019, ServerDatacenter, Microsoft Corporation Virtual Machine; 74 applications (22
+with an install folder), 244 services, 160 processes, 164 scheduled tasks; platform Hyper-V; a repeat scan gave the same
+device, software and services; a wrong account gave auth_failed, the scan completed, the inventory was unchanged and
+the use was audited; a standard (non-administrator) user gave auth_failed (informational). Unit fixtures: Windows 10,
+11, Server 2016, 2019, 2022 and 2025; Hyper-V host; least-privilege partial inventory; repeatability.
+
+**Linux results** (ci-quick, live over SSH, each target collected twice with identical results): Ubuntu 26.04.1 runner
+with systemd (1230 packages, 221 services, 227 processes, 21 timers / cron entries, serial and UUID through `sudo -n`);
+Debian 12 (169 packages), Rocky Linux 9.9 (166, rpm install times), AlmaLinux 9.9 (171) and openSUSE Leap 15.6 (174)
+containers (no systemd, so no services). A wrong password was auth_failed with no data and the guard stopped retrying
+after 2; a changed host key was refused before the password was sent; an unreachable port timed out. Unit fixtures:
+Ubuntu, Debian, RHEL, Rocky, Alma, CentOS Stream, SLES; Proxmox and KVM hosts.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `f120c019b385bf87aa38ab2f717879e2a2f5e5276d967cf446de36fde786586a` |
+| Zentriq.msi | `705b428307d0721794870a3fc8d8aef321092e38d11f6f4fc2e826635841385f` |
+| ZentriqAgent-x64.msi | `19c6e1ea66215b5b690d1e4ee134e419f5861f797e7999804c6d162e6821e6cf` |
+| zentriq-agent-macos-arm64.pkg | `19e7a5e20f531f8d96d199d97a6c8b16d5b2fbcf26bed0a76fbea364fae04ad7` |
+| zentriq-agent-macos-x64.pkg | `4f11521abfe1bf2ebea082328908fbc8566d2d0c852940522bf1888d22e0a26b` |
+| zentriq-agent-linux-x64.deb | `5d072beab8de6e16d91c807edc2c705acb325727c41c9016bdb14bb7c71feddc` |
+| zentriq-agent-linux-x64.rpm | `7561d37b47864e6b69635687dd73b2d73516825740adc439a77bfd2ccc9f11fb` |
+| zentriq-agent-linux-x64.tar.gz | `8851b2601d7686c27cff56c3489615904e8e5c0ded3019baf1efad3a1fe2941c` |
+| zentriq-agent-linux-arm64.deb | `74ea0fc0327ba03651faab872b94e7949fd3bd2892aeae1df69b98efc0ebd9b2` |
+| zentriq-agent-linux-arm64.rpm | `e9ffda5b8609aa66db85b662f1506ffcb6419321f6762d6f82ba8aee91bded67` |
+| zentriq-agent-linux-arm64.tar.gz | `26da089c8b5acfa29a8c2a05fedc0555cd3f1b664c6aebce58594a24fd8c6316` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `3df378306783b58d3ccaaa24c58f1ab59ba0c0a8536dba78f8ba6b469566851d` |
+| Zentriq-1.1.1-docs.zip | `40d0a9f0d7a842b6d41775412fa87ff05fe88bc106620fa756fa4b6842b93df0` |
+
+## Build 174
+
+GitHub Actions run 51954065065, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.174` (pre-release, **unsigned**), package version **1.1.1.174**, commit `9059d78`.
 Results: unit + PostgreSQL integration tests **610 PASS** (616, 6 skipped: live SNMP tests that need the simulators
