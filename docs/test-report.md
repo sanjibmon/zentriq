@@ -1,6 +1,55 @@
 # Test report
 
-Latest: GitHub Actions run 51974483913, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 51994682404, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.176` (pre-release, **unsigned**), package version **1.1.1.176**, commit `dfd4a45`.
+Results: unit + PostgreSQL integration tests **674 PASS** (685, 11 skipped: live SNMP, SSH and AI-installation tests
+that need the Linux CI job, where they pass); installer acceptance **109 passed, 0 failed** (10 not run: need hardware,
+a domain, a reboot or old Windows); upgrade suites **14/14** (schema 59); Linux agent on 11 distributions **11/11**;
+macOS agent **10/10**; Microsoft Defender scan of every file in every installer (signatures 1.467.186.0) **clean**.
+
+New in build 176: **AI Tools — software intelligence and AI agent discovery** (Phase 5). A new section after Software
+Inventory: AI desktop apps, coding assistants, local LLM runtimes, agent frameworks, agent runtimes and AI orchestration
+platforms with installed / service registered / network reachable / running / execution observed flags, evidence,
+confidence and history; a configurable signature catalogue (57 built-in signatures; custom signatures and switches
+without agent or server updates). Collectors add per-user Windows programs, Store apps, listening ports, Python and
+Node.js packages, editor extensions, containers and loopback AI endpoints; discovery adds the *AI services* port profile
+with identification-only network probes. Software Inventory gains categories. A library, an open port, a desktop app or
+a host name alone is never reported as an active agent.
+
+**Windows results** (acceptance T118, the agent on this Windows Server 2022, controlled installations): LangChain in a
+virtual environment with a running Python process → *execution observed* (89 %), LangGraph in the user's site-packages
+→ *installed* (85 %), Claude Code installed with npm → *installed* (85 %); 80 Python, 3 Node.js and 34 Store-app
+packages read; no desktop app or library classified as an agent; console filters, detection history and software
+categories checked; a custom signature validated, applied to the stored inventory and removed (audited).
+
+**Linux results** (ci-quick, controlled installations on the Ubuntu runner, collector commands and network probe run
+live): 8 of 8 cases correct — Claude Code installed not running; n8n running and reachable; GPT4All installed not
+running; Ollama running with a loaded model (version and model list from its local API); LangGraph installed only;
+LangChain used by a running process (execution observed); Ollama and n8n identified over the network by their answers;
+open ports without an AI service gave nothing. False negatives: none. False positives: none (the first run reported
+Ollama's own `llama-server` worker as llama.cpp; worker processes are now folded into their runtime). Unit tests cover
+the seven acceptance situations and the four never-rules.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `579409757c35a381dd22dbb9046d8ef21337a78302cc6327176597749b0d1a8b` |
+| Zentriq.msi | `99c1bb2be1f8e3fdc8cda25622ff431f06277e44023964286cb260fdd6e32c27` |
+| ZentriqAgent-x64.msi | `fa30b4da06b0f00d0ee3a7c6f872f5f2c695bbd5b6e61bba2f193f869bbbdbd7` |
+| zentriq-agent-macos-arm64.pkg | `f572cf9956f589b44ed07643f220ffd218a0e05e13e70ea5b01e03b08198caaa` |
+| zentriq-agent-macos-x64.pkg | `671cf8fd1757a233c2006112c1fc7060d3313bd9b432840d138821050a68a105` |
+| zentriq-agent-linux-x64.deb | `19817b0472f3897abab19917f7875dce5796620bdcd4835e5a1146b27784f5e1` |
+| zentriq-agent-linux-x64.rpm | `323872218d75c6d9e99b3fde845ce47dcd3ad62a96a0318a93538ce61517af82` |
+| zentriq-agent-linux-x64.tar.gz | `3476a22c3a531652a513c15e825e9125da3671869b37f6e925cadf225fdfacf0` |
+| zentriq-agent-linux-arm64.deb | `1d01c15249d5c33b676aadaee4e9da8c6d498a43bf4f4d18aad5c81f414953b3` |
+| zentriq-agent-linux-arm64.rpm | `93b3f11236f51ed47b52b7d6c46f0ab588e3643db5712c3f90b5d5327fc84e08` |
+| zentriq-agent-linux-arm64.tar.gz | `2021b2df57d635c1d3fafa5b9c8925baf3013ffb0b5c836e9a79f180604b1ae5` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `9e74894e0325974950822f3b377433fa1fab5cd8152195b17cfb5816a6e0d679` |
+| Zentriq-1.1.1-docs.zip | `1a5ff7a1a739c1825a5c2d01a00362117ba05c5e2d72d9ed84b4ec973621011e` |
+
+## Build 175
+
+GitHub Actions run 51974483913, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.175` (pre-release, **unsigned**), package version **1.1.1.175**, commit `74a5b86`.
 Results: unit + PostgreSQL integration tests **642 PASS** (652, 10 skipped: live SNMP and SSH tests that need the
