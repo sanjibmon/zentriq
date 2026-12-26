@@ -49,6 +49,13 @@ licensee details is imported, empty profile fields are filled from it and *Licen
 Scan credentials, Active Directory discovery and the Zentriq Agent are described in
 [agents-and-agentless.md](agents-and-agentless.md), including the limitations of agentless collection.
 
+**Discovery engine (build 173).** Scans probe every address with ICMP, TCP, UDP (SNMP, NetBIOS, mDNS, SSDP, DNS,
+NTP), DNS and the ARP table at once, and record a reachability for each address: online, partially identified,
+filtered, unresponsive, offline or discovery error. Blocked ping never makes a device offline. *Discovery* has new tabs:
+*Addresses* (latest evidence per address, first and last seen), *Profiles & schedules* (saved scans, hourly, daily or
+weekly), *Port profiles* (which ports and UDP probes a scan uses; built-in Standard, Quick, Infrastructure and Servers)
+and *Network ranges* (named ranges with location, VLAN and segment). See [discovery-engine.md](discovery-engine.md).
+
 **Scan history.** Click a scan's name to see the result for every device (open ports, how inventory was collected,
 or why it was not). Finished scans can be deleted one by one, by selection, or with *Delete old scans…* (older than
 N days). Deleting a scan removes its results and log only; devices it found stay in the asset inventory. A running

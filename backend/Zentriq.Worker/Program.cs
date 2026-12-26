@@ -49,7 +49,9 @@ builder.Services.AddScoped<IJobHandler, VulnEvaluateHandler>();
 builder.Services.AddScoped<IJobHandler, VulnImportHandler>();
 builder.Services.AddScoped<IJobHandler, SecurityEvaluateHandler>();
 builder.Services.AddScoped<IJobHandler, Zentriq.Worker.Cloud.CloudSyncHandler>();
-builder.Services.AddSingleton<IHostPinger, TcpHostPinger>();
+builder.Services.AddSingleton<Zentriq.Worker.Discovery.ArpCache>();
+builder.Services.AddSingleton<Zentriq.Worker.Discovery.INetworkProber, Zentriq.Worker.Discovery.NetworkProber>();
+builder.Services.AddScoped<Zentriq.Worker.Discovery.DiscoveryAssets>();
 builder.Services.AddSingleton<Zentriq.Worker.Agentless.AgentlessInventory>();
 
 builder.Services.AddHostedService<JobRunner>();
@@ -63,6 +65,7 @@ builder.Services.AddHostedService<Zentriq.Worker.WarrantyWorker>();
 builder.Services.AddHostedService<Zentriq.Worker.RecordingService>();
 builder.Services.AddHostedService<Zentriq.Worker.PatchScriptWorker>();
 builder.Services.AddHostedService<Zentriq.Worker.Cloud.CloudScheduler>();
+builder.Services.AddHostedService<Zentriq.Worker.Discovery.DiscoveryScheduler>();
 builder.Services.AddHostedService<Zentriq.Worker.Integrations.IntegrationService>();
 builder.Services.AddHostedService<Zentriq.Worker.Remote.RemoteSupportSync>();
 

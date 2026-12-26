@@ -15,6 +15,9 @@ Devices reported by both are merged into one asset (SMBIOS UUID → serial numbe
 
 ## Agentless scanning
 
+How a scan probes addresses (ICMP, TCP, UDP, ARP, mDNS, SSDP, NetBIOS, DNS), reachability, port profiles, network
+ranges, schedules and duplicate prevention: [discovery-engine.md](discovery-engine.md) (build 173).
+
 1. *Discovery & Scans › Credentials › Add credential*. Types: Windows domain / local account, SSH password / key,
    SNMP v2c / v3, Active Directory (LDAP bind). Optionally restrict each credential to the networks it belongs to.
 2. *New scan*: targets (IP, CIDR, ranges, host names) **or** the computers of an Active Directory connection, and the

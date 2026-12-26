@@ -509,6 +509,72 @@ if (-not $installed) {
         "ip $($a.ip); type $($a.chassis); user '$($a.loggedOnUser)'; ipv6 toggle works; dashboard: $($o.kpi.assets) assets"
     } | Out-Null
 
+    # Build 173: the discovery engine on this machine and on addresses that do not exist. Printer-like TCP service on
+    # port 9100, two ranges in one scan (a saved network range and an address), ping switched off to prove that a device
+    # is found without ICMP, no duplicate device, an interrupted (cancelled) scan and a worker restart during a scan.
+    Check 'T115' 'Discovery engine: several ranges, reachability and evidence, found without ICMP, no duplicates, cancel and restart' {
+        $s = Login
+        $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
+        Assert $ip 'no private IPv4 address on this machine'
+        $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, 9100)
+        $listener.Start()
+        try {
+            $std = @(Api GET '/discovery/port-profiles' -Session $s) | ForEach-Object { $_ } | Where-Object isDefault | Select-Object -First 1
+            Assert ($std.name -eq 'Standard' -and @($std.tcpPorts) -contains 9100 -and @($std.udpProbes) -contains 'netbios') "default port profile: $($std | ConvertTo-Json -Compress)"
+            $net = Api POST '/discovery/networks' @{ name = 'ci-unrouted'; targets = '10.254.254.0/29'; vlan = 254; segment = 'CI' } -Session $s
+            $before = (Api GET '/assets/summary' -Session $s).total
+            function Wait-Scan($Id, [int] $Seconds = 300) {
+                $deadline = (Get-Date).AddSeconds($Seconds)
+                do { Start-Sleep 3; $d = Api GET "/discovery/scans/$Id" -Session $s } while ($d.scan.status -in 'queued', 'running', 'cancelling' -and (Get-Date) -lt $deadline)
+                return $d
+            }
+            # 1. Two ranges in one scan: this machine and an unrouted /29 (8 addresses), with the default port profile.
+            $scan = Api POST '/discovery/scans' @{ name = 'ci-engine'; scanType = 'list'; targetsText = $ip; networkIds = @($net.id); snmpPublic = $false } -Session $s
+            $d = Wait-Scan $scan.id
+            Assert ($d.scan.status -eq 'completed' -and $d.scan.totalTargets -eq 9 -and $d.scan.processed -eq 9) "scan: $($d.scan | ConvertTo-Json -Compress)"
+            $rows = @((Api GET "/discovery/scans/$($scan.id)/results?pageSize=100" -Session $s).items)
+            Assert ($rows.Count -eq 9) "$($rows.Count) results"
+            $me = $rows | Where-Object { $_.ip -eq $ip } | Select-Object -First 1
+            Assert ($me.reachability -eq 'online') "this machine: $($me.reachability) $($me.detail)"
+            Assert (@($me.openPorts) -contains 9100 -and (@($me.services) | Where-Object { $_.port -eq 9100 -and $_.name -like 'Raw printing*' })) "services: $(@($me.services) | ConvertTo-Json -Compress)"
+            Assert (@($me.methods) -contains 'tcp' -and $null -ne $me.responseMs) "methods $(@($me.methods) -join ','), response $($me.responseMs)"
+            $none = @($rows | Where-Object { $_.ip -like '10.254.254.*' })
+            Assert ($none.Count -eq 8) "$($none.Count) unrouted results"
+            Assert (-not ($none | Where-Object { $_.reachability -notin 'unresponsive', 'offline' -or $_.assetId })) "unrouted: $(($none | ForEach-Object { "$($_.ip)=$($_.reachability)" }) -join ' ')"
+            Assert ($d.scan.reachability.online -ge 1 -and $d.scan.discovered -ge 1) "summary: $($d.scan.reachability | ConvertTo-Json -Compress)"
+            # 2. Ping off, no UDP probes: the device is still found by TCP alone (as a device that blocks ICMP would be).
+            $noPing = Api POST '/discovery/scans' @{ name = 'ci-no-icmp'; scanType = 'single'; targetsText = $ip; icmp = $false; udpProbes = @(); snmpPublic = $false } -Session $s
+            $d2 = Wait-Scan $noPing.id
+            $r2 = @((Api GET "/discovery/scans/$($noPing.id)/results" -Session $s).items) | Select-Object -First 1
+            Assert ($d2.scan.status -eq 'completed' -and $r2.reachability -in 'online', 'partial' -and @($r2.methods) -notcontains 'icmp' -and @($r2.openPorts) -contains 9100) "no-ICMP result: $($r2.reachability) $(@($r2.methods) -join ',') $($r2.detail)"
+            # 3. No duplicate device: this machine is already in the inventory (agent, WinRM scan).
+            $after = (Api GET '/assets/summary' -Session $s).total
+            Assert ($after -eq $before) "assets before $before, after $after"
+            $addr = @((Api GET "/discovery/addresses?q=$ip" -Session $s).items) | Where-Object { $_.ip -eq $ip } | Select-Object -First 1
+            Assert ($addr.firstSeenAt -and $addr.timesSeen -ge 2 -and $addr.assetId) "address evidence: $($addr | ConvertTo-Json -Compress)"
+            # 4. Interrupted scan: cancel while it runs; every target is accounted for.
+            $big = Api POST '/discovery/scans' @{ name = 'ci-cancel'; scanType = 'list'; targetsText = '10.254.253.0/24'; snmpPublic = $false } -Session $s
+            $deadline = (Get-Date).AddSeconds(60)
+            do { Start-Sleep 2; $p = (Api GET "/discovery/scans/$($big.id)" -Session $s).scan } while ($p.processed -lt 1 -and (Get-Date) -lt $deadline)
+            Api POST "/discovery/scans/$($big.id)/cancel" -Session $s | Out-Null
+            $dc = Wait-Scan $big.id 120
+            $total = (Api GET "/discovery/scans/$($big.id)/results?pageSize=1" -Session $s).total
+            Assert ($dc.scan.status -eq 'cancelled' -and $total -eq $dc.scan.totalTargets -and $dc.scan.counts.cancelled -ge 1) "cancel: status $($dc.scan.status), $total of $($dc.scan.totalTargets) results, counts $($dc.scan.counts | ConvertTo-Json -Compress)"
+            # 5. Worker restart during a scan: the scan resumes and finishes with exactly one result per address.
+            $rs = Api POST '/discovery/scans' @{ name = 'ci-restart'; scanType = 'list'; targetsText = '10.254.252.0/25'; snmpPublic = $false } -Session $s
+            $deadline = (Get-Date).AddSeconds(60)
+            do { Start-Sleep 2; $p = (Api GET "/discovery/scans/$($rs.id)" -Session $s).scan } while ($p.processed -lt 1 -and (Get-Date) -lt $deadline)
+            $mid = $p.processed
+            Restart-Service ZentriqWorker -Force
+            $dr = Wait-Scan $rs.id 420
+            $rtotal = (Api GET "/discovery/scans/$($rs.id)/results?pageSize=1" -Session $s).total
+            Assert ($dr.scan.status -eq 'completed' -and $dr.scan.processed -eq 128 -and $rtotal -eq 128) "restart: status $($dr.scan.status), processed $($dr.scan.processed), results $rtotal"
+            Assert (@($dr.log | Where-Object { $_.message -like 'Resuming:*' }).Count -ge 1) "no resume in the log: $(@($dr.log | ForEach-Object message) -join ' | ')"
+            Api DELETE "/discovery/networks/$($net.id)" -Session $s | Out-Null
+            "this machine online with $(@($me.services).Count) service(s) via $(@($me.methods) -join ','); 8 unrouted addresses unresponsive/offline; found without ICMP; assets $before → $after; cancel kept $total results; restart at $mid of 128 resumed and completed"
+        } finally { $listener.Stop() }
+    } | Out-Null
+
     Check 'T42' 'Collect inventory now for all assets' {
         $s = Login
         $r = Api POST '/assets/collect' @{ all = $true } -Session $s

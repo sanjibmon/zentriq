@@ -101,6 +101,10 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
             catch (PostgresException) { await tx.RollbackAsync("accounts", ct); }
         }
         await UpsertDocumentAsync(conn, tx, assetId.Value, doc, ct);
+        // Addresses of the device's adapters (build 173): scans match devices by this table, not by reading documents.
+        await tx.SaveAsync("addresses", ct);
+        try { await SyncAddressesAsync(conn, tx, assetId.Value, doc, ct); }
+        catch (PostgresException) { await tx.RollbackAsync("addresses", ct); }
         await AddIdentifiersAsync(conn, tx, assetId.Value, doc, hints, ct);
         // Manufacturer / model / serial entered by hand earlier for this machine (agent or OS reinstalled, device re-created).
         await HardwareProfiles.RestoreAsync(conn, tx, assetId.Value, doc, ct);
@@ -350,6 +354,46 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         cmd.Parameters.AddWithValue("t", doc.CollectedAt.ToUniversalTime());
         cmd.Parameters.Add(new NpgsqlParameter("d", NpgsqlDbType.Jsonb) { Value = copy.ToJsonString() });
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Replaces the device's inventory-sourced rows of asset_addresses with the IPv4 addresses of its adapters.</summary>
+    private static async Task SyncAddressesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, InventoryDocument doc, CancellationToken ct)
+    {
+        var rows = new List<(IPAddress Ip, string? Mac, string? Name)>();
+        foreach (var n in doc.Network)
+            foreach (var text in n.Ipv4)
+            {
+                var raw = text.Split('/')[0].Trim();
+                if (!IPAddress.TryParse(raw, out var ip) || ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
+                if (raw.StartsWith("127.") || raw.StartsWith("169.254.") || raw == "0.0.0.0" || rows.Any(r => r.Ip.Equals(ip))) continue;
+                rows.Add((ip, NormalizeMac(n.Mac), Trunc(n.Name, 200)));
+            }
+        await using (var del = new NpgsqlCommand("DELETE FROM zentriq.asset_addresses WHERE asset_id = @id AND source = 'inventory' AND NOT (ip = ANY(@ips))", conn, tx))
+        {
+            del.Parameters.AddWithValue("id", id);
+            del.Parameters.Add(new NpgsqlParameter("ips", NpgsqlDbType.Array | NpgsqlDbType.Inet) { Value = rows.Select(r => r.Ip).ToArray() });
+            await del.ExecuteNonQueryAsync(ct);
+        }
+        if (rows.Count == 0) return;
+        await using var ins = new NpgsqlCommand("""
+            INSERT INTO zentriq.asset_addresses (asset_id, ip, mac_address, interface, source)
+            SELECT @id, i, m::macaddr, n, 'inventory' FROM unnest(@ips, @macs, @names) AS t(i, m, n)
+            ON CONFLICT (asset_id, ip, source) DO UPDATE SET last_seen_at = now(), mac_address = EXCLUDED.mac_address, interface = EXCLUDED.interface
+            """, conn, tx);
+        ins.Parameters.AddWithValue("id", id);
+        ins.Parameters.Add(new NpgsqlParameter("ips", NpgsqlDbType.Array | NpgsqlDbType.Inet) { Value = rows.Select(r => r.Ip).Take(256).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("macs", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = rows.Select(r => r.Mac).Take(256).ToArray() });
+        ins.Parameters.Add(new NpgsqlParameter("names", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = rows.Select(r => r.Name).Take(256).ToArray() });
+        await ins.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>"aa-bb-cc-dd-ee-ff" or "aa:bb:…" → "AA:BB:CC:DD:EE:FF"; null for anything else.</summary>
+    internal static string? NormalizeMac(string? mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac)) return null;
+        var hex = new string(mac.Where(Uri.IsHexDigit).ToArray());
+        if (hex.Length != 12 || hex.All(c => c == '0')) return null;
+        return string.Join(":", Enumerable.Range(0, 6).Select(i => hex.Substring(i * 2, 2).ToUpperInvariant()));
     }
 
     private static async Task AddIdentifiersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, InventoryDocument doc, MatchHints hints, CancellationToken ct)

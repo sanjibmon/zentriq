@@ -115,6 +115,13 @@ public static partial class TargetParser
     public static bool TryParseEntry(string entry, int minPrefix, out TargetItem? item, out string? error)
     {
         item = null; error = null;
+        // IPv6: the engine, results and address tables already store IPv6 addresses; scanning IPv6 ranges is not offered
+        // yet (a /64 cannot be swept address by address), so such targets are refused with a clear message (build 173).
+        if (entry.Count(c => c == ':') >= 2 && IPAddress.TryParse(entry.Split('/')[0], out var v6) && v6.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            error = $"'{entry}' is an IPv6 address. IPv6 targets are not scanned yet; use IPv4 addresses, ranges or host names.";
+            return false;
+        }
         if (entry.Contains('/'))
             return TryParseCidr(entry, minPrefix, out item, out error);
         if (entry.Contains('-') && TryParseIp(entry.Split('-')[0], out _))

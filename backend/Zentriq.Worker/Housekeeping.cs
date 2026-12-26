@@ -104,6 +104,15 @@ public sealed class Housekeeping(NpgsqlDataSource ds, JobQueue jobs, WorkerIdent
                    message = COALESCE(message, 'Not processed within a day.') WHERE content IS NOT NULL AND created_at < now() - interval '1 day';
             """);
         await cmd.ExecuteNonQueryAsync(ct);
+        // Finished discovery scans older than the retention set in System Settings (0 = keep until deleted by hand; build 173).
+        // Devices they found stay in the inventory, and discovered_addresses keeps the latest evidence per address.
+        await using var scans = ds.CreateCommand("""
+            DELETE FROM zentriq.discovery_scans
+             WHERE status NOT IN ('queued','running','cancelling')
+               AND COALESCE((SELECT (value #>> '{}')::int FROM zentriq.system_settings WHERE key = 'discovery.scan_retention_days'), 0) > 0
+               AND created_at < now() - make_interval(days => (SELECT (value #>> '{}')::int FROM zentriq.system_settings WHERE key = 'discovery.scan_retention_days'))
+            """);
+        await scans.ExecuteNonQueryAsync(ct);
     }
 
     /// <summary>Scans whose job ended without the handler finishing them (timeout, exhausted retries).</summary>

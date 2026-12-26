@@ -155,6 +155,48 @@ export interface Scan {
   finishedAt: string | null;
   error: string | null;
   counts: Record<string, number>;
+  /** Build 173: what the running scan is doing, results by reachability, devices present and errors. */
+  phase?: string | null;
+  reachability?: Record<string, number>;
+  discovered?: number;
+  errors?: number;
+}
+
+/** A service seen on an address (build 173). */
+export interface ServiceSeen { port: number; protocol: 'tcp' | 'udp'; name: string; category: string; detail: string | null }
+
+export interface DiscoveredAddress {
+  id: string;
+  ip: string;
+  assetId: string | null;
+  hostname: string | null;
+  mac: string | null;
+  reachability: string;
+  methods: string[];
+  openPorts: number[];
+  udpServices: string[];
+  services: ServiceSeen[];
+  responseMs: number | null;
+  firstSeenAt: string | null;
+  lastSeenAt: string | null;
+  lastCheckedAt: string;
+  lastScanId: string | null;
+  timesSeen: number;
+  deviceType: string | null;
+}
+
+export interface PortProfile { id: string; name: string; description: string; tcpPorts: number[]; udpProbes: string[]; icmp: boolean; builtin: boolean; isDefault: boolean }
+
+export interface DiscoveryNetwork {
+  id: string; name: string; targets: string; exclusions: string; locationId: string | null; location: string | null;
+  vlan: number | null; segment: string | null; description: string; updatedAt: string;
+}
+
+export interface DiscoverySchedule { kind: 'hourly' | 'daily' | 'weekly'; time?: string | null; days?: number[] | null; everyHours?: number | null; timeZone?: string | null }
+
+export interface DiscoveryProfile {
+  id: string; name: string; description: string; scanType: string; config: Record<string, unknown>; enabled: boolean; shared: boolean; ownerId: string | null;
+  schedule: DiscoverySchedule | null; scheduleText: string | null; nextRunAt: string | null; lastRunAt: string | null; lastScanId: string | null; updatedAt: string;
 }
 
 export interface Job {
@@ -510,6 +552,13 @@ export interface ScanResultRow {
   recordedAt: string;
   protocol: string | null;
   credentialId: string | null;
+  /** Build 173 (null for results of earlier scans). */
+  reachability?: string | null;
+  methods?: string[];
+  responseMs?: number | null;
+  mac?: string | null;
+  udpServices?: string[];
+  services?: ServiceSeen[];
 }
 
 export interface DirectoryConnection {

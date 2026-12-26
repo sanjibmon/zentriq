@@ -227,6 +227,9 @@ public sealed class DiscoveryProfile
     public DateTimeOffset? NextRunAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>Last time the schedule started it (build 173).</summary>
+    public DateTimeOffset? LastRunAt { get; set; }
+    public Guid? LastScanId { get; set; }
 }
 
 public sealed class DiscoveryScan
@@ -248,6 +251,8 @@ public sealed class DiscoveryScan
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
     public string? Error { get; set; }
+    /// <summary>What the running scan is doing (build 173).</summary>
+    public string? Phase { get; set; }
 }
 
 public sealed class ScanResult

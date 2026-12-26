@@ -70,7 +70,7 @@ public static class AssetActionEndpoints
                 if (credIds.Count == 0) scanNote = $"{targets.Count} asset(s) without an agent were not collected: add a scan credential (Discovery › Credentials) or install the agent.";
                 else
                 {
-                    var req = new DiscoveryEndpoints.ScanRequest($"Collect inventory ({targets.Count} asset{(targets.Count == 1 ? "" : "s")})", "list",
+                    var req = new Zentriq.Infrastructure.Discovery.ScanRequest($"Collect inventory ({targets.Count} asset{(targets.Count == 1 ? "" : "s")})", "list",
                         string.Join('\n', targets.Distinct()), null, null, null, null, credIds.ToArray());
                     var (scan, error) = await DiscoveryEndpoints.CreateScanAsync(req, null, db, jobs, rc, ct);
                     if (error is not null) scanNote = $"{targets.Count} asset(s) without an agent could not be scanned: the addresses are outside the approved scan scopes or limits (Discovery › Safeguards).";
