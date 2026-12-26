@@ -41,6 +41,19 @@ public sealed class NetworkDeviceInfo
     [JsonPropertyName("components")] public List<NetComponent> Components { get; set; } = new();
     /// <summary>BGP and OSPF neighbours (routers, firewalls, layer-3 switches).</summary>
     [JsonPropertyName("routingPeers")] public List<NetRoutingPeer> RoutingPeers { get; set; } = new();
+    /// <summary>The device's sysObjectID (vendor and product line).</summary>
+    [JsonPropertyName("sysObjectId")] public string? SysObjectId { get; set; }
+    /// <summary>The vendor profile that read it (SnmpVendorProfiles key), null = standard MIBs only.</summary>
+    [JsonPropertyName("vendorProfile")] public string? VendorProfile { get; set; }
+    [JsonPropertyName("vendorProfileName")] public string? VendorProfileName { get; set; }
+    /// <summary>Values from the vendor's own MIB (HA state, sessions, hardware version …).</summary>
+    [JsonPropertyName("facts")] public List<NetFact> Facts { get; set; } = new();
+}
+
+public sealed class NetFact
+{
+    [JsonPropertyName("label")] public string Label { get; set; } = "";
+    [JsonPropertyName("value")] public string Value { get; set; } = "";
 }
 
 public sealed class NetSensor
@@ -96,6 +109,8 @@ public sealed class NetInterface
     [JsonPropertyName("vlan")] public int? Vlan { get; set; }
     /// <summary>The port carries several VLANs (more than one VLAN learned, or a trunk).</summary>
     [JsonPropertyName("trunk")] public bool? Trunk { get; set; }
+    /// <summary>Every VLAN the port is a member of, tagged or untagged (Q-BRIDGE egress ports, Cisco trunk VLANs).</summary>
+    [JsonPropertyName("vlans")] public List<int> Vlans { get; set; } = new();
     [JsonPropertyName("poe")] public bool? PoeDelivering { get; set; }
     [JsonPropertyName("inErrors")] public long? InErrors { get; set; }
     [JsonPropertyName("outErrors")] public long? OutErrors { get; set; }
@@ -117,7 +132,7 @@ public sealed class NetInterface
 
 public sealed class NetNeighbor
 {
-    /// <summary>lldp | cdp</summary>
+    /// <summary>lldp | cdp | wlc (an access point in a wireless controller's AP table)</summary>
     [JsonPropertyName("protocol")] public string Protocol { get; set; } = "lldp";
     [JsonPropertyName("localPort")] public string? LocalPort { get; set; }
     [JsonPropertyName("localIfIndex")] public int? LocalIfIndex { get; set; }

@@ -16,7 +16,7 @@ public static class CredentialEndpoints
     public sealed record SecretBody(string? Password, string? PrivateKey, string? Passphrase, string? Community, string? AuthPassword, string? PrivPassword);
     public sealed record CredentialBody(string Name, string Kind, string? Username, string? Description, string? AllowedScope, JsonElement? Options, SecretBody? Secret);
 
-    private static readonly string[] Kinds = ["windows_domain", "windows_local", "ssh_password", "ssh_key", "snmp_v2c", "snmp_v3", "ldap_bind"];
+    private static readonly string[] Kinds = ["windows_domain", "windows_local", "ssh_password", "ssh_key", "snmp_v1", "snmp_v2c", "snmp_v3", "ldap_bind"];
 
     public static void MapCredentialEndpoints(this RouteGroupBuilder api)
     {
@@ -136,13 +136,14 @@ public static class CredentialEndpoints
     {
         if (string.IsNullOrWhiteSpace(b.Name) || b.Name.Length > 100) return ("name", "Enter a name (max 100 characters).");
         if (!Kinds.Contains(b.Kind)) return ("kind", "Unknown credential type.");
-        var needsUser = b.Kind is not "snmp_v2c";
+        var needsUser = b.Kind is not ("snmp_v2c" or "snmp_v1");
         if (needsUser && string.IsNullOrWhiteSpace(b.Username)) return ("username", b.Kind == "snmp_v3" ? "Enter the SNMPv3 user name." : "Enter the user name (DOMAIN\\user, user@domain or a local account).");
         if (b.AllowedScope is { Length: > 2000 }) return ("allowedScope", "Scope list is too long.");
         if (!string.IsNullOrWhiteSpace(b.AllowedScope))
             foreach (var entry in Zentriq.Application.Discovery.TargetParser.SplitEntries(b.AllowedScope))
                 if (!Zentriq.Application.Discovery.TargetParser.TryParseCidr(entry.Contains('/') ? entry : entry + "/32", 0, out _, out var e))
                     return ("allowedScope", $"'{entry}': {e}");
+        if (b.Kind == "snmp_v3" && SnmpV3Options(b.Options) is { } bad) return bad;
         if (!requireSecret && b.Secret is null) return null;
         var s = b.Secret;
         if (s is null) return ("secret", "Enter the secret.");
@@ -151,10 +152,29 @@ public static class CredentialEndpoints
             "windows_domain" or "windows_local" or "ssh_password" or "ldap_bind" when string.IsNullOrEmpty(s.Password) && requireSecret => ("secret.password", "Enter the password."),
             "ssh_key" when string.IsNullOrEmpty(s.PrivateKey) && requireSecret => ("secret.privateKey", "Paste the private key (OpenSSH or PEM format)."),
             "ssh_key" when s.PrivateKey is { } k && !k.Contains("PRIVATE KEY") => ("secret.privateKey", "This does not look like a private key."),
-            "snmp_v2c" when string.IsNullOrEmpty(s.Community) && requireSecret => ("secret.community", "Enter the SNMP community."),
-            "snmp_v3" when string.IsNullOrEmpty(s.AuthPassword) && requireSecret => ("secret.authPassword", "Enter the SNMPv3 authentication password."),
+            "snmp_v2c" or "snmp_v1" when string.IsNullOrEmpty(s.Community) && requireSecret => ("secret.community", "Enter the SNMP community."),
+            "snmp_v3" when string.IsNullOrEmpty(s.AuthPassword) && requireSecret && Level(b.Options) != "noAuthNoPriv" => ("secret.authPassword", "Enter the SNMPv3 authentication password."),
             "snmp_v3" when s.AuthPassword is { Length: < 8 } => ("secret.authPassword", "SNMPv3 passwords must be at least 8 characters."),
+            "snmp_v3" when s.PrivPassword is { Length: < 8 } => ("secret.privPassword", "SNMPv3 passwords must be at least 8 characters."),
             _ => null,
         };
+    }
+
+    private static readonly string[] AuthProtocols = ["md5", "sha1", "sha256", "sha384", "sha512"];
+    private static readonly string[] PrivProtocols = ["des", "3des", "aes", "aes192", "aes256"];
+    private static readonly string[] Levels = ["noAuthNoPriv", "authNoPriv", "authPriv"];
+
+    private static string? Opt(JsonElement? o, string name) =>
+        o is { ValueKind: JsonValueKind.Object } e && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    private static string Level(JsonElement? o) => Opt(o, "securityLevel") ?? "authPriv";
+
+    /// <summary>SNMPv3 USM options: security level, authentication (MD5, SHA-1, SHA-2) and privacy (DES, 3DES, AES-128/192/256) protocols, context.</summary>
+    private static (string Field, string Message)? SnmpV3Options(JsonElement? o)
+    {
+        if (!Levels.Contains(Level(o))) return ("options.securityLevel", "Security level must be noAuthNoPriv, authNoPriv or authPriv.");
+        if (Opt(o, "authProtocol") is { } a && !AuthProtocols.Contains(a)) return ("options.authProtocol", "Authentication must be MD5, SHA-1, SHA-256, SHA-384 or SHA-512.");
+        if (Opt(o, "privProtocol") is { } p && !PrivProtocols.Contains(p) && p != "none") return ("options.privProtocol", "Privacy must be DES, 3DES, AES-128, AES-192 or AES-256.");
+        if (Opt(o, "context") is { Length: > 64 }) return ("options.context", "The context name can have at most 64 characters.");
+        return null;
     }
 }

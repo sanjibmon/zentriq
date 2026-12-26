@@ -34,11 +34,11 @@ export interface NetworkPort {
   macCount: number; connected: ConnectedDevice[]; neighbor: string | null; neighborAssetId: string | null; uplink: boolean; unmanagedSuspect: boolean;
   matches?: { mac: string; ip: string | null; vlan: number }[] | null;
   inBps?: number | null; outBps?: number | null; utilPercent?: number | null; inDiscards?: number | null; outDiscards?: number | null;
-  stpState?: string | null; lagIfIndex?: number | null;
+  stpState?: string | null; lagIfIndex?: number | null; vlans?: number[] | null;
 }
 
 export interface NetworkLink {
-  assetId: string; deviceName: string | null; deviceType?: string | null; protocol: 'lldp' | 'cdp'; localPort: string | null; remoteName: string | null; remotePort: string | null;
+  assetId: string; deviceName: string | null; deviceType?: string | null; protocol: 'lldp' | 'cdp' | 'wlc'; localPort: string | null; remoteName: string | null; remotePort: string | null;
   remotePlatform: string | null; remoteDescription: string | null; remoteAddress: string | null; remoteChassisId: string | null;
   capabilities: string[]; remoteAssetId: string | null; remoteAssetName: string | null; remoteDeviceType: string | null; remoteManaged: boolean;
 }
@@ -63,6 +63,9 @@ export interface AssetNetwork {
   components: { kind: string; name: string | null; status: string | null }[];
   routingPeers: { protocol: string; address: string | null; remoteAs: number | null; state: string | null; up: boolean }[];
   connectedTo: { assetId: string; deviceName: string | null; port: string | null; ifIndex: number; vlan: number; mac: string; unmanagedSuspect: boolean }[];
+  vendor?: { sysObjectId: string | null; profile: string | null; facts: NetFact[] | null; managedAps: number | null } | null;
+  links?: { port: string | null; peerAssetId: string | null; peerName: string | null; peerPort: string | null; kind: string; confidence: string;
+    evidence: string[]; mine: boolean; vlans: number[]; nativeVlan: number | null; lastSeen: string }[] | null;
 }
 
 export const MANAGEMENT: Record<Management, [string, 'ok' | 'warn' | '']> = {
@@ -91,3 +94,36 @@ export function bpsLabel(bps: number | null | undefined): string {
   if (bps >= 1e3) return `${Math.round(bps / 1e3)} kbit/s`;
   return `${bps} bit/s`;
 }
+
+/** Topology (build 174): devices and the evidence-backed links between them. */
+export interface NetFact { label: string; value: string }
+export interface TopoNode {
+  key: string; assetId: string | null; name: string; type: string | null; role: string; inInventory: boolean; managed: boolean;
+  manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ip: string | null;
+  location: string | null; locationId: string | null; snmpVersion: string | null; sysObjectId: string | null; vendorProfile: string | null;
+  sysLocation: string | null; sysContact: string | null; lastBoot: string | null; portsTotal: number; portsUp: number;
+  vlans: number[]; subnets: string[]; facts: NetFact[] | null; links: number;
+}
+export interface TopoLink {
+  id: number; a: string; b: string; aPort: string | null; aIfIndex: number; bPort: string | null; kind: string; evidence: string[];
+  confidence: 'confirmed' | 'reported' | 'learned'; vlans: number[]; nativeVlan: number | null; firstSeen: string; lastSeen: string;
+  speedMbps: number | null; oper: string | null;
+}
+export interface Topology {
+  nodes: TopoNode[]; links: TopoLink[];
+  vlans: { id: number; name: string | null; devices: number }[];
+  subnets: { cidr: string; devices: number }[];
+  locations: { id: string; name: string | null; devices: number }[];
+  counts: { devices: number; endpoints: number; links: number; confirmed: number; reported: number; learned: number; truncated: boolean };
+}
+
+export interface BuiltinVendorProfile {
+  key: string; name: string; vendor: string; objectIdPrefixes: string[]; descrWords: string[]; types: string[];
+  objects: { label: string; oid: string }[]; firmwareFromDescr: boolean; modelFromDescr: boolean; tables: string | null;
+}
+export interface CustomVendorProfile {
+  id: string; name: string; vendor: string | null; sysObjectPrefix: string; deviceType: string | null; modelOid: string | null;
+  serialOid: string | null; firmwareOid: string | null; firmwareRegex: string | null; enabled: boolean; updatedAt: string;
+}
+export interface VendorProfiles { builtin: BuiltinVendorProfile[]; custom: CustomVendorProfile[] }
+export interface VendorMatch { profile: string | null; name: string | null; builtin: boolean | null; vendor: string | null; deviceType: string | null; model: string | null; firmware: string | null }

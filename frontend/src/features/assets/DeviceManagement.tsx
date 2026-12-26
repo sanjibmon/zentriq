@@ -67,7 +67,7 @@ export function AddDeviceDialog({ onClose, onDone }: { onClose: () => void; onDo
         hostname: f.hostname || null, ip: f.ip || null, macAddress: f.macAddress || null, serialNumber: f.serialNumber || null,
         deviceType: f.deviceType || null, manufacturer: f.manufacturer || null, model: f.model || null, osName: f.osName || null,
         criticality: f.criticality, ownerName: f.ownerName || null, departmentId: f.departmentId || null,
-        osFamily: ['switch', 'router', 'firewall', 'access_point', 'wireless_controller', 'load_balancer', 'network'].includes(f.deviceType) ? 'network' : null,
+        osFamily: ['switch', 'router', 'firewall', 'access_point', 'wireless_controller', 'load_balancer', 'vpn_gateway', 'network'].includes(f.deviceType) ? 'network' : null,
       });
       onDone(a);
     } catch (x) { setError(errText(x)); } finally { setBusy(false); }

@@ -103,6 +103,10 @@ public static class SnmpMapper
         var descr = Get(v, SysDescr);
         var oid = Get(v, SysObjectId)?.TrimStart('.');
         var vendor = Vendor(oid);
+        var profile = SnmpVendorProfiles.Match(oid, descr, v);
+        var vd = SnmpVendorProfiles.Apply(profile, v, oid, descr);
+        if (profile is not null && profile.Vendor.Length > 0 && (vendor is null || vendor.StartsWith("Enterprise ", StringComparison.Ordinal) || vendor == "Net-SNMP")) vendor = profile.Vendor;
+        doc.Device.SysObjectId = oid;
         doc.Device.Hostname = Get(v, SysName)?.Split('.')[0];
         doc.Device.Fqdn = Get(v, SysName) is { } n && n.Contains(".") ? n.ToLowerInvariant() : null;
         doc.Device.Description = descr;
@@ -114,9 +118,10 @@ public static class SnmpMapper
                           .Select(kv => kv.Key.Substring(EntPhysicalClass.Length + 1)).FirstOrDefault();
         string? Ent(string col) => chassisIdx is null ? null : WindowsCollector.Clean(Get(v, col + "." + chassisIdx));
         doc.Device.Manufacturer = Ent(EntPhysicalMfgName) ?? vendor;
-        doc.Device.Model = Ent(EntPhysicalModelName) ?? Get(v, UpsIdentModel);
-        doc.Device.SerialNumber = Ent(EntPhysicalSerialNum) ?? WindowsCollector.Clean(FirstUnder(v, PrtGeneralSerial));
-        doc.Os.Version = Ent(EntPhysicalSoftwareRev);
+        doc.Device.Model = Ent(EntPhysicalModelName) ?? Get(v, UpsIdentModel) ?? vd.Model;
+        doc.Device.SerialNumber = Ent(EntPhysicalSerialNum) ?? vd.Serial ?? WindowsCollector.Clean(FirstUnder(v, PrtGeneralSerial));
+        // Firmware: the vendor's own object, ENTITY-MIB, the vendor's sysDescr format; generic forms last.
+        doc.Os.Version = vd.FirmwareFromObject ?? Ent(EntPhysicalSoftwareRev) ?? vd.Firmware;
 
         var lower = (descr ?? "").ToLowerInvariant();
         var hasPrinterMib = v.Keys.Any(k => k.StartsWith(PrtGeneralSerial, StringComparison.Ordinal) || k.StartsWith(PrtMarkerLifeCount, StringComparison.Ordinal) || k.StartsWith(HrPrinterStatus, StringComparison.Ordinal)
@@ -125,13 +130,20 @@ public static class SnmpMapper
                             || IsPrinterObjectId(oid);
         var isUps = v.ContainsKey(UpsIdentModel);
         var isHostOs = oid is not null && (oid.StartsWith("1.3.6.1.4.1.8072", StringComparison.Ordinal) || oid.StartsWith("1.3.6.1.4.1.311", StringComparison.Ordinal))
-                       && !hasPrinterMib && !lower.Contains("pfsense") && !lower.Contains("opnsense");
+                       && !hasPrinterMib && !lower.Contains("pfsense") && !lower.Contains("opnsense") && vd.DeviceType is null;
         var services = int.TryParse(Get(v, SysServices), out var sv) ? sv : (int?)null;
         bool? forwarding = Get(v, IpForwarding) is { } fw ? fw == "1" : null;
         var hasBridge = v.ContainsKey(Dot1dBaseBridgeAddress) || v.ContainsKey(Dot1dBaseNumPorts);
         var fp = isUps
             ? new Fingerprint { DeviceType = "ups", Manufacturer = vendor, Evidence = { "UPS-MIB answered" } }
             : DeviceFingerprint.FromSnmp(descr, vendor, services, forwarding, hasBridge, hasPrinterMib, isHostOs);
+        // A vendor profile knows its product lines (FortiSwitch is a switch, not a firewall; BIG-IP is a load balancer).
+        if (vd.DeviceType is not null && !hasPrinterMib && !isUps && vd.DeviceType != fp.DeviceType)
+        {
+            fp.DeviceType = vd.DeviceType;
+            fp.Evidence.Insert(0, $"vendor profile: {profile!.Name}");
+        }
+        else if (profile is not null && !hasPrinterMib) fp.Evidence.Add($"vendor profile: {profile.Name}");
         if (fp.Manufacturer is not null && (doc.Device.Manufacturer is null || doc.Device.Manufacturer.StartsWith("Enterprise ", StringComparison.Ordinal))) doc.Device.Manufacturer = fp.Manufacturer;
         doc.Device.IdentifiedBy = fp.Evidence.Count > 0 ? fp.Evidence : null;
         if (isHostOs)
@@ -147,6 +159,7 @@ public static class SnmpMapper
             doc.Os.Family = DeviceTypes.CategoryFor(type) == "network_device" ? "network" : "other";
         }
         doc.Os.Version ??= Ent(EntPhysicalFirmwareRev);
+        if (!hasPrinterMib && !isHostOs) doc.Os.Version ??= SnmpVendorProfiles.GenericFirmware(descr);
 
         if (hasPrinterMib)
         {
@@ -205,8 +218,17 @@ public static class SnmpMapper
         if (!isHostOs && DeviceTypes.CategoryFor(doc.Device.Chassis) == "network_device")
         {
             var net = doc.NetworkDevice = NetworkSnmp.Map(v);
+            net.SysObjectId = oid;
+            net.VendorProfile = profile?.Key;
+            net.VendorProfileName = profile?.Name;
+            net.Facts = vd.Facts;
+            net.CpuPercent ??= vd.CpuPercent;
+            net.MemoryPercent ??= vd.MemoryPercent;
             var caps = NetworkSnmp.LocalCapabilities(v);
             void Retype(string type, string why) { doc.Device.Chassis = type; (doc.Device.IdentifiedBy ??= new List<string>()).Add(why); }
+            var aps = net.Neighbors.Count(x => x.Protocol == "wlc");
+            if (aps > 0 && doc.Device.Chassis is "network" or "switch" or "router" or "access_point")
+                Retype("wireless_controller", $"manages {aps} access point(s) (controller AP table)");
             var radios = net.Interfaces.Count(i => i.Type == "wireless");
             var wired = net.Interfaces.Count(i => i.Type == "ethernet");
             // Access points bridge too (and so look like switches): radios with few wired ports, or LLDP says so.

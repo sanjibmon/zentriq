@@ -88,6 +88,8 @@ public sealed class DeviceInfo
     [JsonPropertyName("contact")] public string? Contact { get; set; }
     /// <summary>How the device type was recognised (SNMP, web interface, open ports).</summary>
     [JsonPropertyName("identifiedBy")] public List<string>? IdentifiedBy { get; set; }
+    /// <summary>SNMP sysObjectID (vendor and product line) of devices read over SNMP.</summary>
+    [JsonPropertyName("sysObjectId")] public string? SysObjectId { get; set; }
 }
 
 public sealed class OsInfo

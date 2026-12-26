@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { api } from '../../api/client';
 import { Link, useRouter } from '../../app/router';
 import { useSticky } from '../../app/sticky';
@@ -8,18 +8,19 @@ import { Callout, DataTable, ErrorBox, fmt, Kpis, Loading, PageHead, Panel, Pill
 import { ChoosableTable } from '../../components/columns';
 import { deviceTypeLabel } from '../assets/deviceTypes';
 import { EndpointsTab, IpamTab } from './Endpoints';
-import { TopologyMap } from './Topology';
+import { TopologyView } from './TopologyView';
+import { VendorProfilesTab } from './VendorProfiles';
 import {
   bpsLabel, MANAGEMENT, portState, speedLabel, type FirmwareRow, type Management, type NetworkDevice, type NetworkLink, type NetworkPort,
   type NetworkSummary, type NetworkVlan, type UnmanagedData,
 } from './types';
 
-type Tab = 'devices' | 'endpoints' | 'ipam' | 'ports' | 'topology' | 'vlans' | 'unmanaged' | 'firmware';
+type Tab = 'devices' | 'endpoints' | 'ipam' | 'ports' | 'topology' | 'neighbors' | 'vlans' | 'unmanaged' | 'firmware' | 'profiles';
 const TABS: [Tab, string][] = [
-  ['devices', 'Devices'], ['endpoints', 'Connected Devices'], ['ipam', 'IP Addresses'], ['ports', 'Switch Ports'], ['topology', 'Topology'], ['vlans', 'VLANs'],
-  ['unmanaged', 'Unmanaged Switches'], ['firmware', 'Firmware'],
+  ['devices', 'Devices'], ['endpoints', 'Connected Devices'], ['ipam', 'IP Addresses'], ['ports', 'Switch Ports'], ['topology', 'Topology'], ['neighbors', 'Neighbours'], ['vlans', 'VLANs'],
+  ['unmanaged', 'Unmanaged Switches'], ['firmware', 'Firmware'], ['profiles', 'Vendor Profiles'],
 ];
-const NET_TYPES = ['switch', 'router', 'firewall', 'access_point', 'wireless_controller', 'load_balancer', 'network'];
+const NET_TYPES = ['switch', 'router', 'firewall', 'access_point', 'wireless_controller', 'load_balancer', 'vpn_gateway', 'network'];
 const typeName = (t: string | null | undefined) => deviceTypeLabel(t) ?? fmt.label(t ?? 'network');
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -72,10 +73,12 @@ export function NetworkPage() {
       {tab === 'endpoints' && <EndpointsTab key={query.get('filter') ?? ''} />}
       {tab === 'ipam' && <IpamTab />}
       {tab === 'ports' && <PortsTab />}
-      {tab === 'topology' && <TopologyTab />}
+      {tab === 'topology' && <TopologyView />}
+      {tab === 'neighbors' && <NeighborsTab />}
       {tab === 'vlans' && <VlansTab />}
       {tab === 'unmanaged' && <UnmanagedTab />}
       {tab === 'firmware' && <FirmwareTab />}
+      {tab === 'profiles' && <VendorProfilesTab />}
     </>
   );
 }
@@ -272,38 +275,27 @@ export function PortsTab({ assetId }: { assetId?: string }) {
   );
 }
 
-function TopologyTab() {
+/** The neighbour tables as the devices report them (LLDP, CDP, wireless controllers' access-point lists). */
+function NeighborsTab() {
   const data = useApi(() => api.get<NetworkLink[]>('/network/neighbors'), []);
-  const [view, setView] = useState<'map' | 'links'>('map');
   if (data.error) return <ErrorBox error={data.error} />;
   if (!data.data) return <Loading />;
   const rows = data.data.map((l, i) => ({ ...l, id: i }));
   if (rows.length === 0)
     return <Callout>No LLDP or CDP neighbours reported yet. Enable LLDP (or CDP) on your switches and routers and scan them with an SNMP credential to see how they are connected.</Callout>;
   return (
-    <>
-      <div className="toolbar-row">
-        <div className="seg" role="group" aria-label="View">
-          <button className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}>Map</button>
-          <button className={view === 'links' ? 'on' : ''} onClick={() => setView('links')}>Links</button>
-        </div>
-        <span className="faint" style={{ fontSize: 12.5 }}>{rows.length} link(s) reported over LLDP / CDP</span>
-      </div>
-      {view === 'map' ? <Panel><TopologyMap links={data.data} /></Panel> : (
-        <Panel flush>
-          <DataTable rows={rows} columns={[
-            { key: 'd', label: 'Device', render: (l) => <Link to={`/network/devices/${l.assetId}`}><b>{l.deviceName}</b></Link> },
-            { key: 'lp', label: 'Local port', render: (l) => <span className="mono">{l.localPort ?? '—'}</span> },
-            { key: 'r', label: 'Neighbour', className: 'wrap', render: (l) => <>{l.remoteAssetId ? <Link to={`/network/devices/${l.remoteAssetId}`}>{l.remoteAssetName ?? l.remoteName}</Link> : (l.remoteName ?? l.remoteChassisId ?? '—')}
-              {!l.remoteAssetId && <Pill tone="warn">Not in inventory</Pill>}{l.remotePlatform && <div className="faint" style={{ fontSize: 11.5 }}>{l.remotePlatform}</div>}</> },
-            { key: 'rp', label: 'Neighbour port', render: (l) => <span className="mono">{l.remotePort ?? '—'}</span> },
-            { key: 'a', label: 'Address', render: (l) => <span className="mono">{l.remoteAddress ?? '—'}</span> },
-            { key: 'c', label: 'Capabilities', render: (l) => l.capabilities.map(fmt.label).join(', ') || '—' },
-            { key: 'p', label: 'Protocol', render: (l) => l.protocol.toUpperCase() },
-          ]} />
-        </Panel>
-      )}
-    </>
+    <Panel flush title="Neighbour tables" sub={`${rows.length} neighbour(s) in the devices' own tables. The Topology tab pairs them into links and says how each is known.`}>
+      <DataTable rows={rows} columns={[
+        { key: 'd', label: 'Device', render: (l) => <Link to={`/network/devices/${l.assetId}`}><b>{l.deviceName}</b></Link> },
+        { key: 'lp', label: 'Local port', render: (l) => <span className="mono">{l.localPort ?? '—'}</span> },
+        { key: 'r', label: 'Neighbour', className: 'wrap', render: (l) => <>{l.remoteAssetId ? <Link to={`/network/devices/${l.remoteAssetId}`}>{l.remoteAssetName ?? l.remoteName}</Link> : (l.remoteName ?? l.remoteChassisId ?? '—')}
+          {!l.remoteAssetId && <Pill tone="warn">Not in inventory</Pill>}{l.remotePlatform && <div className="faint" style={{ fontSize: 11.5 }}>{l.remotePlatform}</div>}</> },
+        { key: 'rp', label: 'Neighbour port', render: (l) => <span className="mono">{l.remotePort ?? '—'}</span> },
+        { key: 'a', label: 'Address', render: (l) => <span className="mono">{l.remoteAddress ?? '—'}</span> },
+        { key: 'c', label: 'Capabilities', render: (l) => l.capabilities.map(fmt.label).join(', ') || '—' },
+        { key: 'p', label: 'Source', render: (l) => (l.protocol === 'wlc' ? 'Controller AP table' : l.protocol.toUpperCase()) },
+      ]} />
+    </Panel>
   );
 }
 

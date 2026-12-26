@@ -9,7 +9,7 @@ using Zentriq.Application.Discovery;
 namespace Zentriq.Worker.Discovery;
 
 /// <summary>What a scan probes on each address: ports, UDP probes, ping, timeouts and retries (from the port profile).</summary>
-public sealed record ProbePlan(int[] TcpPorts, string[] UdpProbes, bool Icmp, int TimeoutMs, int Retries, IReadOnlyList<string> SnmpCommunities)
+public sealed record ProbePlan(int[] TcpPorts, string[] UdpProbes, bool Icmp, int TimeoutMs, int Retries, IReadOnlyList<string> SnmpCommunities, IReadOnlyList<string>? SnmpV1Communities = null)
 {
     public bool Has(string probe) => UdpProbes.Contains(probe);
 }
@@ -115,7 +115,7 @@ public sealed class NetworkProber(ArpCache arp) : INetworkProber
         if (plan.Has("ssdp")) tasks.Add(SsdpAsync(ev, timeout, plan.Retries, ct));
         if (plan.Has("dns")) tasks.Add(DnsServerAsync(ev, timeout, plan.Retries, ct));
         if (plan.Has("ntp")) tasks.Add(NtpAsync(ev, timeout, plan.Retries, ct));
-        if (plan.Has("snmp")) tasks.Add(SnmpAsync(ev, plan.SnmpCommunities, timeout, plan.Retries, ct));
+        if (plan.Has("snmp")) tasks.Add(SnmpAsync(ev, plan.SnmpCommunities.Select(c => (c, VersionCode.V2)).Concat((plan.SnmpV1Communities ?? []).Select(c => (c, VersionCode.V1))).ToList(), timeout, plan.Retries, ct));
         try { await Task.WhenAll(tasks); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { ev.Error = ex.Message; }
@@ -276,24 +276,25 @@ public sealed class NetworkProber(ArpCache arp) : INetworkProber
 
     /// <summary>SNMP: a read-only GET of sysDescr with each community; else an unauthenticated SNMPv3 engine discovery,
     /// which any SNMPv3 agent answers without credentials.</summary>
-    private static async Task SnmpAsync(HostEvidence ev, IReadOnlyList<string> communities, TimeSpan timeout, int retries, CancellationToken ct)
+    private static async Task SnmpAsync(HostEvidence ev, IReadOnlyList<(string Community, VersionCode Version)> communities, TimeSpan timeout, int retries, CancellationToken ct)
     {
         var endpoint = new IPEndPoint(ev.Ip, 161);
         var ms = (int)Math.Clamp(timeout.TotalMilliseconds, 300, 5000);
         await Task.Run(() =>
         {
-            foreach (var community in communities.Take(4))
+            // v2c communities first, then the communities of SNMP v1 credentials (a v1-only agent ignores v2c requests).
+            foreach (var (community, version) in communities.Take(6))
             {
                 for (var attempt = 0; attempt <= retries && !ct.IsCancellationRequested; attempt++)
                 {
                     var sw = Stopwatch.StartNew();
                     try
                     {
-                        var got = Messenger.Get(VersionCode.V2, endpoint, new OctetString(community),
+                        var got = Messenger.Get(version, endpoint, new OctetString(community),
                             [new Variable(new ObjectIdentifier("1.3.6.1.2.1.1.1.0"))], ms);
                         var descr = got.FirstOrDefault()?.Data?.ToString();
                         ev.SnmpDescription = string.IsNullOrWhiteSpace(descr) ? null : descr.Trim();
-                        ev.AddUdp(new UdpAnswer("snmp", 161, "SNMP" + (ev.SnmpDescription is { } d ? ": " + (d.Length > 120 ? d[..120] + "…" : d) : ""), (int)sw.ElapsedMilliseconds));
+                        ev.AddUdp(new UdpAnswer("snmp", 161, (version == VersionCode.V1 ? "SNMPv1" : "SNMP") + (ev.SnmpDescription is { } d ? ": " + (d.Length > 120 ? d[..120] + "…" : d) : ""), (int)sw.ElapsedMilliseconds));
                         return;
                     }
                     catch (Lextm.SharpSnmpLib.Messaging.TimeoutException) { }

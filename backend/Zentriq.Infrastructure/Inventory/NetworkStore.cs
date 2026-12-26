@@ -80,9 +80,10 @@ public static class NetworkStore
         await using (var cmd = new NpgsqlCommand("""
             INSERT INTO zentriq.network_devices (asset_id, snmp_version, ports_total, ports_up, ports_admin_down, interfaces, vlans, neighbors,
                 mac_entries, arp_entries, ip_forwarding, routes, cpu_percent, poe_budget_w, poe_used_w, stp_root, stack_members, bridge_address, collected_at,
-                memory_percent, memory_total_mb, temperature_c, sensors, components, routing_peers, components_bad, peers_down, busy_ports)
+                memory_percent, memory_total_mb, temperature_c, sensors, components, routing_peers, components_bad, peers_down, busy_ports,
+                sys_object_id, vendor_profile, vendor_profile_name, vendor_facts, managed_aps)
             VALUES (@a, @v, @pt, @pu, @pd, @i, @vl, @nb, @me, @ae, @fw, @r, @cpu, @pb, @pw, @stp, @sm, @ba, now(),
-                @mem, @memt, @temp, @sens, @comp, @peers, @cbad, @pdown, @busy)
+                @mem, @memt, @temp, @sens, @comp, @peers, @cbad, @pdown, @busy, @soid, @vp, @vpn, @facts, @aps)
             """, conn, tx))
         {
             cmd.Parameters.AddWithValue("a", assetId);
@@ -113,6 +114,11 @@ public static class NetworkStore
                                                + n.Sensors.Count(x => x.Status == "nonoperational"));
             cmd.Parameters.AddWithValue("pdown", n.RoutingPeers.Count(x => !x.Up));
             cmd.Parameters.AddWithValue("busy", rates.Values.Count(x => x.Util >= BusyPercent));
+            cmd.Parameters.Add(Text("soid", Trunc(n.SysObjectId, 200)));
+            cmd.Parameters.Add(Text("vp", Trunc(n.VendorProfile, 100)));
+            cmd.Parameters.Add(Text("vpn", Trunc(n.VendorProfileName, 200)));
+            cmd.Parameters.Add(Json("facts", n.Facts.Take(32)));
+            cmd.Parameters.AddWithValue("aps", n.Neighbors.Count(x => x.Protocol == "wlc"));
             await cmd.ExecuteNonQueryAsync(ct);
         }
 
@@ -122,14 +128,15 @@ public static class NetworkStore
             await using var cmd = new NpgsqlCommand("""
                 INSERT INTO zentriq.network_interfaces (asset_id, if_index, name, description, alias, type, mac, admin, oper, speed_mbps, duplex, mtu,
                     vlan, trunk, poe, in_errors, out_errors, ipv4, subnets, last_change_sec,
-                    in_octets, out_octets, in_discards, out_discards, counters_at, in_bps, out_bps, util_percent, stp_state, lag_if_index)
+                    in_octets, out_octets, in_discards, out_discards, counters_at, in_bps, out_bps, util_percent, stp_state, lag_if_index, vlans)
                 SELECT @a, x.ix, x.nm, x.ds, x.al, x.ty, x.mc, x.ad, x.op, x.sp, x.dp, x.mt, x.vl, x.tr, x.pe, x.ie, x.oe,
                        CASE WHEN x.ip IS NULL OR x.ip = '' THEN '{}'::text[] ELSE string_to_array(x.ip, ',') END,
                        CASE WHEN x.sn IS NULL OR x.sn = '' THEN '{}'::cidr[] ELSE string_to_array(x.sn, ',')::cidr[] END, x.lc,
-                       x.io, x.oo, x.idc, x.odc, CASE WHEN x.io IS NULL AND x.oo IS NULL THEN NULL ELSE @now END, x.ib, x.ob, x.ut, x.st, x.lg
+                       x.io, x.oo, x.idc, x.odc, CASE WHEN x.io IS NULL AND x.oo IS NULL THEN NULL ELSE @now END, x.ib, x.ob, x.ut, x.st, x.lg,
+                       CASE WHEN x.vs IS NULL OR x.vs = '' THEN '{}'::integer[] ELSE string_to_array(x.vs, ',')::integer[] END
                 FROM unnest(@ix, @nm, @ds, @al, @ty, @mc, @ad, @op, @sp, @dp, @mt, @vl, @tr, @pe, @ie, @oe, @ip, @sn, @lc,
-                            @io, @oo, @idc, @odc, @ib, @ob, @ut, @st, @lg)
-                     AS x(ix, nm, ds, al, ty, mc, ad, op, sp, dp, mt, vl, tr, pe, ie, oe, ip, sn, lc, io, oo, idc, odc, ib, ob, ut, st, lg)
+                            @io, @oo, @idc, @odc, @ib, @ob, @ut, @st, @lg, @vs)
+                     AS x(ix, nm, ds, al, ty, mc, ad, op, sp, dp, mt, vl, tr, pe, ie, oe, ip, sn, lc, io, oo, idc, odc, ib, ob, ut, st, lg, vs)
                 """, conn, tx);
             cmd.Parameters.AddWithValue("a", assetId);
             cmd.Parameters.AddWithValue("ix", ifs.Select(i => i.Index).ToArray());
@@ -160,11 +167,12 @@ public static class NetworkStore
             cmd.Parameters.Add(Array("ut", NpgsqlDbType.Numeric, ifs.Select(i => rates[i.Index].Util is { } u ? (decimal?)u : null)));
             cmd.Parameters.Add(TextArray("st", ifs.Select(i => i.StpState)));
             cmd.Parameters.Add(Array("lg", NpgsqlDbType.Integer, ifs.Select(i => i.LagIfIndex)));
+            cmd.Parameters.Add(TextArray("vs", ifs.Select(i => i.Vlans.Count == 0 ? null : string.Join(",", i.Vlans.Where(x => x is > 0 and < 4095).Distinct().Take(4094)))));
             cmd.Parameters.Add(new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = now });
             await cmd.ExecuteNonQueryAsync(ct);
         }
 
-        var nbs = n.Neighbors.Take(1024).ToList();
+        var nbs = n.Neighbors.Where(x => x.Protocol != "wlc").Take(1024).Concat(n.Neighbors.Where(x => x.Protocol == "wlc").Take(4096)).ToList();
         if (nbs.Count > 0)
         {
             await using var cmd = new NpgsqlCommand("""
@@ -175,7 +183,7 @@ public static class NetworkStore
                 FROM unnest(@pr, @lp, @li, @rn, @rp, @rd, @pl, @rc, @ra, @cp) AS x(pr, lp, li, rn, rp, rd, pl, rc, ra, cp)
                 """, conn, tx);
             cmd.Parameters.AddWithValue("a", assetId);
-            cmd.Parameters.Add(TextArray("pr", nbs.Select(x => x.Protocol == "cdp" ? "cdp" : "lldp")));
+            cmd.Parameters.Add(TextArray("pr", nbs.Select(x => x.Protocol is "cdp" or "wlc" ? x.Protocol : "lldp")));
             cmd.Parameters.Add(TextArray("lp", nbs.Select(x => Trunc(x.LocalPort, 200))));
             cmd.Parameters.Add(Array("li", NpgsqlDbType.Integer, nbs.Select(x => x.LocalIfIndex)));
             cmd.Parameters.Add(TextArray("rn", nbs.Select(x => Trunc(x.RemoteName, 255))));
@@ -263,6 +271,8 @@ public static class NetworkStore
             // The connected devices register (every MAC address on an access port), after a full refresh only.
             await using var ep = new NpgsqlCommand(EndpointsSql, conn, tx ?? own) { CommandTimeout = 120 };
             await ep.ExecuteNonQueryAsync(ct);
+            // The evidence-backed links between devices (LLDP / CDP, controllers, MAC address tables).
+            await TopologyStore.RebuildAsync(conn, (tx ?? own)!, ct);
         }
         if (own is not null) { await own.CommitAsync(ct); await own.DisposeAsync(); }
     }

@@ -56,6 +56,13 @@ filtered, unresponsive, offline or discovery error. Blocked ping never makes a d
 weekly), *Port profiles* (which ports and UDP probes a scan uses; built-in Standard, Quick, Infrastructure and Servers)
 and *Network ranges* (named ranges with location, VLAN and segment). See [discovery-engine.md](discovery-engine.md).
 
+**Network infrastructure (build 174).** SNMP v1, v2c and v3 credentials (v3: MD5 / SHA-1 / SHA-2, DES / 3DES / AES-128 /
+192 / 256, context name); vendor profiles for Cisco, HPE / Aruba, Juniper, Fortinet, Palo Alto, MikroTik, Ubiquiti, Dell
+and others, plus your own (*Network Inventory › Vendor Profiles*); wireless controllers, load balancers, VPN appliances,
+NAS and SAN arrays recognised; and a topology whose links are created only from evidence (LLDP / CDP from one or both
+sides, controller access-point tables, MAC address tables) with the VLANs each link carries. See
+[network-inventory.md](network-inventory.md).
+
 **Scan history.** Click a scan's name to see the result for every device (open ports, how inventory was collected,
 or why it was not). Finished scans can be deleted one by one, by selection, or with *Delete old scans…* (older than
 N days). Deleting a scan removes its results and log only; devices it found stay in the asset inventory. A running

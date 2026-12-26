@@ -34,6 +34,14 @@ public static class NetworkSnmp
     public const string Dot1qVlanStaticName = "1.3.6.1.2.1.17.7.1.4.3.1.1";
     public const string Dot1qPvid = "1.3.6.1.2.1.17.7.1.4.5.1.1";
     public const string Dot1dStpDesignatedRoot = "1.3.6.1.2.1.17.2.5.0";
+    /// <summary>Q-BRIDGE dot1qVlanCurrentEgressPorts (index timeMark.vlan) and dot1qVlanStaticEgressPorts (index vlan): port bitmaps.</summary>
+    public const string Dot1qVlanCurrentEgressPorts = "1.3.6.1.2.1.17.7.1.4.2.1.4";
+    public const string Dot1qVlanStaticEgressPorts = "1.3.6.1.2.1.17.7.1.4.3.1.2";
+    /// <summary>CISCO-VTP-MIB vlanTrunkPortVlansEnabled (VLANs 0–1023) and …2k, …3k, …4k: VLAN bitmaps per trunk port (index ifIndex).</summary>
+    public const string CiscoTrunkVlans1k = "1.3.6.1.4.1.9.9.46.1.6.1.1.4";
+    public const string CiscoTrunkVlans2k = "1.3.6.1.4.1.9.9.46.1.6.1.1.17";
+    public const string CiscoTrunkVlans3k = "1.3.6.1.4.1.9.9.46.1.6.1.1.18";
+    public const string CiscoTrunkVlans4k = "1.3.6.1.4.1.9.9.46.1.6.1.1.19";
     // LLDP-MIB
     public const string LldpLocSysCapEnabled = "1.0.8802.1.1.2.1.3.6.0";
     public const string LldpLocPortId = "1.0.8802.1.1.2.1.3.7.1.3";
@@ -118,11 +126,14 @@ public static class NetworkSnmp
         [CiscoEnvFanDescr] = 64, [CiscoEnvFanState] = 64, [CiscoEnvSupplyDescr] = 64, [CiscoEnvSupplyState] = 64,
         [CiscoEnvTempDescr] = 64, [CiscoEnvTempValue] = 64, [CiscoEnvTempState] = 64,
         [BgpPeerState] = 512, [BgpPeerRemoteAs] = 512, [OspfNbrState] = 512,
+        [Dot1qVlanCurrentEgressPorts] = 4094, [Dot1qVlanStaticEgressPorts] = 4094,
+        [CiscoTrunkVlans1k] = 1024, [CiscoTrunkVlans2k] = 1024, [CiscoTrunkVlans3k] = 1024, [CiscoTrunkVlans4k] = 1024,
     };
 
     /// <summary>Octet strings that are binary: always delivered as hex.</summary>
     public static readonly string[] HexColumns = { SnmpMapper.IfPhysAddress, IpNetToMediaPhys, LldpRemChassisId, LldpRemSysCapEnabled, LldpLocSysCapEnabled, CdpCacheAddress, CdpCacheCapabilities,
-        Dot1dStpDesignatedRoot, SnmpMapper.Dot1dBaseBridgeAddress };
+        Dot1dStpDesignatedRoot, SnmpMapper.Dot1dBaseBridgeAddress, Dot1qVlanCurrentEgressPorts, Dot1qVlanStaticEgressPorts,
+        CiscoTrunkVlans1k, CiscoTrunkVlans2k, CiscoTrunkVlans3k, CiscoTrunkVlans4k };
 
     public static NetworkDeviceInfo Map(IReadOnlyDictionary<string, string> v)
     {
@@ -179,6 +190,8 @@ public static class NetworkSnmp
             if (int.TryParse(kv.Key, out var ifi) && int.TryParse(kv.Value, out var vl) && byIndex.TryGetValue(ifi, out var it)) it.Vlan ??= vl;
         foreach (var kv in Column(v, VlanTrunkPortDynamicStatus))
             if (int.TryParse(kv.Key, out var ifi) && byIndex.TryGetValue(ifi, out var it) && kv.Value == "1") it.Trunk = true;
+
+        MapVlanMembership(v, n, byIndex, IfOfPort);
 
         // Q-BRIDGE: index = vlan.m1.m2.m3.m4.m5.m6 ; BRIDGE: index = m1..m6 (no VLAN).
         var seen = new HashSet<string>();
@@ -259,6 +272,8 @@ public static class NetworkSnmp
             });
         }
 
+        MapControllerAps(v, n);
+
         // ---- chassis, modules, power, CPU, routing, STP -------------------------------------------------------
         foreach (var kv in Column(v, SnmpMapper.EntPhysicalClass).Take(2048))
         {
@@ -296,6 +311,88 @@ public static class NetworkSnmp
         if (root is { Length: 16 } && n.BridgeAddress is not null) n.StpRoot = string.Equals(root.Substring(4), n.BridgeAddress.Replace(":", ""), StringComparison.OrdinalIgnoreCase);
         MapHealth(v, n, byIndex, IfOfPort);
         return n;
+    }
+
+    /// <summary>
+    /// VLANs each port is a member of: Q-BRIDGE egress port bitmaps (current, else static; bit 1 = the most significant
+    /// bit of the first octet = bridge port 1) and Cisco trunk VLAN bitmaps. Only VLANs the device defines are kept
+    /// (a trunk that allows 1–4094 is listed with the VLANs that exist). A port in more than one VLAN is a trunk.
+    /// </summary>
+    private static void MapVlanMembership(IReadOnlyDictionary<string, string> v, NetworkDeviceInfo n, Dictionary<int, NetInterface> byIndex, Func<int, int?> ifOfPort)
+    {
+        var defined = new HashSet<int>(n.Vlans.Select(x => x.Id));
+        var members = new Dictionary<int, SortedSet<int>>();
+        void Add(int ifi, int vlan)
+        {
+            if (vlan < 1 || vlan > 4094 || defined.Count > 0 && !defined.Contains(vlan) || !byIndex.ContainsKey(ifi)) return;
+            if (!members.TryGetValue(ifi, out var set)) members[ifi] = set = new SortedSet<int>();
+            set.Add(vlan);
+        }
+        var egress = Column(v, Dot1qVlanCurrentEgressPorts).Select(kv => (Vlan: kv.Key.Split('.').Last(), Map: kv.Value)).ToList();
+        if (egress.Count == 0) egress = Column(v, Dot1qVlanStaticEgressPorts).Select(kv => (Vlan: kv.Key, Map: kv.Value)).ToList();
+        foreach (var (vl, map) in egress)
+        {
+            if (!int.TryParse(vl, out var vlan)) continue;
+            foreach (var bp in Bits(map)) if (ifOfPort(bp) is { } ifi) Add(ifi, vlan);
+        }
+        var cisco = new[] { (CiscoTrunkVlans1k, 0), (CiscoTrunkVlans2k, 1024), (CiscoTrunkVlans3k, 2048), (CiscoTrunkVlans4k, 3072) };
+        foreach (var (col, offset) in cisco)
+            foreach (var kv in Column(v, col))
+            {
+                if (!int.TryParse(kv.Key, out var ifi) || !byIndex.TryGetValue(ifi, out var it) || it.Trunk != true) continue;
+                // Bit n (from the most significant bit of the first octet, counting from 0) = VLAN offset + n.
+                foreach (var b in Bits(kv.Value)) Add(ifi, offset + b - 1);
+            }
+        foreach (var kv in members)
+        {
+            var it = byIndex[kv.Key];
+            it.Vlans = kv.Value.Take(4094).ToList();
+            if (it.Vlans.Count > 1) it.Trunk = true;
+        }
+        // The access VLAN alone is the membership of an access port.
+        foreach (var it in n.Interfaces)
+            if (it.Vlans.Count == 0 && it.Vlan is > 0 and < 4095) it.Vlans.Add(it.Vlan.Value);
+    }
+
+    /// <summary>1-based positions of the set bits of a hex bitmap (most significant bit first).</summary>
+    public static IEnumerable<int> Bits(string? hex)
+    {
+        if (string.IsNullOrEmpty(hex)) yield break;
+        var h = hex!.Replace(" ", "").Replace(":", "");
+        for (var i = 0; i + 1 < h.Length && i / 2 < 1024; i += 2)
+        {
+            if (!int.TryParse(h.Substring(i, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var b) || b == 0) continue;
+            for (var bit = 0; bit < 8; bit++)
+                if ((b & (0x80 >> bit)) != 0) yield return i / 2 * 8 + bit + 1;
+        }
+    }
+
+    /// <summary>
+    /// Access points a wireless controller manages (Cisco AIRESPACE bsnAPTable, Aruba WLSX wlanAPTable), as neighbours
+    /// with protocol "wlc": the AP's MAC (table index), name, model and IP address.
+    /// </summary>
+    private static void MapControllerAps(IReadOnlyDictionary<string, string> v, NetworkDeviceInfo n)
+    {
+        var tables = new[]
+        {
+            (Name: SnmpVendorProfiles.CiscoApName, Model: SnmpVendorProfiles.CiscoApModel, Ip: SnmpVendorProfiles.CiscoApIp),
+            (Name: SnmpVendorProfiles.ArubaApName, Model: SnmpVendorProfiles.ArubaApModel, Ip: SnmpVendorProfiles.ArubaApIp),
+        };
+        foreach (var t in tables)
+            foreach (var kv in Column(v, t.Name).Take(4096))
+            {
+                var p = kv.Key.Split('.');
+                if (p.Length != 6) continue;
+                var mac = MacFromIndex(p, 0);
+                if (mac is null) continue;
+                var ip = Get(v, t.Ip + "." + kv.Key);
+                n.Neighbors.Add(new NetNeighbor
+                {
+                    Protocol = "wlc", RemoteName = Clean(kv.Value), RemoteChassisId = mac, RemotePlatform = Clean(Get(v, t.Model + "." + kv.Key)),
+                    RemoteAddress = ip is not null && System.Net.IPAddress.TryParse(ip, out _) && ip != "0.0.0.0" ? ip : null,
+                    Capabilities = new List<string> { "wlan-ap" },
+                });
+            }
     }
 
     /// <summary>Port traffic counters, spanning-tree state, aggregation; memory, sensors, fans, power supplies; BGP / OSPF peers.</summary>

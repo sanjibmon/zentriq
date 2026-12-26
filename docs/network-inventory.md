@@ -11,7 +11,7 @@
 ## How network devices are found
 
 1. **Discovery scan.** Run a scan of your network ranges (Discovery & Scans → New scan).
-   - With an **SNMP credential** (SNMPv3 authPriv recommended, or v2c), Zentriq reads the device's full network inventory.
+   - With an **SNMP credential**, Zentriq reads the device's full network inventory. See *SNMP credentials* below for v1, v2c and v3.
    - With **Identify printers, switches, routers…** on, the read-only community `public` is tried, and the device's web page title is read.
 2. **Follow network neighbours** (on by default). After the targets are scanned, Zentriq also scans the switches, routers and access points that the devices found report over LLDP/CDP.
    - This only reaches management addresses inside the approved scopes that are not excluded.
@@ -20,8 +20,88 @@
    - **Switch**: it learns MAC addresses (switching table), or LLDP says *bridge*. A layer-3 switch also routes.
    - **Router**: it forwards IP and has no switching table, or LLDP says *router*.
    - **Firewall**: identified by vendor (Fortinet, Palo Alto, Check Point, SonicWall, Sophos, WatchGuard, Barracuda, pfSense/OPNsense).
+   - **Wireless controller**: it lists the access points it manages (Cisco AireOS / Catalyst 9800, Aruba mobility controllers), or its vendor profile says so.
+   - **Load balancer**, **VPN appliance**, **NAS / storage appliance** and **SAN / storage array** (build 174): from the vendor profile (F5, Citrix, Kemp, A10, Ivanti / Pulse Connect Secure, Synology, QNAP, NetApp, Pure Storage, HPE 3PAR / Primera / Nimble, Dell EMC, Brocade Fibre Channel) or the device's description.
    - **Access point**: it has 802.11 radios and few wired ports, or LLDP says *WLAN access point*. Access points bridge, so without this rule they would look like switches.
    - You can always set the type by hand on the device page.
+
+## SNMP credentials (build 174)
+
+*Discovery & Scans › Credentials › Add credential*:
+
+| Type | Use |
+|---|---|
+| **SNMP v1** (community) | Old devices that answer nothing newer. No 64-bit counters; one unknown object fails a whole v1 request, so Zentriq asks one object at a time. |
+| **SNMP v2c** (community) | Most devices. A v2c community that gets no answer is retried with v1. |
+| **SNMP v3** (user) | Recommended. Security level *authPriv* (authentication and encryption), *authNoPriv* or *noAuthNoPriv*; authentication MD5, SHA-1, SHA-256, SHA-384 or SHA-512; privacy DES, 3DES, AES-128, AES-192 or AES-256; optional **context name**. An empty privacy password uses the authentication password. |
+
+Communities and SNMPv3 keys are encrypted (AES-256-GCM), never shown again and never returned by the API. Every SNMP
+credential can be limited to the networks it belongs to. Reads are GET and bounded GETBULK / GETNEXT only: Zentriq
+never writes over SNMP.
+
+What is read from every device: sysDescr, sysObjectID, sysName, sysLocation, sysContact, up time; interface names,
+descriptions (alias), type, admin and link status, speed, duplex, MAC and IP addresses with their subnets; VLANs and the
+VLANs of each port; hardware model, serial number and firmware (ENTITY-MIB, else the vendor profile).
+
+## Vendor profiles (build 174)
+
+*Network Inventory › Vendor Profiles* lists what Zentriq reads from each vendor besides the standard MIBs. A device is
+matched by its **sysObjectID** (the longest matching prefix wins), else by words in its **sysDescr**, else by an object
+only that vendor answers (UniFi access points and Synology NAS report the Linux sysObjectID).
+
+| Profile | Reads |
+|---|---|
+| Cisco (IOS, IOS XE, NX-OS, ASA, wireless controllers) | firmware from sysDescr; ASA = firewall, controllers = wireless controller; the controller's access-point table (AIRESPACE-WIRELESS-MIB) |
+| HPE / Aruba (ArubaOS-Switch, AOS-CX, Aruba controllers) | product number, model and firmware from sysDescr (`revision YA.16.02.0012`, `FL.10.08.1021`); controller access-point table (WLSX-WLAN-MIB) |
+| Juniper (EX, QFX, SRX, MX) | model and serial (jnxBoxDescr, jnxBoxSerialNo), Junos version; SRX = firewall, EX / QFX = switch, MX / PTX = router |
+| Fortinet (FortiGate, FortiSwitch, FortiAP) | firmware and build (fgSysVersion), serial (fnSysSerial), CPU, memory, HA mode, sessions; product line from sysObjectID |
+| Palo Alto Networks | PAN-OS version, hardware version, serial, model (panChassisType), HA state and mode, sessions, GlobalProtect tunnels |
+| MikroTik (RouterOS, CRS, wireless) | RouterOS version, RouterBOOT, serial, board name; CRS = switch |
+| Ubiquiti (UniFi, EdgeRouter, EdgeSwitch) | UniFi model and version; EdgeOS / EdgeSwitch model and firmware from sysDescr |
+| Dell Networking (OS10, OS9 / Force10, N-Series, PowerConnect) | model and OS version from sysDescr |
+| Arista, Extreme, Huawei, F5, Citrix, Kemp / A10 / Radware, SonicWall, Check Point, Ivanti / Pulse, Ruckus, Synology, QNAP, NetApp, SAN arrays | model, serial and firmware where the vendor MIB has them; the device type |
+
+**Your own profiles**: *Add profile* with a name, the sysObjectID prefix (`1.3.6.1.4.1.<enterprise>` or a product line
+under it), the device type and the objects holding model, serial number and firmware (scalar OIDs), or a pattern that
+takes the firmware from sysDescr (`AcmeOS ([0-9.]+)`). Your profile wins over a built-in one of the same prefix length.
+Scans read the profiles when they start. *Which profile reads a device?* takes a sysObjectID and sysDescr and shows the
+profile, type, model and firmware Zentriq would use. Changing profiles needs *scans.profiles*.
+
+## Topology (build 174)
+
+Links are created **only when evidence supports them**:
+
+| Evidence | Link | Confidence |
+|---|---|---|
+| LLDP or CDP in **both** devices' neighbour tables, each naming the other and their ports agreeing | switch–switch, router–switch, firewall–switch … | **Confirmed** |
+| LLDP or CDP in **one** device's table (the other is not managed over SNMP, not in the inventory, or runs no LLDP) | the same | **Reported** |
+| A wireless controller's access-point table | controller–access point | **Reported** |
+| The MAC address table: an inventoried device learned on an access port (the edge-most port) | endpoint–switch | **Learned** |
+
+Two devices on the same subnet, or a device in a router's ARP table, are not linked. Ports that contradict each other
+(A says B's port 2, B says A's port 9) are two one-sided links, not one guessed link. An IP phone or access point both
+reported over LLDP and learned in the MAC table is one link with both pieces of evidence. Each link has the **VLANs**
+both ports carry (Q-BRIDGE egress ports or Cisco trunk VLANs, limited to VLANs the device defines) and the native VLAN;
+ports that share no VLAN are flagged. Links keep their first-seen and last-seen times and are rebuilt after each scan
+and every 30 minutes.
+
+*Network Inventory › Topology*:
+
+- **Map**: firewalls, VPN appliances and load balancers on top, then routers, controllers, switches by their distance
+  from the core, access points and (optional) connected endpoints. Solid lines are confirmed, dashed reported, dotted
+  learned. Drag to move, wheel to zoom, *Find* a device or IP address. Port names show when zoomed in or on hover.
+- **Filters**: VLAN (links that carry it are highlighted), subnet, location, *Connected endpoints*.
+- **Device details**: click a device for type, IP, manufacturer, model, serial, firmware, location, contact, up time,
+  SNMP version, sysObjectID, vendor profile, ports, VLANs, subnets, vendor values (HA state, sessions …) and its links.
+  *Open device* goes to the device page, whose *Network* tab also lists its links with their evidence.
+- **Links**: every link with both ends and ports, kind, confidence, evidence, VLANs, speed, first and last seen.
+- *Neighbours* shows the devices' own LLDP / CDP / controller tables as reported.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/v1/network/topology?endpoints=&vlan=&subnet=&locationId=` | nodes, links (evidence, confidence, VLANs), VLANs, subnets, locations |
+| `GET /api/v1/network/vendor-profiles` · `POST …/vendor-profiles/match` | built-in and custom profiles · which profile a sysObjectID / sysDescr gets |
+| `POST` · `PUT /{id}` · `DELETE /{id}` `/api/v1/network/vendor-profiles` | custom profiles (*scans.profiles*, audited) |
 
 ## Managed and unmanaged switches
 
@@ -83,7 +163,9 @@ MAC address and ARP tables are stored in their own tables, not in the device doc
 - **Switch ports**: the switch port map.
   - Search a **MAC address** (any notation), an **IP address**, a device name or a port to find where a device is connected.
   - Filters: up, not connected, unused, disabled, uplinks, unmanaged, PoE, errors, half duplex.
-- **Topology**: a map of LLDP/CDP links, with the core in the centre. Devices not in the inventory are shown faded. A table of all links is also available.
+- **Topology**: the evidence-backed map and list of links (see *Topology* above). Devices not in the inventory are shown faded.
+- **Neighbours**: the LLDP / CDP / controller neighbour tables as the devices report them.
+- **Vendor Profiles**: built-in and your own SNMP vendor profiles (see above).
 - **VLANs**: each VLAN with its name, the switches that carry it, its access ports and the devices on it.
 - **Unmanaged switches**: suspected unmanaged switches behind ports, with their MAC addresses and the known devices among them. It also lists switches that cannot be managed over SNMP, with what to do about each.
 - **Firmware**: versions in use per manufacturer and model. Mixed versions of the same model are highlighted.

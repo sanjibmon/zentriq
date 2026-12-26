@@ -357,13 +357,24 @@ public static class NetworkEndpoints
                     'trunk', i.trunk, 'poe', i.poe, 'inErrors', i.in_errors, 'outErrors', i.out_errors, 'ipv4', i.ipv4, 'macCount', i.mac_count,
                     'connected', i.connected, 'neighbor', i.neighbor, 'neighborAssetId', i.neighbor_asset_id, 'uplink', i.uplink,
                     'unmanagedSuspect', i.unmanaged_suspect, 'inBps', i.in_bps, 'outBps', i.out_bps, 'utilPercent', i.util_percent,
-                    'inDiscards', i.in_discards, 'outDiscards', i.out_discards, 'stpState', i.stp_state, 'lagIfIndex', i.lag_if_index) ORDER BY i.if_index), '[]') FROM zentriq.network_interfaces i WHERE i.asset_id = @id),
+                    'inDiscards', i.in_discards, 'outDiscards', i.out_discards, 'stpState', i.stp_state, 'lagIfIndex', i.lag_if_index, 'vlans', i.vlans) ORDER BY i.if_index), '[]') FROM zentriq.network_interfaces i WHERE i.asset_id = @id),
               'neighbors', (SELECT COALESCE(jsonb_agg(jsonb_build_object('protocol', nb.protocol, 'localPort', nb.local_port, 'remoteName', nb.remote_name,
                     'remotePort', nb.remote_port, 'remotePlatform', nb.remote_platform, 'remoteAddress', host(nb.remote_address), 'capabilities', nb.capabilities,
                     'remoteAssetId', nb.remote_asset_id) ORDER BY nb.local_port), '[]') FROM zentriq.network_neighbors nb WHERE nb.asset_id = @id),
               'sensors', (SELECT COALESCE(nd.sensors, '[]') FROM zentriq.network_devices nd WHERE nd.asset_id = @id),
               'components', (SELECT COALESCE(nd.components, '[]') FROM zentriq.network_devices nd WHERE nd.asset_id = @id),
               'routingPeers', (SELECT COALESCE(nd.routing_peers, '[]') FROM zentriq.network_devices nd WHERE nd.asset_id = @id),
+              'vendor', (SELECT jsonb_build_object('sysObjectId', nd.sys_object_id, 'profile', nd.vendor_profile_name, 'facts', COALESCE(nd.vendor_facts, '[]'),
+                    'managedAps', nd.managed_aps) FROM zentriq.network_devices nd WHERE nd.asset_id = @id),
+              'links', (SELECT COALESCE(jsonb_agg(jsonb_build_object('port', CASE WHEN l.asset_id = @id THEN l.port ELSE l.peer_port END,
+                    'peerAssetId', CASE WHEN l.asset_id = @id THEN l.peer_asset_id ELSE l.asset_id END,
+                    'peerName', CASE WHEN l.asset_id = @id THEN COALESCE(pa.hostname, host(pa.primary_ip), l.peer_name) ELSE COALESCE(aa.hostname, host(aa.primary_ip)) END,
+                    'peerPort', CASE WHEN l.asset_id = @id THEN l.peer_port ELSE l.port END, 'kind', l.kind, 'confidence', l.confidence,
+                    'evidence', l.evidence, 'mine', l.asset_id = @id, 'vlans', l.vlans, 'nativeVlan', l.native_vlan, 'lastSeen', l.last_seen) ORDER BY l.port), '[]')
+                    FROM zentriq.network_links l
+                    JOIN zentriq.assets aa ON aa.id = l.asset_id AND aa.status = 'active'
+                    LEFT JOIN zentriq.assets pa ON pa.id = l.peer_asset_id
+                   WHERE (l.asset_id = @id OR l.peer_asset_id = @id) AND (l.peer_asset_id IS NULL OR pa.status = 'active')),
               'vlans', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', v.vlan_id, 'name', v.name) ORDER BY v.vlan_id), '[]') FROM zentriq.network_vlans v WHERE v.asset_id = @id),
               'modules', (SELECT COALESCE(jsonb_agg(jsonb_build_object('class', m.class, 'name', m.name, 'model', m.model, 'serial', m.serial, 'firmware', m.firmware) ORDER BY m.id), '[]')
                     FROM zentriq.network_modules m WHERE m.asset_id = @id),

@@ -321,6 +321,47 @@ button.link:hover { text-decoration: underline; }
 .topo .node.link { cursor: pointer; }
 .topo .node.link:hover rect { stroke: var(--fg); }
 .topo .node-label { font-size: 10.5px; fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+/* Topology (build 174): layered map, side panel with device or link details */
+.topo-tools { flex-wrap: wrap; gap: 8px 12px; }
+.topo2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.topo2:has(.topo-side) { grid-template-columns: minmax(0, 1fr) 320px; }
+@media (max-width: 1100px) { .topo2:has(.topo-side) { grid-template-columns: minmax(0, 1fr); } }
+.topo-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.topo-svg { width: 100%; height: clamp(420px, 68vh, 760px); display: block; cursor: grab; touch-action: none; background: var(--surface); }
+.topo-svg:active { cursor: grabbing; }
+.topo-svg .edge { stroke: var(--line-strong); stroke-width: 1.6; fill: none; }
+.topo-svg .edge.reported { stroke-dasharray: 6 4; }
+.topo-svg .edge.learned { stroke-dasharray: 2 3; stroke-width: 1.1; opacity: .8; }
+.topo-svg .edge.down { opacity: .45; }
+.topo-svg .edge.vlan { stroke: var(--ok); stroke-width: 2.6; }
+.topo-svg .edge.bad { stroke: var(--crit); }
+.topo-svg .edge.on { stroke: var(--accent); stroke-width: 2.8; opacity: 1; }
+.topo-svg .edge-hit { stroke: transparent; stroke-width: 10; cursor: pointer; }
+.topo-svg .port-label { font-size: 9.5px; fill: var(--muted, var(--fg)); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+.topo-svg .port-label.vl { fill: var(--ok); }
+.topo-svg .node { cursor: pointer; }
+.topo-svg .node rect, .topo-svg .node circle { stroke: var(--surface); stroke-width: 1.5; }
+.topo-svg .node:hover rect, .topo-svg .node:hover circle, .topo-svg .node.sel rect, .topo-svg .node.sel circle { stroke: var(--fg); stroke-width: 2; }
+.topo-svg .node.found rect, .topo-svg .node.found circle { stroke: var(--warn); stroke-width: 3; }
+.topo-svg .node.dim { opacity: .25; }
+.topo-svg .node-glyph { font-size: 9px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
+.topo-svg .node-label { font-size: 10.5px; fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+.topo-legend .edge { stroke: var(--line-strong); stroke-width: 1.6; }
+.topo-legend .edge.reported { stroke-dasharray: 6 4; }
+.topo-legend .edge.learned { stroke-dasharray: 2 3; }
+.topo-legend svg { vertical-align: middle; margin-right: 5px; }
+.topo-side { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 12px 14px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow: auto; font-size: 13px; }
+.topo-side header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.topo-side header b { flex: 1; overflow-wrap: anywhere; }
+.topo-side .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.topo-side h4 { margin: 14px 0 6px; font-size: 12.5px; }
+.topo-side .kv { display: grid; gap: 4px; margin: 0 0 10px; }
+.topo-side .kv > div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
+.topo-side .kv dt { color: var(--muted, var(--fg)); opacity: .75; }
+.topo-side .kv dd { margin: 0; overflow-wrap: anywhere; }
+.topo-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.topo-links li { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-align: left; }
 .topo-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; margin-top: 8px; align-items: center; }
 .topo-legend i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 mark { background: var(--warn-soft); color: inherit; border-radius: 2px; padding: 0 2px; }

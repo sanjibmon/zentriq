@@ -12,8 +12,8 @@ Every device has a **device type**. A type is detected automatically or chosen b
 
 | Group | Types |
 |---|---|
-| Computers | Desktop, Laptop, Tablet, Mobile device, Physical server, Virtual machine, Hypervisor host, Storage / NAS |
-| Network | Network switch, Router, Firewall, Wireless access point, Wireless controller, Load balancer, Network device |
+| Computers | Desktop, Laptop, Tablet, Mobile device, Physical server, Virtual machine, Hypervisor host, NAS / storage appliance, SAN / storage array |
+| Network | Network switch, Router, Firewall, Wireless access point, Wireless controller, Load balancer, VPN appliance, Network device |
 | Printing | Printer, Multifunction printer, Scanner |
 | Other devices | UPS / power, IP camera / NVR, IP phone, IoT device, Other |
 

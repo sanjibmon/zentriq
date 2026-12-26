@@ -4,6 +4,7 @@ import { Link, useRouter } from '../../app/router';
 import { useApi } from '../../app/useApi';
 import { DataTable, fmt, Panel, Pill } from '../../components/ui';
 import { ConnectedCell, ManagementPill, TrafficCell } from './NetworkPage';
+import { evidenceText, vlanText } from './TopologyView';
 import { portState, speedLabel, type AssetNetwork as AssetNetworkData } from './types';
 
 /** "powerSupply" → "Power supply", "notPresent" → "Not present". */
@@ -61,22 +62,41 @@ export function AssetNetwork({ assetId }: { assetId: string }) {
                 ['Up since', dev.lastBoot ? `${fmt.date(dev.lastBoot)} (${fmt.ago(dev.lastBoot).replace(' ago', '')})` : null],
                 ['Spanning-tree root', yesNo(dev.stpRoot)], ...(dev.stackMembers && dev.stackMembers > 1 ? [['Stack members', dev.stackMembers] as [string, ReactNode]] : []),
                 ['Collected', fmt.date(dev.collectedAt)],
+                ...(n.vendor?.sysObjectId ? [['sysObjectID', <span className="mono">{n.vendor.sysObjectId}</span>] as [string, ReactNode]] : []),
+                ...(n.vendor?.profile ? [['Vendor profile', n.vendor.profile] as [string, ReactNode]] : []),
+                ...(n.vendor?.managedAps ? [['Access points managed', n.vendor.managedAps] as [string, ReactNode]] : []),
+                ...((n.vendor?.facts ?? []).map((f) => [f.label, f.value] as [string, ReactNode])),
               ]} />
               {dev.management !== 'snmp' && <p className="faint" style={{ fontSize: 12 }}>Ports, neighbours and VLANs are read over SNMP. Enable SNMP on this device and scan it with an SNMP credential.</p>}
             </Panel>
             {n.neighbors.length > 0 && (
-              <Panel title="Neighbours" sub="LLDP / CDP" flush>
+              <Panel title="Neighbours" sub="LLDP / CDP / managed access points" flush>
                 <DataTable rows={n.neighbors.map((x, i) => ({ ...x, id: i }))} columns={[
                   { key: 'l', label: 'Port', render: (x) => <span className="mono">{x.localPort ?? '—'}</span> },
                   { key: 'r', label: 'Neighbour', className: 'wrap', render: (x) => <>{x.remoteAssetId ? <Link to={`${base}${x.remoteAssetId}${tail}`}>{x.remoteName}</Link> : x.remoteName ?? '—'}
                     {x.remotePlatform && <div className="faint" style={{ fontSize: 11.5 }}>{x.remotePlatform}</div>}</> },
                   { key: 'p', label: 'Their port', render: (x) => <span className="mono">{x.remotePort ?? '—'}</span> },
                   { key: 'a', label: 'Address', render: (x) => <span className="mono">{x.remoteAddress ?? '—'}</span> },
-                  { key: 'c', label: '', render: (x) => <span className="faint">{x.protocol.toUpperCase()}</span> },
+                  { key: 'c', label: '', render: (x) => <span className="faint">{x.protocol === 'wlc' ? 'AP' : x.protocol.toUpperCase()}</span> },
                 ]} />
               </Panel>
             )}
           </div>
+          {(n.links ?? []).length > 0 && (
+            <Panel flush title={`Links (${n.links!.length})`} sub="Physical links to other devices, with the evidence for each">
+              <DataTable rows={n.links!.map((x, i) => ({ ...x, id: i }))} columns={[
+                { key: 'p', label: 'Port', render: (x) => <span className="mono">{x.port ?? '—'}</span> },
+                { key: 'r', label: 'Connected to', className: 'wrap', render: (x) => <>{x.peerAssetId ? <Link to={`${base}${x.peerAssetId}${tail}`}>{x.peerName ?? '—'}</Link> : x.peerName ?? '—'}
+                  {x.peerPort && <span className="mono faint"> {x.peerPort}</span>}</> },
+                { key: 'c', label: 'Confidence', render: (x) => <Pill tone={x.confidence === 'confirmed' ? 'ok' : x.confidence === 'reported' ? 'info' : ''}>{human(x.confidence)}</Pill> },
+                { key: 'e', label: 'Evidence', className: 'wrap', render: (x) => {
+                  const me = dev.hostname ?? 'this device'; const them = x.peerName ?? 'the neighbour';
+                  return evidenceText(x.evidence, x.mine ? me : them, x.mine ? them : me) || '—';
+                } },
+                { key: 'v', label: 'VLANs', className: 'wrap', render: (x) => vlanText(x.vlans, x.nativeVlan) },
+              ]} />
+            </Panel>
+          )}
           {n.interfaces.length > 0 && (
             <Panel flush title={`Ports (${physical.length})`} right={n.interfaces.length > physical.length && (
               <label className="row-check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> <span>Show all {n.interfaces.length} interfaces (VLAN, tunnel, loopback)</span></label>)}>
@@ -84,7 +104,7 @@ export function AssetNetwork({ assetId }: { assetId: string }) {
                 { key: 'p', label: 'Port', render: (p) => <><b className="mono">{p.name ?? p.ifIndex}</b>{(p.alias || (p.description && p.description !== p.name)) && <div className="faint" style={{ fontSize: 11.5 }}>{p.alias || p.description}</div>}</> },
                 { key: 's', label: 'Status', render: (p) => { const [l, t] = portState(p); return <Pill tone={t}>{l}</Pill>; } },
                 { key: 'v', label: 'Speed', render: (p) => <>{p.oper === 'up' ? speedLabel(p.speedMbps) : '—'}{p.oper === 'up' && p.duplex && p.duplex !== 'full' ? <span className="faint"> {p.duplex}</span> : null}</> },
-                { key: 'l', label: 'VLAN', render: (p) => (p.trunk ? 'trunk' : p.vlan ?? '—') },
+                { key: 'l', label: 'VLAN', className: 'wrap', render: (p) => (p.trunk ? <span title={(p.vlans ?? []).join(', ')}>trunk{p.vlans && p.vlans.length > 1 ? ` (${p.vlans.length} VLANs)` : ''}</span> : p.vlan ?? '—') },
                 { key: 't', label: 'Traffic', render: (p) => <TrafficCell p={p} /> },
                 { key: 'i', label: 'IP', render: (p) => <span className="mono">{p.ipv4.join(', ') || ''}</span> },
                 { key: 'c', label: 'Connected', className: 'wrap', render: (p) => <ConnectedCell p={p} /> },

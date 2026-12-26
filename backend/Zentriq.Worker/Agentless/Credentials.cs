@@ -11,7 +11,7 @@ public sealed record ScanCredential(Guid Id, string Name, string Kind, string? U
 {
     public bool IsWindows => Kind is "windows_domain" or "windows_local";
     public bool IsSsh => Kind is "ssh_password" or "ssh_key";
-    public bool IsSnmp => Kind is "snmp_v2c" or "snmp_v3";
+    public bool IsSnmp => Kind is "snmp_v1" or "snmp_v2c" or "snmp_v3";
     public bool IsLdap => Kind is "ldap_bind" or "windows_domain";
 
     /// <summary>A credential may only be sent to targets inside its allowed scope (empty = scan scopes).</summary>

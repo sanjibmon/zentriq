@@ -78,7 +78,7 @@ public sealed class AgentlessInventory(NpgsqlDataSource ds, ILogger<AgentlessInv
         }
         foreach (var c in allowed.Where(c => c.IsSnmp))
         {
-            var r = await Try(c.Kind == "snmp_v3" ? "SNMPv3" : "SNMPv2c", c, () => Task.Run(() => SnmpCollector.Collect(ip, c, timeout * 2, Version)), SnmpCollector.IsAuthFailure);
+            var r = await Try(c.Kind switch { "snmp_v3" => "SNMPv3", "snmp_v1" => "SNMPv1", _ => "SNMPv2c" }, c, () => Task.Run(() => SnmpCollector.Collect(ip, c, timeout * 2, Version)), SnmpCollector.IsAuthFailure);
             if (r is not null) return r;
         }
 

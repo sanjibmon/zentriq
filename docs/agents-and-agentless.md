@@ -19,7 +19,7 @@ How a scan probes addresses (ICMP, TCP, UDP, ARP, mDNS, SSDP, NetBIOS, DNS), rea
 ranges, schedules and duplicate prevention: [discovery-engine.md](discovery-engine.md) (build 173).
 
 1. *Discovery & Scans › Credentials › Add credential*. Types: Windows domain / local account, SSH password / key,
-   SNMP v2c / v3, Active Directory (LDAP bind). Optionally restrict each credential to the networks it belongs to.
+   SNMP v1 / v2c / v3 (build 174: v1, and v3 with SHA-2, AES-192 / 256 and a context name), Active Directory (LDAP bind). Optionally restrict each credential to the networks it belongs to.
 2. *New scan*: targets (IP, CIDR, ranges, host names) **or** the computers of an Active Directory connection, and the
    credentials to try. **Without a credential a scan only finds devices** (address, name, open ports, MAC on the local
    subnet); it cannot read hardware, software or network details. The dialog warns and asks for confirmation.
@@ -43,7 +43,7 @@ administrators. SNMP: vendor, model, serial (ENTITY-MIB), firmware, interfaces a
 * **Linux / macOS** – SSH reachable; any user works for most data. Serial number and SMBIOS UUID are readable only by
   root on Linux (`/sys/class/dmi/id`) – without them, merging relies on MAC and host name. Commands are read-only; no
   `sudo` is used.
-* **SNMP** – v3 (authPriv, SHA-256/AES) recommended; v2c only on trusted management networks.
+* **SNMP** – v3 (authPriv, SHA-256 or stronger with AES) recommended; v2c and v1 only on trusted management networks.
 * **Active Directory** – see below.
 
 ### Preparing Windows computers for agentless inventory (Group Policy)

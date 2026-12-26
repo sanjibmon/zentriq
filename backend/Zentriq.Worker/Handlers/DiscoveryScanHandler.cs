@@ -67,6 +67,9 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         _snmpPublic = cfg.SnmpPublic != false;
         var legacy = cfg.UdpProbes is null;
         if (legacy) cfg = cfg with { Ports = cfg.Ports.Concat(IdentificationPorts).Distinct().Take(48).ToArray() };
+        // Custom SNMP vendor profiles (System administrators' own vendor objects), read fresh for every scan.
+        try { Zentriq.Inventory.SnmpVendorProfiles.Custom = await Zentriq.Infrastructure.Inventory.SnmpProfileStore.LoadAsync(ds, ct); }
+        catch (NpgsqlException ex) { logger.LogWarning(ex, "Custom SNMP vendor profiles could not be read; built-in profiles only."); }
         try { _creds = await ScanCredential.LoadAsync(ds, protector, cfg.CredentialIds ?? [], ct); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -218,7 +221,8 @@ public sealed class DiscoveryScanHandler(NpgsqlDataSource ds, INetworkProber pro
         var communities = _creds.Where(c => c.Kind == "snmp_v2c" && !string.IsNullOrEmpty(c.Secret.Community)).Select(c => c.Secret.Community!).ToList();
         if (_snmpPublic && !communities.Contains("public")) communities.Add("public");
         string[] udp = legacy ? (communities.Count > 0 || _creds.Any(c => c.IsSnmp) ? new[] { "snmp" } : Array.Empty<string>()) : cfg.UdpProbes!;
-        return new ProbePlan(cfg.Ports, udp, cfg.Icmp ?? true, cfg.TimeoutMs, Math.Clamp(cfg.Retries ?? (legacy ? 0 : 1), 0, 3), communities);
+        var v1 = _creds.Where(c => c.Kind == "snmp_v1" && !string.IsNullOrEmpty(c.Secret.Community)).Select(c => c.Secret.Community!).Distinct().ToList();
+        return new ProbePlan(cfg.Ports, udp, cfg.Icmp ?? true, cfg.TimeoutMs, Math.Clamp(cfg.Retries ?? (legacy ? 0 : 1), 0, 3), communities, v1);
     }
 
     private static string Summarise(int[] ports) => ports.Length <= 16 ? string.Join(",", ports) : $"{ports.Length} ports ({string.Join(",", ports.Take(12))} …)";

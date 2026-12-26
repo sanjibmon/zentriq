@@ -575,6 +575,73 @@ if (-not $installed) {
         } finally { $listener.Stop() }
     } | Out-Null
 
+    # Build 174: network infrastructure. SNMP v1 and v3 (SHA-512 / AES-256, context) scan credentials are stored and their
+    # secrets never returned; the built-in vendor profiles cover the vendors of the brief and tell product lines apart from
+    # sysObjectID and sysDescr; a custom profile is validated, wins for its subtree and is removed; the topology answers.
+    Check 'T116' 'Network infrastructure: SNMP v1 and v3 credentials, vendor profiles (built-in and custom), topology with evidence' {
+        $s = Login
+        function Raw116([string] $Method, [string] $Path, $Body) {
+            $q = @{ Uri = "$base/api/v1$Path"; Method = $Method; ContentType = 'application/json'; Headers = @{ 'X-Zentriq-Request' = '1' }; WebSession = $s; SkipHttpErrorCheck = $true }
+            if ($null -ne $Body) { $q.Body = ($Body | ConvertTo-Json -Depth 6) }
+            $r = Invoke-WebRequest @q
+            $text = if ($r.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($r.Content) } else { [string]$r.Content }
+            [pscustomobject]@{ StatusCode = [int]$r.StatusCode; Content = $text }
+        }
+        $tag = Get-Random -Maximum 99999
+        $v1 = Api POST '/credentials' @{ name = "ci-snmp-v1-$tag"; kind = 'snmp_v1'; options = @{ port = 161 }; secret = @{ community = "ci-v1-$tag-community" } } -Session $s
+        $v3 = Api POST '/credentials' @{ name = "ci-snmp-v3-$tag"; kind = 'snmp_v3'; username = 'zq-ci'; options = @{ securityLevel = 'authPriv'; authProtocol = 'sha512'; privProtocol = 'aes256'; context = 'ci-ctx' }; secret = @{ authPassword = "ci-auth-$tag-x"; privPassword = "ci-priv-$tag-x" } } -Session $s
+        try {
+            $list = Api GET '/credentials' -Session $s | ConvertTo-Json -Depth 6 -Compress
+            Assert ($list -match "ci-snmp-v1-$tag" -and $list -match "ci-snmp-v3-$tag") 'the SNMP v1 / v3 entries are not listed'
+            Assert ($list -notmatch "ci-v1-$tag-community" -and $list -notmatch "ci-auth-$tag-x" -and $list -notmatch "ci-priv-$tag-x") 'a community or SNMPv3 key was returned by the API'
+            $badAuth = Raw116 POST '/credentials' @{ name = "ci-bad-$tag"; kind = 'snmp_v3'; username = 'x'; options = @{ authProtocol = 'sha999' }; secret = @{ authPassword = 'ci-auth-123456' } }
+            Assert ($badAuth.StatusCode -eq 400 -and $badAuth.Content -match 'SHA-512') "unknown SNMPv3 authentication accepted: $($badAuth.StatusCode) $($badAuth.Content)"
+            $badLevel = Raw116 POST '/credentials' @{ name = "ci-bad2-$tag"; kind = 'snmp_v3'; username = 'x'; options = @{ securityLevel = 'everything' }; secret = @{ authPassword = 'ci-auth-123456' } }
+            Assert ($badLevel.StatusCode -eq 400) "unknown security level accepted: $($badLevel.StatusCode)"
+
+            $vp = Api GET '/network/vendor-profiles' -Session $s
+            $keys = @($vp.builtin | ForEach-Object key)
+            foreach ($k in 'cisco', 'hpe-aruba', 'juniper', 'fortinet', 'paloalto', 'mikrotik', 'ubiquiti', 'dell') { Assert ($keys -contains $k) "built-in vendor profile $k missing: $($keys -join ', ')" }
+            $cases = @(
+                @{ o = '1.3.6.1.4.1.12356.106.1.248'; d = 'FortiSwitch-248E-FPOE v7.2.3,build0424'; t = 'switch'; f = '7.2.3'; p = 'fortinet' },
+                @{ o = '1.3.6.1.4.1.12356.101.1.1003'; d = 'FortiGate-100F'; t = 'firewall'; f = $null; p = 'fortinet' },
+                @{ o = '1.3.6.1.4.1.2636.1.1.1.2.135'; d = 'Juniper Networks, Inc. srx345 internet router, kernel JUNOS 22.4R2.8'; t = 'firewall'; f = '22.4R2.8'; p = 'juniper' },
+                @{ o = '1.3.6.1.4.1.25461.2.3.38'; d = 'Palo Alto Networks PA-3200 series firewall'; t = 'firewall'; f = $null; p = 'paloalto' },
+                @{ o = '1.3.6.1.4.1.11.2.3.7.11.181'; d = 'HP J9775A 2530-48G Switch, revision YA.16.02.0012, ROM YA.15.20'; t = 'switch'; f = 'YA.16.02.0012'; p = 'hpe-aruba' },
+                @{ o = '1.3.6.1.4.1.14988.1'; d = 'RouterOS CRS326-24G-2S+'; t = 'switch'; f = $null; p = 'mikrotik' },
+                @{ o = '1.3.6.1.4.1.8072.3.2.10'; d = 'Linux U6-Pro 4.4.153 #1 SMP'; t = 'access_point'; f = $null; p = 'ubiquiti' },
+                @{ o = '1.3.6.1.4.1.674.10895.3089'; d = 'Dell EMC Networking N3248TE-ON, 6.7.1.4, Linux 4.14.174'; t = 'switch'; f = '6.7.1.4'; p = 'dell' },
+                @{ o = '1.3.6.1.4.1.9.1.2313'; d = 'Cisco Adaptive Security Appliance Version 9.16(4)'; t = 'firewall'; f = '9.16(4)'; p = 'cisco' }
+            )
+            foreach ($c in $cases) {
+                $m = Api POST '/network/vendor-profiles/match' @{ sysObjectId = $c.o; sysDescr = $c.d } -Session $s
+                Assert ($m.profile -eq $c.p -and $m.deviceType -eq $c.t -and ($null -eq $c.f -or $m.firmware -eq $c.f)) "$($c.d): $($m | ConvertTo-Json -Compress)"
+            }
+            $badPrefix = Raw116 POST '/network/vendor-profiles' @{ name = "ci-bad-$tag"; sysObjectPrefix = '1.2.3.4'; deviceType = 'switch' }
+            Assert ($badPrefix.StatusCode -eq 400) "prefix outside 1.3.6.1.4.1 accepted: $($badPrefix.StatusCode)"
+            $badRx = Raw116 POST '/network/vendor-profiles' @{ name = "ci-bad-$tag"; sysObjectPrefix = '1.3.6.1.4.1.99998'; firmwareRegex = 'AcmeOS [0-9.]+(' }
+            Assert ($badRx.StatusCode -eq 400) "invalid pattern accepted: $($badRx.StatusCode)"
+            $custom = Api POST '/network/vendor-profiles' @{ name = "CI Acme VPN $tag"; vendor = 'Acme'; sysObjectPrefix = '1.3.6.1.4.1.99999'; deviceType = 'vpn_gateway'; firmwareRegex = 'AcmeOS ([0-9.]+)' } -Session $s
+            try {
+                $m = Api POST '/network/vendor-profiles/match' @{ sysObjectId = '1.3.6.1.4.1.99999.5.1'; sysDescr = 'AcmeOS 4.2.1 secure gateway' } -Session $s
+                Assert ($m.builtin -eq $false -and $m.deviceType -eq 'vpn_gateway' -and $m.firmware -eq '4.2.1' -and $m.vendor -eq 'Acme') "custom profile: $($m | ConvertTo-Json -Compress)"
+                $all = Api GET '/network/vendor-profiles' -Session $s
+                Assert (@($all.custom | Where-Object id -eq $custom.id).Count -eq 1) 'the custom profile is not listed'
+            } finally { Api DELETE "/network/vendor-profiles/$($custom.id)" -Session $s | Out-Null }
+            $gone = Api POST '/network/vendor-profiles/match' @{ sysObjectId = '1.3.6.1.4.1.99999.5.1'; sysDescr = 'AcmeOS 4.2.1' } -Session $s
+            Assert ($null -eq $gone.profile) "deleted profile still matches: $($gone | ConvertTo-Json -Compress)"
+
+            $t = Api GET '/network/topology?endpoints=true' -Session $s
+            Assert ($null -ne $t.nodes -and $null -ne $t.links -and $null -ne $t.counts) "topology: $($t | ConvertTo-Json -Compress -Depth 3)"
+            $badNet = Raw116 GET '/network/topology?subnet=not-a-subnet' $null
+            Assert ($badNet.StatusCode -eq 400) "a bad subnet filter was accepted: $($badNet.StatusCode)"
+            "SNMP v1 and v3 (SHA-512/AES-256, context) stored, keys never returned, bad options refused; $($keys.Count) built-in vendor profiles, $($cases.Count) product lines identified; custom profile validated, matched and removed; topology: $($t.counts.devices) device(s), $($t.counts.links) link(s)"
+        } finally {
+            Api DELETE "/credentials/$($v1.id)" -Session $s | Out-Null
+            Api DELETE "/credentials/$($v3.id)" -Session $s | Out-Null
+        }
+    } | Out-Null
+
     Check 'T42' 'Collect inventory now for all assets' {
         $s = Login
         $r = Api POST '/assets/collect' @{ all = $true } -Session $s

@@ -11,6 +11,7 @@ export const KINDS: Record<string, string> = {
   windows_local: 'Windows (local account)',
   ssh_password: 'SSH – password',
   ssh_key: 'SSH – private key',
+  snmp_v1: 'SNMP v1 (community)',
   snmp_v2c: 'SNMP v2c (community)',
   snmp_v3: 'SNMP v3',
   ldap_bind: 'Active Directory (LDAP bind)',
@@ -84,6 +85,8 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
   const [skipCert, setSkipCert] = useState(Boolean(o.skipCertificateCheck));
   const [authProtocol, setAuthProtocol] = useState(String(o.authProtocol ?? 'sha256'));
   const [privProtocol, setPrivProtocol] = useState(String(o.privProtocol ?? 'aes'));
+  const [level, setLevel] = useState(String(o.securityLevel ?? (o.privProtocol === 'none' ? 'authNoPriv' : 'authPriv')));
+  const [context, setContext] = useState(String(o.context ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const win = kind.startsWith('windows');
@@ -97,7 +100,12 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
     const options: Record<string, unknown> = {};
     if (port) options.port = Number(port);
     if (win) { options.https = https; options.skipCertificateCheck = https && skipCert; }
-    if (kind === 'snmp_v3') { options.authProtocol = authProtocol; options.privProtocol = privProtocol; }
+    if (kind === 'snmp_v3') {
+      options.securityLevel = level;
+      if (level !== 'noAuthNoPriv') options.authProtocol = authProtocol;
+      options.privProtocol = level === 'authPriv' ? (privProtocol === 'none' ? 'aes' : privProtocol) : 'none';
+      if (context.trim()) options.context = context.trim();
+    }
     const secret = { password: password || null, privateKey: privateKey || null, passphrase: passphrase || null, community: community || null, authPassword: authPassword || null, privPassword: privPassword || null };
     const hasSecret = Object.values(secret).some(Boolean);
     const body = { name, kind, username: username || null, description: description || null, allowedScope: scope || null, options, secret: existing && !hasSecret ? null : secret };
@@ -128,7 +136,7 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
               </select>
             </label>
           </div>
-          {kind !== 'snmp_v2c' && (
+          {kind !== 'snmp_v2c' && kind !== 'snmp_v1' && (
             <label>{kind === 'snmp_v3' ? 'SNMPv3 user' : 'User name'}
               <input className="in mono" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="off"
                 placeholder={kind === 'windows_domain' || kind === 'ldap_bind' ? 'CORP\\svc-zentriq or svc-zentriq@corp.example.com' : kind === 'windows_local' ? '.\\zentriq-scan' : 'zentriq'} />
@@ -145,23 +153,42 @@ export function CredentialDialog({ existing, onClose, onSaved }: { existing: Cre
               <label>Key passphrase (optional) <input className="in" type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" /></label>
             </>
           )}
-          {kind === 'snmp_v2c' && (
+          {(kind === 'snmp_v2c' || kind === 'snmp_v1') && (
             <label>Community <input className="in" type="password" value={community} onChange={(e) => setCommunity(e.target.value)} required={!existing} autoComplete="new-password" placeholder={keep} /></label>
           )}
+          {kind === 'snmp_v1' && <small className="muted">SNMP v1 sends the community in clear text and has no 64-bit counters. Use it only for old devices that answer nothing newer, on management networks.</small>}
           {kind === 'snmp_v3' && (
             <div className="form-grid">
-              <label>Authentication
-                <select className="in" value={authProtocol} onChange={(e) => setAuthProtocol(e.target.value)}>
-                  <option value="sha256">SHA-256</option><option value="sha1">SHA-1</option><option value="md5">MD5 (legacy)</option>
+              <label>Security level
+                <select className="in" value={level} onChange={(e) => setLevel(e.target.value)}>
+                  <option value="authPriv">authPriv (authentication and encryption)</option>
+                  <option value="authNoPriv">authNoPriv (authentication only)</option>
+                  <option value="noAuthNoPriv">noAuthNoPriv (user name only)</option>
                 </select>
               </label>
-              <label>Auth password <input className="in" type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} required={!existing} minLength={8} autoComplete="new-password" placeholder={keep} /></label>
-              <label>Privacy
-                <select className="in" value={privProtocol} onChange={(e) => setPrivProtocol(e.target.value)}>
-                  <option value="aes">AES-128</option><option value="aes256">AES-256</option><option value="none">None (authNoPriv)</option>
-                </select>
-              </label>
-              <label>Privacy password <input className="in" type="password" value={privPassword} onChange={(e) => setPrivPassword(e.target.value)} disabled={privProtocol === 'none'} autoComplete="new-password" placeholder={keep} /></label>
+              <label>Context name (optional) <input className="in mono" value={context} onChange={(e) => setContext(e.target.value)} maxLength={64} placeholder="empty = default context" /></label>
+              {level !== 'noAuthNoPriv' && (
+                <>
+                  <label>Authentication
+                    <select className="in" value={authProtocol} onChange={(e) => setAuthProtocol(e.target.value)}>
+                      <option value="sha256">SHA-256</option><option value="sha384">SHA-384</option><option value="sha512">SHA-512</option>
+                      <option value="sha1">SHA-1</option><option value="md5">MD5 (legacy)</option>
+                    </select>
+                  </label>
+                  <label>Auth password <input className="in" type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} required={!existing} minLength={8} autoComplete="new-password" placeholder={keep} /></label>
+                </>
+              )}
+              {level === 'authPriv' && (
+                <>
+                  <label>Privacy
+                    <select className="in" value={privProtocol === 'none' ? 'aes' : privProtocol} onChange={(e) => setPrivProtocol(e.target.value)}>
+                      <option value="aes">AES-128</option><option value="aes192">AES-192</option><option value="aes256">AES-256</option>
+                      <option value="3des">3DES (legacy)</option><option value="des">DES (legacy)</option>
+                    </select>
+                  </label>
+                  <label>Privacy password <input className="in" type="password" value={privPassword} onChange={(e) => setPrivPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder={keep ?? 'empty = the auth password'} /></label>
+                </>
+              )}
             </div>
           )}
           {(ssh || snmp) && (
