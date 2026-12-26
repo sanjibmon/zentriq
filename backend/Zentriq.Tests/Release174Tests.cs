@@ -577,7 +577,7 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
     {
         const int port = 11171;
         Start(port, new() { ["mikrotik"] = Mikrotik(), ["fortigate"] = Fortigate(), ["paloalto"] = PaloAlto(), ["cisco"] = CiscoWlc() },
-            "--v3-user=zq-aes", "--v3-auth-key=zq-auth-key-174", "--v3-auth-proto=SHA256", "--v3-priv-key=zq-priv-key-174", "--v3-priv-proto=AES");
+            "--v3-user=zq-aes", "--v3-auth-key=zq-auth-key-174", "--v3-auth-proto=SHA", "--v3-priv-key=zq-priv-key-174", "--v3-priv-proto=AES");
 
         var mt = await CollectAsync(Cred("snmp_v1", port, community: "mikrotik"));
         Assert.Equal(("v1", "router", "RB4011iGS+5HacQ2HnD", "7.12.1", "HD0123456789"), (mt.NetworkDevice!.SnmpVersion, mt.Device.Chassis, mt.Device.Model, mt.Os.Version, mt.Device.SerialNumber));
@@ -594,11 +594,22 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
         Assert.Equal(("firewall", "PA-3220", "10.2.4-h4"), (pa.Device.Chassis, pa.Device.Model, pa.Os.Version));
 
         var wlc = await CollectAsync(Cred("snmp_v3", port, user: "zq-aes", auth: "zq-auth-key-174", priv: "zq-priv-key-174",
-            options: $$""","securityLevel":"authPriv","authProtocol":"sha256","privProtocol":"aes","context":"{{Context("cisco")}}" """));
+            options: $$""","securityLevel":"authPriv","authProtocol":"sha1","privProtocol":"aes","context":"{{Context("cisco")}}" """));
         Assert.Equal(("v3", "wireless_controller", "C9800-40-K9", "17.9.4a", "TTM2233X0AB"), (wlc.NetworkDevice!.SnmpVersion, wlc.Device.Chassis, wlc.Device.Model, wlc.Os.Version, wlc.Device.SerialNumber));
         var ap = wlc.NetworkDevice.Neighbors.Single(x => x.Protocol == "wlc");
         Assert.Equal(("AP-FLOOR1", "10.0.20.11", "00:11:22:33:44:55"), (ap.RemoteName!, ap.RemoteAddress!, ap.RemoteChassisId!));
 
+    }
+
+    [SnmpSimFact]
+    public async Task Snmp_v3_sha256_with_aes128()
+    {
+        const int port = 11174;
+        Start(port, new() { ["paloalto"] = PaloAlto() },
+            "--v3-user=zq-sha256", "--v3-auth-key=zq-auth-key-256", "--v3-auth-proto=SHA256", "--v3-priv-key=zq-priv-key-256", "--v3-priv-proto=AES");
+        var pa = await CollectAsync(Cred("snmp_v3", port, user: "zq-sha256", auth: "zq-auth-key-256", priv: "zq-priv-key-256",
+            options: $$""","securityLevel":"authPriv","authProtocol":"sha256","privProtocol":"aes","context":"{{Context("paloalto")}}" """));
+        Assert.Equal(("v3", "firewall", "PA-3220"), (pa.NetworkDevice!.SnmpVersion, pa.Device.Chassis, pa.Device.Model));
     }
 
     [SnmpSimFact]
