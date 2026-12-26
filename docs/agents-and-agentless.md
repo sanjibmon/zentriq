@@ -62,10 +62,12 @@ domain computers, one GPO linked to the computers' OU enables it:
 
 For a single computer: `Enable-PSRemoting -Force` in an elevated PowerShell, then allow 5985 from the Zentriq server.
 
-**Firewalled hosts are still found.** If no probed port answers, Zentriq checks the host with ARP (same subnet) and
-ICMP ping. A host that answers is recorded as *Inventory unavailable* with the reason ("Host is up … every probed port
-is blocked by a firewall") and, on the local subnet, its MAC address. To inventory it, open WinRM as above or install
-the agent. Devices that block ping and are on another subnet cannot be detected without an agent.
+**Firewalled hosts are still found.** Every address is probed with TCP, UDP (SNMP, NetBIOS, mDNS, SSDP), ICMP and,
+on directly connected subnets, the ARP table at the same time (build 173). A host that answers any of them but no
+inventory port is recorded as *Inventory unavailable* with its reachability (*Filtered* when every probed port is
+blocked) and, on the local subnet, its MAC address. A host that answers nothing is *Unresponsive*, not offline. To
+inventory it, open WinRM as above or install the agent. A device on another subnet that drops every probe of the port
+profile cannot be detected without an agent.
 
 ## Active Directory
 

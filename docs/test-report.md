@@ -1,6 +1,43 @@
 # Test report
 
-Latest: GitHub Actions run 49075041250, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 51927980395, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.173` (pre-release, **unsigned**), package version **1.1.1.173**, commit `45cfab8`.
+Results: unit + PostgreSQL integration tests **601 PASS** (603, 2 skipped); installer acceptance **106 passed, 0
+failed** (10 not run: need hardware, a domain, a reboot or old Windows); upgrade suites **14/14** (schema 56);
+Linux agent on 11 distributions **11/11**; macOS agent **10/10**; Microsoft Defender scan of every file in every
+installer (signatures 1.467.180.0) **clean**.
+
+New in build 173: the **universal IP discovery engine** (Phase 1). Every address is probed with ICMP, TCP, UDP
+(SNMP, NetBIOS, mDNS, SSDP, DNS, NTP), the ARP table, DNS and reverse DNS and HTTP(S) identification at the same
+time, plus one mDNS/SSDP query of the local segment. Each address gets a reachability (online, partially identified,
+filtered, unresponsive, offline, discovery error) with methods, response time, ports, services, host name, MAC, first
+and last seen; blocked ping never makes a device offline. Built-in and custom **port profiles** (Standard, Quick,
+Infrastructure, Servers), saved **network ranges** with location, VLAN and segment, **scheduled profiles** (hourly,
+daily, weekly), MAC-first device matching (an IP address is evidence only), batched cancel, resumable scans, scan
+retention and new indexes. New tests: Release173Tests (unit and PostgreSQL) and acceptance **T115** (two ranges in
+one scan, a port 9100 service identified, found with ping and UDP off, 6 unrouted addresses unresponsive, no
+duplicate asset, cancel of a /24 keeps 254 results, worker restart during a /25 scan resumes and completes 126).
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `6a7a659be8700402701be86730786c55ba844f0a3831a6e972723bf16048d867` |
+| Zentriq.msi | `3fab98d90b05f63a1026cd26667af32b93d66d88a7711109873b7d3de1da5013` |
+| ZentriqAgent-x64.msi | `66a53a16365481b2299d5d120b928625993b3cae60b2ff888b9f2aa8d8541cb7` |
+| zentriq-agent-macos-arm64.pkg | `81e5205c3b4bed275cc256cb3ba1265ecddc02215cd044d98723f0c938944ebf` |
+| zentriq-agent-macos-x64.pkg | `598bcd7a5b73fec47ee7fce37ab5b25bad6d7adc7c8f3febc4cc61dc29f2baef` |
+| zentriq-agent-linux-x64.deb | `54acf6bec7fd82090744300d33849d223292464558f5603b99788ac3fc851708` |
+| zentriq-agent-linux-x64.rpm | `f00a6bb64a3a0e080f230da30907530d7bc3b3108efec22cda13cb1a3f0eab22` |
+| zentriq-agent-linux-x64.tar.gz | `603df856e6425a895e46272917b1585b8ca2970346ceae19f552427d24011b9c` |
+| zentriq-agent-linux-arm64.deb | `6a79b388d7f0f2e4db2bec95840f8890b077820f9815eea4522b05047ad896ad` |
+| zentriq-agent-linux-arm64.rpm | `4c65299b437b58693d104506517632c14b6100dd4abd9e5baf0b303d0aea46ae` |
+| zentriq-agent-linux-arm64.tar.gz | `413af5ce5d1ca3abec068fc80d5b6ae28a177fab7bc94ece2eba34a1fb137b52` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `f7c5cb62e967b913313395263a032c78ebb9afd44126f01105053d40ee2415ae` |
+| Zentriq-1.1.1-docs.zip | `829426e0c185a51f5e614b5d9953b1f55c2b0edd60e5ba304203ce8790152fd7` |
+
+## Build 172
+
+GitHub Actions run 49075041250, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.172` (pre-release, **unsigned**), package version **1.1.1.172**, commit `3122c0f`.
 Results: unit + PostgreSQL integration tests **589 PASS** (591, 2 skipped); installer acceptance **105 passed, 0
