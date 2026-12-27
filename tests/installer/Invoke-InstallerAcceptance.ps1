@@ -430,8 +430,12 @@ if (-not $installed) {
             Assert ($a.online) 'agent not online after the interruption'
             Assert ($a.report) 'the agent sent no health report (build 177 agent expected)'
             Assert ($a.sync -eq 'synced') "inventory sync $($a.sync) after reconnect"
-            Assert ($a.healthStatus -in 'healthy', 'warning') "health $($a.healthStatus): $(@($a.problems) -join '; ')"
-            Assert (@($a.problems).Count -eq 0) "problems: $(@($a.problems) -join '; ')"
+            $raw = $a | ConvertTo-Json -Depth 5 -Compress
+            Assert ($a.PSObject.Properties['problems'] -and $a.PSObject.Properties['warnings']) "no problems / warnings in the agent record: $raw"
+            $probs = @($a.PSObject.Properties['problems'].Value | Where-Object { $_ })
+            $warns = @($a.PSObject.Properties['warnings'].Value | Where-Object { $_ })
+            Assert ($a.healthStatus -in 'healthy', 'warning') "health $($a.healthStatus): $($probs -join '; ')"
+            Assert ($probs.Count -eq 0) "problems: $($probs -join '; ')"
             Assert (-not $a.report.queuedInventoryBytes) "buffer still reported: $($a.report.queuedInventoryBytes)"
             Assert (-not $a.report.lastUpdateRefusal) "update refused: $($a.report.lastUpdateRefusal)"
             Assert ($a.report.lastCollectMs -gt 0 -and $a.report.lastInventoryBytes -gt 0) "no inventory run in the report: $($a.report | ConvertTo-Json -Compress)"
@@ -446,7 +450,7 @@ if (-not $installed) {
             Assert ($sum.sync.synced -ge 1) "summary sync: $($sum.sync | ConvertTo-Json -Compress)"
             Assert (@($sum.versions | Where-Object { $_.version -eq $a.version }).Count -eq 1) "version distribution: $($sum.versions | ConvertTo-Json -Compress)"
             Assert ($sum.lastCheckin) 'no last check-in in the summary'
-            "kept $kb KB while the server was down, sent on reconnect; health $($a.healthStatus), sync $($a.sync), $(@($a.warnings).Count) warning(s); collect $($a.report.lastCollectMs) ms; summary $($sum.registered) registered / $($sum.online) online / $($sum.unhealthy) unhealthy; identity serial=$($id.serialNumber) uuid=$($id.smbiosUuid)"
+            "kept $kb KB while the server was down, sent on reconnect; health $($a.healthStatus), sync $($a.sync), $($warns.Count) warning(s) [$($warns -join '; ')]; collect $($a.report.lastCollectMs) ms; summary $($sum.registered) registered / $($sum.online) online / $($sum.unhealthy) unhealthy; identity serial=$($id.serialNumber) uuid=$($id.smbiosUuid)"
         } | Out-Null
     } else { Record 'T119' 'Endpoint agent health and offline buffering' 'BLOCKED' 'agent install failed' }
     Check 'T27' 'Agent port serves only the agent API and requires a client certificate' {

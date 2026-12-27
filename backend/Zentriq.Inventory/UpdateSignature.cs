@@ -8,7 +8,7 @@ namespace Zentriq.Inventory;
 
 /// <summary>
 /// Signed agent updates (build 177). The server signs every update order — version, package SHA-256 and platform —
-/// with its agent CA key (RSA, SHA-256, PKCS#1). The agent accepts the CA certificate only if it issued the agent's
+/// with its agent CA key (ECDSA, as the agent CA is created, or RSA; SHA-256). The agent accepts the CA certificate only if it issued the agent's
 /// own client certificate, then checks the signature before it installs anything. A console or database that was
 /// taken over cannot make agents install a package the server's CA did not sign; together with Authenticode (when the
 /// agent is code-signed) and the checksum of the downloaded file.
@@ -18,8 +18,16 @@ public static class UpdateSignature
     public static byte[] Message(string version, string sha256, string platform) =>
         Encoding.UTF8.GetBytes($"zentriq-agent-update\n{version.Trim()}\n{sha256.Trim().ToLowerInvariant()}\n{platform.Trim().ToLowerInvariant()}");
 
-    public static string Sign(RSA caKey, string version, string sha256, string platform) =>
-        Convert.ToBase64String(caKey.SignData(Message(version, sha256, platform), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    /// <summary>Signs with the CA's private key (ECDSA or RSA); null when the certificate has no usable private key.</summary>
+    public static string? Sign(X509Certificate2 ca, string version, string sha256, string platform)
+    {
+        var msg = Message(version, sha256, platform);
+        using (var ec = ca.GetECDsaPrivateKey())
+            if (ec is not null) return Convert.ToBase64String(ec.SignData(msg, HashAlgorithmName.SHA256));
+        using (var rsa = ca.GetRSAPrivateKey())
+            if (rsa is not null) return Convert.ToBase64String(rsa.SignData(msg, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        return null;
+    }
 
     /// <summary>
     /// null when the order is signed by the CA that issued <paramref name="clientCert"/>; otherwise why it is refused.
@@ -34,11 +42,21 @@ public static class UpdateSignature
         byte[] sig;
         try { sig = Convert.FromBase64String(signature!.Trim()); }
         catch (FormatException) { return "The update signature is not valid; update refused."; }
-        using var rsa = ca.GetRSAPublicKey();
-        if (rsa is null) return "The server's CA certificate has no RSA key; update refused.";
-        return rsa.VerifyData(Message(version, sha256, platform), sig, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-            ? null
-            : "The update signature does not match the package; update refused.";
+        var msg = Message(version, sha256, platform);
+        bool ok;
+        try
+        {
+            using var ec = ca.GetECDsaPublicKey();
+            if (ec is not null) ok = ec.VerifyData(msg, sig, HashAlgorithmName.SHA256);
+            else
+            {
+                using var rsa = ca.GetRSAPublicKey();
+                if (rsa is null) return "The server's CA certificate has no supported key; update refused.";
+                ok = rsa.VerifyData(msg, sig, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            }
+        }
+        catch (CryptographicException) { ok = false; }
+        return ok ? null : "The update signature does not match the package; update refused.";
     }
 
     /// <summary>True when <paramref name="ca"/> issued <paramref name="leaf"/> (signature checked by building the chain to it).</summary>

@@ -107,10 +107,13 @@ public sealed class Release177Tests
 
     // ---- signed update orders ---------------------------------------------------------------------------------
 
-    internal static (X509Certificate2 Ca, X509Certificate2 Leaf) Pki(string name = "Zentriq Agent CA")
+    /// <summary>A CA like the installation's agent CA (ECDSA P-384, see AgentCertificateAuthority) or an RSA one, and an agent certificate it issued.</summary>
+    internal static (X509Certificate2 Ca, X509Certificate2 Leaf) Pki(string name = "Zentriq Agent CA", bool rsa = false)
     {
-        using var caKey = RSA.Create(2048);
-        var caReq = new CertificateRequest($"CN={name}", caKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var caRsa = RSA.Create(2048);
+        using var caEc = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        var caReq = rsa ? new CertificateRequest($"CN={name}", caRsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+                        : new CertificateRequest($"CN={name}", caEc, HashAlgorithmName.SHA384);
         caReq.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         caReq.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         var ca = caReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5));
@@ -123,10 +126,36 @@ public sealed class Release177Tests
     private const string Sha = "3F2A9C0E1B2D4F6A8C0E1B2D4F6A8C0E1B2D4F6A8C0E1B2D4F6A8C0E1B2D4F6A";
 
     [Fact]
-    public void Update_signature_is_accepted_only_for_the_exact_order_from_the_agents_ca()
+    public void The_installations_agent_ca_signs_update_orders_its_agents_accept()
     {
-        var (ca, leaf) = Pki();
-        var sig = UpdateSignature.Sign(ca.GetRSAPrivateKey()!, "1.1.1.177", Sha, "windows-x64");
+        // The CA as setup creates it (ECDSA P-384) and an agent certificate it issues from a CSR, as at enrollment.
+        var dir = Directory.CreateTempSubdirectory("zq177ca-").FullName;
+        try
+        {
+            var pfx = Path.Combine(dir, "agent-ca.pfx");
+            Assert.True(AgentCertificateAuthority.Ensure(pfx, "ci-test-pass", "CI"));
+            using var ca = AgentCertificateAuthority.Load(pfx, "ci-test-pass");
+            using var agentKey = RSA.Create(2048);
+            var csr = new CertificateRequest("CN=agent", agentKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSigningRequest();
+            using var leaf = AgentCertificateAuthority.Issue(ca, csr, Guid.NewGuid());
+            var sig = UpdateSignature.Sign(ca, "1.1.1.177", Sha, "windows-x64");
+            Assert.False(string.IsNullOrEmpty(sig));
+            var der = ca.Export(X509ContentType.Cert);
+            Assert.Null(UpdateSignature.Verify(der, leaf, "1.1.1.177", Sha, "windows-x64", sig));
+            Assert.NotNull(UpdateSignature.Verify(der, leaf, "1.1.1.178", Sha, "windows-x64", sig));
+            var (_, foreignLeaf) = Pki();
+            Assert.NotNull(UpdateSignature.Verify(der, foreignLeaf, "1.1.1.177", Sha, "windows-x64", sig));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Update_signature_is_accepted_only_for_the_exact_order_from_the_agents_ca(bool rsa)
+    {
+        var (ca, leaf) = Pki(rsa: rsa);
+        var sig = UpdateSignature.Sign(ca, "1.1.1.177", Sha, "windows-x64");
         var der = ca.Export(X509ContentType.Cert);
         Assert.Null(UpdateSignature.Verify(der, leaf, "1.1.1.177", Sha, "windows-x64", sig));
         Assert.Null(UpdateSignature.Verify(der, leaf, "1.1.1.177", Sha.ToLowerInvariant(), "WINDOWS-X64", sig));   // case-insensitive hash/platform
@@ -138,8 +167,8 @@ public sealed class Release177Tests
         Assert.NotNull(UpdateSignature.Verify(der, leaf, "1.1.1.177", Sha, "windows-x64", "not-base64!"));
 
         // A different CA (an attacker's server) cannot sign for this agent, even with a valid-looking order.
-        var (otherCa, _) = Pki("Zentriq Agent CA");
-        var forged = UpdateSignature.Sign(otherCa.GetRSAPrivateKey()!, "1.1.1.177", Sha, "windows-x64");
+        var (otherCa, _) = Pki("Zentriq Agent CA", rsa);
+        var forged = UpdateSignature.Sign(otherCa, "1.1.1.177", Sha, "windows-x64");
         Assert.NotNull(UpdateSignature.Verify(der, leaf, "1.1.1.177", Sha, "windows-x64", forged));
         // ... nor by presenting its own CA certificate: the agent's certificate was not issued by it.
         Assert.NotNull(UpdateSignature.Verify(otherCa.Export(X509ContentType.Cert), leaf, "1.1.1.177", Sha, "windows-x64", forged));
