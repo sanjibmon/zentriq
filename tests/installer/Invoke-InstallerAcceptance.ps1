@@ -429,9 +429,16 @@ if (-not $installed) {
             do { Start-Sleep 3; $a = AgentNow } while (-not ($a.online -and $a.report) -and (Get-Date) -lt $deadline)
             Assert ($a.online) 'agent not online after the interruption'
             Assert ($a.report) 'the agent sent no health report (build 177 agent expected)'
+            # The service keeps its run statistics in memory: have the running service collect once, then read its report.
+            $t3 = Get-Date
+            & $exe --collect-now *> $null
+            $deadline = (Get-Date).AddSeconds(150)
+            # The report goes with each check-in, so the run shows from the check-in after the collection.
+            do { Start-Sleep 10; & $exe --checkin-now *> $null; Start-Sleep 3; $a = AgentNow } while (-not ($a.report.lastCollectMs -gt 0 -and ([datetime]$a.reportAt) -gt $t3) -and (Get-Date) -lt $deadline)
             Assert ($a.sync -eq 'synced') "inventory sync $($a.sync) after reconnect"
             $raw = $a | ConvertTo-Json -Depth 5 -Compress
-            Assert ($a.PSObject.Properties['problems'] -and $a.PSObject.Properties['warnings']) "no problems / warnings in the agent record: $raw"
+            $names = @($a.PSObject.Properties | ForEach-Object Name)
+            Assert (($names -contains 'problems') -and ($names -contains 'warnings')) "no problems / warnings in the agent record: $raw"
             $probs = @($a.PSObject.Properties['problems'].Value | Where-Object { $_ })
             $warns = @($a.PSObject.Properties['warnings'].Value | Where-Object { $_ })
             Assert ($a.healthStatus -in 'healthy', 'warning') "health $($a.healthStatus): $($probs -join '; ')"
