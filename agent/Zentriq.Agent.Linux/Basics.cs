@@ -63,8 +63,8 @@ internal static class Log
     private static void Write(string level, string message)
     {
         var line = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss'Z'") + " " + level + " " + message;
-        if (Console) System.Console.WriteLine(line);
         Zentriq.Inventory.AgentHealthTracker.Logged(level);
+        if (Console) System.Console.WriteLine(line);
         else if (Journal) System.Console.WriteLine((level.StartsWith("ERR") ? "<3>" : level.StartsWith("WARN") ? "<4>" : "<6>") + message);
         lock (Gate)
         {
