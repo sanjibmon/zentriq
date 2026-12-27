@@ -409,6 +409,32 @@ export interface AgentRow {
   tamper?: { state: 'on' | 'pending' | 'paused' | 'off' | null; until: string | null; lastAt: string | null; last: string | null };
   /** The agent can be paused, restarted or disabled from the console. */
   canControl?: boolean;
+  /** Build 177: evaluated health, inventory synchronisation, the agent's own report and endpoint identity. */
+  healthStatus?: AgentHealthStatus | null;
+  sync?: AgentSyncStatus | null;
+  problems?: string[] | null;
+  warnings?: string[] | null;
+  report?: AgentHealthReport | null;
+  reportAt?: string | null;
+  lastInventoryResult?: string | null;
+  lastInventoryError?: string | null;
+  identity?: { agentId: string; certificateThumbprint: string | null; enrolledAt: string; serialNumber: string | null; assetHostname: string | null; smbiosUuid: string | null } | null;
+}
+
+export type AgentHealthStatus = 'healthy' | 'warning' | 'unhealthy' | 'offline' | 'never' | 'revoked';
+export type AgentSyncStatus = 'synced' | 'due' | 'stale' | 'failed' | 'queued' | 'never';
+
+export interface AgentHealthReport {
+  collectorErrors: number; collectorErrorSamples: string[] | null; lastCollectedUtc: string | null; lastCollectMs: number | null; lastInventoryBytes: number | null;
+  lastUploadError: string | null; lastUploadErrorUtc: string | null; queuedInventoryBytes: number | null; queuedSinceUtc: string | null;
+  startedUtc: string | null; workingSetMb: number | null; dataFreeMb: number | null; logWarnings24h: number | null; logErrors24h: number | null;
+  clockUtc: string | null; lastUpdateRefusal: string | null;
+}
+
+export interface AgentSummary {
+  registered: number; online: number; offline: number; neverConnected: number; healthy: number; warning: number; unhealthy: number; outdated: number;
+  offlineOver7Days: number; sync: Record<string, number>; versions: { version: string; agents: number; latest: boolean }[];
+  platforms: Record<string, number>; latest: Record<string, string | null>; lastCheckin: string | null; problems: { problem: string; agents: number }[];
 }
 
 export interface EnrollmentToken {

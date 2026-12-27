@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api/client';
-import type { AgentPackage, AgentRow, AgentSettingsResponse, EnrollmentToken, LinuxPackages, NewEnrollmentToken } from '../../api/types';
+import type { AgentPackage, AgentRow, AgentSettingsResponse, AgentSummary, EnrollmentToken, LinuxPackages, NewEnrollmentToken } from '../../api/types';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/Icon';
 import { useAuth } from '../../app/auth';
@@ -8,6 +8,7 @@ import { Link } from '../../app/router';
 import { useApi } from '../../app/useApi';
 import { CopyBox } from '../../components/CopyBox';
 import { Callout, DataTable, ErrorBox, fmt, Kpis, PageHead, Pager, Panel, Pill, type Tone } from '../../components/ui';
+import { AgentHealthDialog, HealthPill, SyncPill } from './AgentHealth';
 import { useSticky } from '../../app/sticky';
 import { useConfirm } from '../../components/Confirm';
 import { Command, HelpSteps, Note, Step, UiBtn, UiPath, Val } from '../../components/Help';
@@ -59,6 +60,9 @@ export function AgentsPage() {
   // Online / offline changes within seconds (live connections): keep the list current.
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) setLive((x) => x + 1); }, 10000); return () => clearInterval(t); }, []);
   const agents = useApi(() => api.get<AgentRow[]>('/agents'), [live]);
+  const summary = useApi(() => api.get<AgentSummary>('/agents/summary'), [live]);
+  const [healthFilter, setHealthFilter] = useSticky('AgentsPage.health', '');
+  const [detail, setDetail] = useState<AgentRow | null>(null);
   const pkg = useApi(() => api.get<AgentPackage>('/agents/package'), []);
   const tokens = useApi(() => (manage ? api.get<EnrollmentToken[]>('/agents/enrollment-tokens') : Promise.resolve([])), [manage]);
   const all = agents.data ?? [];
@@ -73,7 +77,8 @@ export function AgentsPage() {
   const pageSize = 50;
   const needle = search.trim().toLowerCase();
   // Search: device name, IP address, operating system, version, platform.
-  const rows = (showOld ? all : current).filter((r) => !needle || [r.hostname, r.lastIp, r.osName, r.version, r.platform, r.id].some((v) => v?.toLowerCase().includes(needle)));
+  const rows = (showOld ? all : current).filter((r) => !needle || [r.hostname, r.lastIp, r.osName, r.version, r.platform, r.id, r.identity?.serialNumber, r.identity?.smbiosUuid, r.identity?.certificateThumbprint].some((v) => v?.toLowerCase().includes(needle)))
+    .filter((r) => !healthFilter || (healthFilter.startsWith('sync:') ? r.sync === healthFilter.slice(5) : healthFilter === 'outdated' ? r.updateAvailable : r.healthStatus === healthFilter));
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const pageRows = rows.slice((Math.min(page, pages) - 1) * pageSize, Math.min(page, pages) * pageSize);
   // Selected agents (across pages) and what can be done with them.
@@ -214,11 +219,20 @@ export function AgentsPage() {
         </Panel>
       )}
       <Kpis items={[
-        { label: 'Agents', value: current.length },
-        { label: 'Online', value: count('online') },
-        { label: 'Offline', value: count('stale') + count('offline') },
+        { label: 'Registered agents', value: summary.data?.registered ?? current.length, sub: summary.data ? `${summary.data.neverConnected} never connected` : undefined },
+        { label: 'Online', value: summary.data?.online ?? count('online') },
+        { label: 'Offline', value: summary.data?.offline ?? count('stale') + count('offline'), sub: summary.data ? `${summary.data.offlineOver7Days} for more than 7 days` : undefined },
+        { label: 'Unhealthy', value: summary.data?.unhealthy ?? '—', sub: summary.data ? `${summary.data.warning} with warnings · ${summary.data.healthy} healthy` : undefined },
+        { label: 'Inventory in sync', value: summary.data ? (summary.data.sync.synced ?? 0) : '—', sub: summary.data ? `${(summary.data.sync.stale ?? 0) + (summary.data.sync.failed ?? 0)} stale or failed · ${summary.data.sync.queued ?? 0} buffered on the device` : undefined },
+        { label: 'Outdated agents', value: summary.data?.outdated ?? outdated.length, sub: summary.data ? `last check-in ${fmt.ago(summary.data.lastCheckin)}` : undefined },
         { label: 'Agent port', value: pkg.data ? <span className="mono">{pkg.data.agentPort || 'disabled'}</span> : '—' },
       ]} />
+      {summary.data && summary.data.versions.length > 0 && tab === 'agents' && (
+        <div className="faint" style={{ fontSize: 12.5, margin: '-4px 0 10px' }}>
+          Versions: {summary.data.versions.map((v) => `${v.version} (${v.agents}${v.latest ? ', current' : ''})`).join(' · ')}
+          {summary.data.problems.length > 0 && <> · Most common problems: {summary.data.problems.slice(0, 3).map((p) => `${p.problem} (${p.agents})`).join('; ')}</>}
+        </div>
+      )}
       <div className="tabs" role="tablist">
         <button className={tab === 'agents' ? 'on' : ''} onClick={() => setTab('agents')}>Agents<span className="cnt">{current.length}</span></button>
         {manage && <button className={tab === 'codes' ? 'on' : ''} onClick={() => setTab('codes')}>Enrollment Codes<span className="cnt">{tokens.data?.length ?? 0}</span></button>}
@@ -244,6 +258,13 @@ export function AgentsPage() {
           <form className="toolbar-row" style={{ padding: '10px 12px 0' }} onSubmit={(e) => { e.preventDefault(); setSearch(q); setPage(1); }}>
             <input className="in grow" type="search" placeholder="Search device, IP address, operating system or version…" value={q}
               onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) { setSearch(''); setPage(1); } }} aria-label="Search agents" />
+            <select className="in" value={healthFilter} onChange={(e) => { setHealthFilter(e.target.value); setPage(1); }} aria-label="Health or synchronisation">
+              <option value="">All health</option>
+              <option value="healthy">Healthy</option><option value="warning">Warnings</option><option value="unhealthy">Unhealthy</option>
+              <option value="offline">Offline</option><option value="never">Never connected</option><option value="outdated">Outdated version</option>
+              <option value="sync:synced">Inventory in sync</option><option value="sync:due">Inventory due</option><option value="sync:stale">Inventory stale</option>
+              <option value="sync:failed">Inventory failed</option><option value="sync:queued">Inventory buffered on the device</option>
+            </select>
             <button className="btn" type="submit"><Icon name="search" size={13} /> Search</button>
           </form>
           {rows.length > pageSize && <Pager top page={Math.min(page, pages)} pageSize={pageSize} total={rows.length} onPage={setPage} />}
@@ -260,6 +281,8 @@ export function AgentsPage() {
               : (r.health === 'stale' || r.health === 'offline') && r.lastCheckinAt
                 ? <span title={`Last contact ${fmt.date(r.lastCheckinAt)}`}><Pill tone={r.health === 'offline' ? 'crit' : 'warn'}>Offline · {duration(r.lastCheckinAt)}</Pill></span>
                 : <Pill tone={HEALTH[r.health][1]}>{HEALTH[r.health][0]}</Pill> },
+            { key: 'hl', label: 'Health', render: (r) => r.healthStatus ? <button className="linkish" title={[...(r.problems ?? []), ...(r.warnings ?? [])].join('\n') || 'No problems'} onClick={() => setDetail(r)}><HealthPill s={r.healthStatus} /></button> : <span className="faint">—</span> },
+            { key: 'sy', label: 'Inventory sync', render: (r) => r.sync ? <span title={r.lastInventoryError ?? ''}><SyncPill s={r.sync} /></span> : <span className="faint">—</span> },
             { key: 'sch', label: 'Schedule', render: (r) => r.status === 'active' ? <span className="faint" style={{ fontSize: 12.5 }}>check-in {every(r.checkinMinutes)}<br />inventory {every(r.inventoryMinutes)}</span> : '' },
             { key: 'c', label: 'Last contact', render: (r) => <span className="faint" style={{ fontSize: 12.5 }}><span title={fmt.date(r.lastCheckinAt)}>{r.online ? 'now' : fmt.ago(r.lastCheckinAt)}</span><br /><span title={`Last inventory ${fmt.date(r.lastInventoryAt)}`}>inventory {fmt.ago(r.lastInventoryAt)}</span></span> },
             { key: 'v', label: 'Version', render: (r) => <span title={r.certificateExpires ? `Certificate expires ${fmt.day(r.certificateExpires)}` : ''}>{r.version}<UpdateState r={r} /></span> },
@@ -313,6 +336,7 @@ export function AgentsPage() {
       )}
       {schedule && <ScheduleDialog ids={schedule.ids} onClose={() => setSchedule(null)} onDone={(m) => { setSchedule(null); setMsg(m); setPicked([]); agents.reload(); }} />}
       {uninstallOpen && <UninstallCodeDialog onClose={() => setUninstallOpen(false)} />}
+      {detail && <AgentHealthDialog agent={detail} onClose={() => setDetail(null)} />}
       {control && <AgentControlDialog agent={control} onClose={() => setControl(null)} onDone={(m) => { setControl(null); setMsg(m); agents.reload(); }} />}
       {newOpen && <NewCodeDialog defaultUrl={suggestedUrl(pkg.data)} onClose={() => setNewOpen(false)} onCreated={(t) => { setNewOpen(false); setCreated(t); setTab('codes'); tokens.reload(); }} />}
     </>

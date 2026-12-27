@@ -19,10 +19,14 @@ internal static class AgentUpdater
     public static string Folder => Path.Combine(AgentPaths.Root, "Updates");
 
     /// <returns>(ok, state, message). State "started" means msiexec is running; the server waits for the new version.</returns>
-    public static (bool Ok, string? State, string Message) Start(ServerClient client, string actionId, string targetVersion, string? sha256, CancellationToken ct)
+    public static (bool Ok, string? State, string Message) Start(ServerClient client, string actionId, string targetVersion, string? sha256, CancellationToken ct,
+        string? signature = null, string? caCertificate = null, string? clientThumbprint = null)
     {
         if (string.IsNullOrWhiteSpace(sha256) || sha256!.Length != 64)
             return (false, null, "The server did not send a package checksum; update refused.");
+        // Build 177: the order must be signed by the agent CA that issued this agent's certificate.
+        var refusal = SignatureRefusal(targetVersion, sha256, signature, caCertificate, clientThumbprint);
+        if (refusal is not null) { Health.UpdateRefused(refusal); return (false, null, refusal); }
         if (string.Equals(targetVersion, Program.Version, StringComparison.OrdinalIgnoreCase))
             return (true, "current", $"The agent is already version {Program.Version}.");
         if (Version.TryParse(targetVersion, out var target) && Version.TryParse(Program.Version, out var mine) && target < mine)
@@ -75,6 +79,17 @@ internal static class AgentUpdater
         }
         Log.Info($"Updating the agent {Program.Version} -> {targetVersion} (Windows Installer log: {log}).");
         return (true, "started", started);
+    }
+
+    /// <summary>null when the update order is signed by this agent's own CA (version, checksum, platform); otherwise why not.</summary>
+    internal static string? SignatureRefusal(string version, string sha256, string? signature, string? caCertificate, string? clientThumbprint)
+    {
+        if (string.IsNullOrEmpty(caCertificate)) return "The server did not send its CA certificate; unsigned update refused.";
+        using var mine = CertificateStore.Find(clientThumbprint);
+        if (mine is null) return "This agent's certificate was not found; update refused.";
+        byte[] ca;
+        try { ca = Convert.FromBase64String(caCertificate!); } catch (FormatException) { return "The server's CA certificate is not valid; update refused."; }
+        return Zentriq.Inventory.UpdateSignature.Verify(ca, mine, version, sha256, "windows-x64", signature);
     }
 
     /// <summary>

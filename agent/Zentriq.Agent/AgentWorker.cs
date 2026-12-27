@@ -29,6 +29,9 @@ internal sealed class AgentWorker
     private int _failures;
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(45);
 
+    // The agent CA certificate and this agent's certificate, for checking signed update orders (build 177).
+    private static string? _caCertificate, _clientThumbprint;
+
     public Outcome RunOnce(CancellationToken ct, bool forceInventory = false)
     {
         var state = AgentState.Load();
@@ -73,6 +76,8 @@ internal sealed class AgentWorker
                 ApplyProtection(resp);
 
                 if (resp.RenewCertificate) Renew(state, client, ct);
+                _caCertificate = resp.CaCertificate;
+                _clientThumbprint = state.CertThumbprint;
                 if (resp.Actions is { Count: > 0 }) RunActions(client, resp.Actions, ct);
                 else AgentUpdater.CleanUp();
                 AppControlAgent.Sync(client, resp.AppControl, ct);
@@ -131,6 +136,7 @@ internal sealed class AgentWorker
                 state.OfflineSinceUtc = state.LastCheckinUtc ?? DateTime.UtcNow;
                 Log.Warn($"Lost connection to the server (last contact {state.OfflineSinceUtc:u}). Retrying; inventory is kept until the server is reachable again.");
             }
+            if (ex is ServerUnreachableException && state.Enrolled) BufferOffline(state, forceInventory);
             try { state.Save(); } catch (Exception) { }
             _failures++;
             // Retry after 1, 2, 4, 8 and then every 15 minutes (never later than the check-in interval), so a restored
@@ -384,12 +390,35 @@ internal sealed class AgentWorker
         catch (Exception ex) { Log.Warn("Certificate renewal failed (will retry): " + Describe(ex)); }
     }
 
+    /// <summary>
+    /// Offline buffer (build 177): when the server cannot be reached and an inventory is due, the agent collects it
+    /// anyway and keeps it (only SYSTEM and Administrators can read the folder); the newest replaces an older one and it
+    /// is sent as soon as the server answers again, so the console sees the device as it was while offline.
+    /// </summary>
+    private static void BufferOffline(AgentState state, bool force)
+    {
+        try
+        {
+            var interval = TimeSpan.FromMinutes(Math.Max(30, state.InventoryMinutes));
+            var last = state.LastInventoryUtc ?? DateTime.MinValue;
+            var queued = File.Exists(AgentPaths.QueuedInventory) ? File.GetLastWriteTimeUtc(AgentPaths.QueuedInventory) : DateTime.MinValue;
+            var newest = last > queued ? last : queued;
+            if (!force && DateTime.UtcNow - newest < interval) return;
+            var payload = Collect(out var summary);
+            Directory.CreateDirectory(AgentPaths.Queue);
+            File.WriteAllBytes(AgentPaths.QueuedInventory, payload);
+            Log.Info($"Server unreachable: inventory collected and kept for upload ({payload.Length / 1024} KB; {summary}).");
+        }
+        catch (Exception ex) { Log.Warn("Could not keep an inventory while offline: " + ex.Message); }
+    }
+
     private static void Upload(ServerClient client, AgentState state, byte[] payload, CancellationToken ct)
     {
         try
         {
             client.UploadInventoryAsync(payload, ct).GetAwaiter().GetResult();
             state.LastInventoryUtc = DateTime.UtcNow;
+            Health.Uploaded();
             try { File.Delete(AgentPaths.QueuedInventory); } catch (IOException) { }
             Log.Info($"Inventory uploaded ({payload.Length / 1024} KB compressed).");
         }
@@ -399,11 +428,13 @@ internal sealed class AgentWorker
             state.LastInventoryUtc = DateTime.UtcNow;
             try { File.Delete(AgentPaths.QueuedInventory); } catch (IOException) { }
             Log.Warn("Server did not store the inventory: " + ex.Message);
+            Health.UploadFailed("Server did not store the inventory: " + ex.Message);
         }
         catch (Exception ex) when (!(ex is ServerException se && (se.Status == HttpStatusCode.Conflict || se.Status == HttpStatusCode.BadRequest)))
         {
             Directory.CreateDirectory(AgentPaths.Queue);
             File.WriteAllBytes(AgentPaths.QueuedInventory, payload);
+            Health.UploadFailed(Describe(ex));
             Log.Warn("Inventory queued for the next check-in: " + Describe(ex));
             throw;
         }
@@ -455,7 +486,7 @@ internal sealed class AgentWorker
         if (update is not null)
         {
             bool ok; string? st; string msg;
-            try { (ok, st, msg) = AgentUpdater.Start(client, update.Id, update.Target, update.Argument, ct); }
+            try { (ok, st, msg) = AgentUpdater.Start(client, update.Id, update.Target, update.Argument, ct, update.Signature, _caCertificate, _clientThumbprint); }
             catch (Exception ex) { ok = false; st = null; msg = "Update failed: " + Describe(ex); }
             Log.Info($"Agent update to {update.Target}: {(ok ? st : "FAILED")} - {msg}");
             if (st != "started") try { client.ReportActionAsync(update.Id, ok, st, msg, ct).GetAwaiter().GetResult(); }
@@ -520,12 +551,15 @@ internal sealed class AgentWorker
         Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
         try
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             var doc = WindowsCollector.Collect(new LocalWmiSource(), new LocalRegistrySource(), "agent", Program.Version, includeServices: true, local: new LocalProbe());
             Experience.AddTo(doc);
             Detection.AddTo(doc);
             summary = $"{doc.Device.Hostname}, {doc.Os.Name}, {doc.Software.Count} software, {doc.Patches.Count} updates, {doc.Errors.Count} section error(s)";
             foreach (var e in doc.Errors) Log.Warn("Inventory section: " + e);
-            return ServerClient.Compress(doc);
+            var payload = ServerClient.Compress(doc);
+            Health.Collected(watch.ElapsedMilliseconds, payload.Length, doc.Errors);
+            return payload;
         }
         finally { Thread.CurrentThread.Priority = old; }
     }

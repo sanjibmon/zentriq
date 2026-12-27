@@ -137,6 +137,7 @@ internal sealed class AgentWorker
                 state.OfflineSinceUtc = state.LastCheckinUtc ?? DateTime.UtcNow;
                 Log.Warn($"Lost connection to the server (last contact {state.OfflineSinceUtc:u}). Retrying; inventory is kept until the server is reachable again.");
             }
+            if (ex is ServerUnreachableException && state.Enrolled) BufferOffline(state, forceInventory);
             try { state.Save(); } catch (Exception) { }
             _failures++;
             // Retry after 1, 2, 4, 8 and then every 15 minutes (never later than the check-in interval), so a restored
@@ -377,12 +378,34 @@ internal sealed class AgentWorker
         catch (Exception ex) { Log.Warn("Certificate renewal failed (will retry): " + Describe(ex)); }
     }
 
+    /// <summary>
+    /// The server cannot be reached and an inventory is due (or was asked for): collect it anyway and keep it (root only);
+    /// the newest replaces an older one and it is sent as soon as the server answers again (build 177).
+    /// </summary>
+    private static void BufferOffline(AgentState state, bool force)
+    {
+        try
+        {
+            var interval = TimeSpan.FromMinutes(Math.Max(30, state.InventoryMinutes));
+            var last = state.LastInventoryUtc ?? DateTime.MinValue;
+            var queued = File.Exists(Paths.QueuedInventory) ? File.GetLastWriteTimeUtc(Paths.QueuedInventory) : DateTime.MinValue;
+            var newest = last > queued ? last : queued;
+            if (!force && DateTime.UtcNow - newest < interval) return;
+            var payload = Collect(out var summary);
+            Directory.CreateDirectory(Paths.Queue);
+            File.WriteAllBytes(Paths.QueuedInventory, payload);
+            Log.Info($"Server unreachable: inventory collected and kept for upload ({payload.Length / 1024} KB; {summary}).");
+        }
+        catch (Exception ex) { Log.Warn("Could not keep an inventory while offline: " + ex.Message); }
+    }
+
     private static void Upload(ServerClient client, AgentState state, byte[] payload, CancellationToken ct)
     {
         try
         {
             client.UploadInventoryAsync(payload, ct).GetAwaiter().GetResult();
             state.LastInventoryUtc = DateTime.UtcNow;
+            AgentHealthTracker.Uploaded();
             try { File.Delete(Paths.QueuedInventory); } catch (IOException) { }
             Log.Info($"Inventory uploaded ({payload.Length / 1024} KB compressed).");
         }
@@ -392,11 +415,13 @@ internal sealed class AgentWorker
             state.LastInventoryUtc = DateTime.UtcNow;
             try { File.Delete(Paths.QueuedInventory); } catch (IOException) { }
             Log.Warn("Server did not store the inventory: " + ex.Message);
+            AgentHealthTracker.UploadFailed("Server did not store the inventory: " + ex.Message);
         }
         catch (Exception ex) when (!(ex is ServerException se && (se.Status == HttpStatusCode.Conflict || se.Status == HttpStatusCode.BadRequest)))
         {
             Directory.CreateDirectory(Paths.Queue);
             File.WriteAllBytes(Paths.QueuedInventory, payload);
+            AgentHealthTracker.UploadFailed(Describe(ex));
             Log.Warn("Inventory queued for the next check-in: " + Describe(ex));
             throw;
         }
@@ -483,7 +508,14 @@ internal sealed class AgentWorker
         if (ok) after?.Invoke();
     }
 
-    public static byte[] Collect(out string summary) => ServerClient.Compress(CollectDocument(out summary));
+    public static byte[] Collect(out string summary)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var doc = CollectDocument(out summary);
+        var payload = ServerClient.Compress(doc);
+        AgentHealthTracker.Collected(watch.ElapsedMilliseconds, payload.Length, doc.Errors);
+        return payload;
+    }
 
     public static InventoryDocument CollectDocument(out string summary)
     {

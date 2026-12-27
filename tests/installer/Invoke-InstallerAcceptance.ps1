@@ -397,6 +397,58 @@ if (-not $installed) {
             "online over the live connection; offline $offAfter s after the service stopped; online again $onAfter s after it started (gap recorded); collect now picked up in $collectAfter s; installer lists in order (check-in $($vals -join '/') min)"
         } | Out-Null
     } else { Record 'T68' 'Live agent connection' 'BLOCKED' 'agent install failed' }
+
+    # ---- T119: agent health, inventory synchronisation, offline buffering, dashboard (build 177, Phase 6) ----
+    if ($agentInstalled) {
+        Check 'T119' 'Endpoint agent: inventory kept while the server is unreachable and sent on reconnect; health, sync status and identity on the dashboard' {
+            $s = Login
+            function AgentNow { @(Api GET '/agents' -Session $s) | Where-Object { $_.id -eq $script:agentId } | Select-Object -First 1 }
+            $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
+            $queue = Join-Path $env:ProgramData 'Zentriq\Agent\Queue\inventory.json.gz'
+            $before = [datetime](AgentNow).lastInventoryAt
+            Stop-Service ZentriqAgent
+            try {
+                # Network interruption: the server does not answer (API and agent port stopped).
+                Stop-Service ZentriqApi -Force
+                try {
+                    if (Test-Path $queue) { Remove-Item $queue -Force }
+                    $out = (& $exe --collect-now 2>&1 | Out-String)
+                    Assert ($LASTEXITCODE -ne 0) "the agent reported success while the server was down: $out"
+                    Assert (Test-Path $queue) "no inventory kept on the device while offline ($out)"
+                    $kb = [int]((Get-Item $queue).Length / 1KB)
+                } finally { Start-Service ZentriqApi; Wait-Ready | Out-Null }
+                $s = Login
+                # Reconnect: the kept inventory reaches the server; the buffer is emptied.
+                $deadline = (Get-Date).AddMinutes(3)
+                do { & $exe --checkin-now *> $null; Start-Sleep 3; $a = AgentNow } while ((Test-Path $queue) -and (Get-Date) -lt $deadline)
+                Assert (-not (Test-Path $queue)) 'the kept inventory was not sent after the server came back'
+                Assert (([datetime]$a.lastInventoryAt) -gt $before) "inventory not stored after reconnect (before $before, now $($a.lastInventoryAt))"
+                & $exe --checkin-now *> $null   # a check-in after the upload reports the empty buffer
+            } finally { Start-Service ZentriqAgent }
+            $deadline = (Get-Date).AddSeconds(90)
+            do { Start-Sleep 3; $a = AgentNow } while (-not ($a.online -and $a.report) -and (Get-Date) -lt $deadline)
+            Assert ($a.online) 'agent not online after the interruption'
+            Assert ($a.report) 'the agent sent no health report (build 177 agent expected)'
+            Assert ($a.sync -eq 'synced') "inventory sync $($a.sync) after reconnect"
+            Assert ($a.healthStatus -in 'healthy', 'warning') "health $($a.healthStatus): $(@($a.problems) -join '; ')"
+            Assert (@($a.problems).Count -eq 0) "problems: $(@($a.problems) -join '; ')"
+            Assert (-not $a.report.queuedInventoryBytes) "buffer still reported: $($a.report.queuedInventoryBytes)"
+            Assert (-not $a.report.lastUpdateRefusal) "update refused: $($a.report.lastUpdateRefusal)"
+            Assert ($a.report.lastCollectMs -gt 0 -and $a.report.lastInventoryBytes -gt 0) "no inventory run in the report: $($a.report | ConvertTo-Json -Compress)"
+            Assert ($a.lastInventoryResult -eq 'ok') "last inventory result $($a.lastInventoryResult)"
+            # Endpoint identification.
+            $id = $a.identity
+            Assert ($id.agentId -eq $script:agentId -and $id.certificateThumbprint -match '^[0-9A-F]{40}$') "identity: $($id | ConvertTo-Json -Compress)"
+            Assert ($id.smbiosUuid -or $id.serialNumber) "no hardware identity: $($id | ConvertTo-Json -Compress)"
+            # Dashboard totals.
+            $sum = Api GET '/agents/summary' -Session $s
+            Assert ($sum.registered -ge 1 -and $sum.online -ge 1 -and ($sum.healthy + $sum.warning) -ge 1) "summary: $($sum | ConvertTo-Json -Compress -Depth 3)"
+            Assert ($sum.sync.synced -ge 1) "summary sync: $($sum.sync | ConvertTo-Json -Compress)"
+            Assert (@($sum.versions | Where-Object { $_.version -eq $a.version }).Count -eq 1) "version distribution: $($sum.versions | ConvertTo-Json -Compress)"
+            Assert ($sum.lastCheckin) 'no last check-in in the summary'
+            "kept $kb KB while the server was down, sent on reconnect; health $($a.healthStatus), sync $($a.sync), $(@($a.warnings).Count) warning(s); collect $($a.report.lastCollectMs) ms; summary $($sum.registered) registered / $($sum.online) online / $($sum.unhealthy) unhealthy; identity serial=$($id.serialNumber) uuid=$($id.smbiosUuid)"
+        } | Out-Null
+    } else { Record 'T119' 'Endpoint agent health and offline buffering' 'BLOCKED' 'agent install failed' }
     Check 'T27' 'Agent port serves only the agent API and requires a client certificate' {
         $r1 = Invoke-WebRequest 'https://localhost:8444/' -SkipHttpErrorCheck
         $r2 = Invoke-WebRequest 'https://localhost:8444/api/v1/setup/status' -SkipHttpErrorCheck

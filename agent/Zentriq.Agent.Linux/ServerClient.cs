@@ -200,11 +200,12 @@ internal sealed class ServerClient : IDisposable
             ["tamperProtection"] = Protection.Reported(),
             ["appControl"] = Os.Mac ? null : AppControlAgent.Report(),
             ["runningActions"] = LongActions.Running(),
+            ["health"] = Zentriq.Inventory.AgentHealthTracker.Report(Paths.QueuedInventory, Paths.Data),
         }, ct);
 
     private static string[] LinuxCapabilities()
     {
-        var caps = new List<string> { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection", "linux", "app-control", "software-deploy", "patch-management", "scripts" };
+        var caps = new List<string> { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection", "linux", "app-control", "software-deploy", "patch-management", "scripts", "health" };
         // Patch staging (build 160): apt and dnf / yum devices (zypper cannot name the files of an upgrade).
         if (StagedLinux.Format is not null) caps.Add("patch-staging");
         return caps.ToArray();

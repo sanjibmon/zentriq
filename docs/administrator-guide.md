@@ -49,6 +49,13 @@ licensee details is imported, empty profile fields are filled from it and *Licen
 Scan credentials, Active Directory discovery and the Zentriq Agent are described in
 [agents-and-agentless.md](agents-and-agentless.md), including the limitations of agentless collection.
 
+**Agent dashboard and health (build 177).** *Agents* shows registered, online, offline, unhealthy and outdated agents,
+inventory synchronisation (in sync, due, stale, failed, buffered on the device) and the version distribution. Each agent
+has a health (healthy, warning, unhealthy, offline, never connected) with the reasons, its own health report and its
+endpoint identity (agent ID, certificate thumbprint, serial number, SMBIOS UUID). Agents keep an inventory while the
+server cannot be reached and send it on reconnect, and accept only update orders signed by this server's agent CA.
+Health changes are audited as `agent.health`. Details: [agents-and-agentless.md](agents-and-agentless.md#agent-dashboard-health-and-inventory-synchronisation-build-177).
+
 **Discovery engine (build 173).** Scans probe every address with ICMP, TCP, UDP (SNMP, NetBIOS, mDNS, SSDP, DNS,
 NTP), DNS and the ARP table at once, and record a reachability for each address: online, partially identified,
 filtered, unresponsive, offline or discovery error. Blocked ping never makes a device offline. *Discovery* has new tabs:

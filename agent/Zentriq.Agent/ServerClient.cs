@@ -60,6 +60,8 @@ internal sealed class CheckinResponse
     [JsonPropertyName("detection")] public DetectionInfo? Detection { get; set; }
     /// <summary>Patch staging: present when this device is the staging server (build 152).</summary>
     [JsonPropertyName("staging")] public StagingInfo? Staging { get; set; }
+    /// <summary>The agent CA certificate (base64 DER), which signs update orders (build 177).</summary>
+    [JsonPropertyName("caCertificate")] public string? CaCertificate { get; set; }
 }
 
 internal sealed class StagingInfo
@@ -99,6 +101,8 @@ internal sealed class AgentAction
     [JsonPropertyName("target")] public string Target { get; set; } = "";
     [JsonPropertyName("operation")] public string Operation { get; set; } = "";
     [JsonPropertyName("argument")] public string? Argument { get; set; }
+    /// <summary>Agent updates (build 177): the server CA's signature of version, SHA-256 and platform.</summary>
+    [JsonPropertyName("signature")] public string? Signature { get; set; }
 }
 
 internal sealed class RenewResponse
@@ -204,12 +208,13 @@ internal sealed class ServerClient : IDisposable
         {
             ["agentVersion"] = Program.Version, ["hostname"] = hostname, ["osName"] = osName, ["lastError"] = lastError,
             ["capabilities"] = new[] { "service-control", "software-uninstall", "self-update", "remote-support", "schedule", "uninstall-protection", "presence", "tamper-protection",
-                "app-control", "software-deploy", "patch-management", "scripts", "security-pack", "patch-staging", "user-notice" },
+                "app-control", "software-deploy", "patch-management", "scripts", "security-pack", "patch-staging", "user-notice", "health", "signed-updates" },
             ["offlineSince"] = offlineSince?.ToString("o"), ["uninstallProtected"] = uninstallProtected,
             ["events"] = events is { Count: > 0 } ? events : null,
             ["tamperProtection"] = TamperGuard.ReportedState(),
             ["appControl"] = AppControlAgent.Report(),
             ["runningActions"] = LongActions.Running(),
+            ["health"] = Health.Report(),
         }, ct);
 
     /// <summary>This device's application control policy.</summary>

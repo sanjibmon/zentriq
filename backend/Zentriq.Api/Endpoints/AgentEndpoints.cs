@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
@@ -41,7 +42,7 @@ public static partial class AgentEndpoints
     public sealed record RenewRequest(string Csr);
     public sealed record CheckinRequest(string? AgentVersion, string? Hostname, string? OsName, string? LastError, string[]? Capabilities = null,
         DateTimeOffset? OfflineSince = null, bool? UninstallProtected = null, List<AgentEvent>? Events = null, TamperReport? TamperProtection = null,
-        string? Platform = null, AppControlReport? AppControl = null, string[]? RunningActions = null);
+        string? Platform = null, AppControlReport? AppControl = null, string[]? RunningActions = null, Zentriq.Inventory.AgentHealthReport? Health = null);
     /// <summary>
     /// Application control on the device: the policy revision applied, the mode in force (off, audit, block), WDAC (off,
     /// audit, enforce, unsupported) and the remote support agent's protection (on, off, absent).
@@ -342,6 +343,8 @@ public static partial class AgentEndpoints
                 }
             }
             if (req.Events is { Count: > 0 }) await RecordEventsAsync(ds, audit, agent.Id, req.Hostname, ClientIp(http)?.ToString(), req.Events, ct);
+            // Agent health (build 177): stored with the check-in; a change between healthy, warning and unhealthy is audited.
+            await AgentHealthStore.RecordAsync(ds, audit, agent.Id, req.Health, AgentPackages.Version(env, platform ?? "windows-x64"), ct);
             var inventoryDue = lastInv is null || lastInv < DateTimeOffset.UtcNow.AddMinutes(-inventory) || await RequestedAsync(ds, agent.Id, ct);
             // Pending device actions (service start/stop/restart). Actions older than 1 hour are not handed out any more.
             var actions = new List<object>();
@@ -427,7 +430,14 @@ public static partial class AgentEndpoints
                 act.Parameters.AddWithValue("k", kinds.ToArray());
                 await using var ar = await act.ExecuteReaderAsync(ct);
                 while (await ar.ReadAsync(ct))
-                    actions.Add(new { id = ar.GetGuid(0), kind = ar.GetString(1), target = ar.GetString(2), operation = ar.GetString(3), argument = ar.IsDBNull(4) ? null : ar.GetString(4) });
+                {
+                    var kind = ar.GetString(1);
+                    var argument = ar.IsDBNull(4) ? null : ar.GetString(4);
+                    // Agent updates are signed with the agent CA (build 177): version, checksum and platform.
+                    var signature = kind == "agent-update" && argument is not null && server.Ca?.GetRSAPrivateKey() is { } caKey
+                        ? Zentriq.Inventory.UpdateSignature.Sign(caKey, ar.GetString(2), argument, platform ?? "windows-x64") : null;
+                    actions.Add(new { id = ar.GetGuid(0), kind, target = ar.GetString(2), operation = ar.GetString(3), argument, signature });
+                }
             }
             return Results.Ok(new
             {
@@ -439,6 +449,9 @@ public static partial class AgentEndpoints
                 inventoryHours = (inventory + 59) / 60,
                 inventoryDue,
                 renewCertificate = notAfter is { } na && na < DateTimeOffset.UtcNow.AddDays(30),
+                // The agent CA certificate (public): agents check that it issued their own certificate and that it signed
+                // an update order before installing (build 177).
+                caCertificate = server.Ca is { } caCert ? Convert.ToBase64String(caCert.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Cert)) : null,
                 serverPins = Pins(server),
                 serverUrls = server.AlternateUrls(),
                 uninstallProtection = settings.UninstallProtection,
@@ -567,9 +580,14 @@ public static partial class AgentEndpoints
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or BadHttpRequestException or IOException)
             {
+                await AgentHealthStore.InventoryResultAsync(ds, agent.Id, "invalid", "Inventory payload is not valid: " + ex.Message, ct);
                 return Results.Problem(statusCode: 400, title: "Inventory payload is not valid: " + ex.Message);
             }
-            if (doc is null || doc.Schema < 1) return Results.Problem(statusCode: 400, title: "Inventory payload is empty.");
+            if (doc is null || doc.Schema < 1)
+            {
+                await AgentHealthStore.InventoryResultAsync(ds, agent.Id, "invalid", "Inventory payload is empty.", ct);
+                return Results.Problem(statusCode: 400, title: "Inventory payload is empty.");
+            }
             doc.Source = "agent";
             if (doc.CollectedAt > DateTimeOffset.UtcNow.AddMinutes(10) || doc.CollectedAt < DateTimeOffset.UtcNow.AddDays(-30)) doc.CollectedAt = DateTimeOffset.UtcNow;
 
@@ -579,10 +597,12 @@ public static partial class AgentEndpoints
             if (result.AssetId is null)
             {
                 lf.CreateLogger("Zentriq.Agents").LogWarning("Inventory from agent {AgentId} not stored: {Note}", agent.Id, result.Note);
+                await AgentHealthStore.InventoryResultAsync(ds, agent.Id, "rejected", result.Note ?? "Inventory was not stored.", ct);
                 return Results.Problem(statusCode: 409, title: result.Note ?? "Inventory was not stored.");
             }
             await using (var upd = new NpgsqlCommand("""
-                UPDATE zentriq.agent_registrations SET asset_id = @a, last_inventory_at = now(), last_checkin_at = now() WHERE id = @id;
+                UPDATE zentriq.agent_registrations SET asset_id = @a, last_inventory_at = now(), last_checkin_at = now(),
+                       last_inventory_result = 'ok', last_inventory_error = NULL, last_inventory_result_at = now(), last_inventory_bytes = @bytes WHERE id = @id;
                 -- A device enrolled again (agent reinstalled with a new code) replaces its earlier registration.
                 UPDATE zentriq.agent_registrations o SET status = 'replaced', revoked_at = now()
                   FROM zentriq.agent_registrations n
@@ -594,6 +614,7 @@ public static partial class AgentEndpoints
                 upd.Parameters.AddWithValue("a", result.AssetId.Value);
                 upd.Parameters.AddWithValue("id", agent.Id);
                 upd.Parameters.AddWithValue("req", RequestKey(agent.Id));
+                upd.Parameters.AddWithValue("bytes", (int)Math.Min(int.MaxValue, http.Request.ContentLength ?? 0));
                 await upd.ExecuteNonQueryAsync(ct);
             }
             // The safety net of application control: software that is not approved and was installed anyway.
@@ -659,6 +680,8 @@ public static partial class AgentEndpoints
                   LEFT JOIN zentriq.agent_enrollment_tokens t ON t.id = r.token_id
                  ORDER BY r.status, COALESCE(r.hostname, a.hostname)
                 """);
+            // Health, inventory synchronisation and endpoint identity (build 177).
+            var extra = await AgentHealthStore.ListAsync(ds, latestBy, ct);
             var list = new List<object>();
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
@@ -666,6 +689,7 @@ public static partial class AgentEndpoints
                 DateTimeOffset? D(int i) => r.IsDBNull(i) ? null : r.GetFieldValue<DateTimeOffset>(i);
                 string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
                 var lastCheckin = D(7);
+                extra.TryGetValue(r.GetGuid(0), out var x);
                 var status = r.GetString(1);
                 var platform = r.GetString(32);
                 var latest = latestBy.GetValueOrDefault(platform);
@@ -688,9 +712,40 @@ public static partial class AgentEndpoints
                     lastOutage = D(23) is { } of ? new { from = of, to = D(24) } : null, uninstallProtected = r.GetBoolean(25),
                     live = !r.IsDBNull(14) && r.GetFieldValue<string[]>(14).Contains("presence"),
                     connected = presence.IsConnected(r.GetGuid(0)),
+                    healthStatus = x?.Result.Status, sync = x?.Result.Sync, problems = x?.Result.Problems, warnings = x?.Result.Warnings,
+                    report = x?.Report, reportAt = x?.ReportAt, lastInventoryResult = x?.InventoryResult, lastInventoryError = x?.InventoryError,
+                    identity = x?.Identity,
                 });
             }
             return Results.Ok(list);
+        }).RequireAuthorization(Permissions.AssetsView);
+
+        // Agent management dashboard (build 177): totals, online / offline, health, synchronisation, versions.
+        g.MapGet("/summary", async (NpgsqlDataSource ds, IWebHostEnvironment env, CancellationToken ct) =>
+        {
+            var latestBy = AgentPackages.Platforms.ToDictionary(p => p, p => AgentPackages.Version(env, p));
+            var extra = await AgentHealthStore.ListAsync(ds, latestBy, ct);
+            var active = extra.Values.Where(v => v.Result.Status != "revoked").ToList();
+            int Count(Func<AgentHealthStore.Row, bool> f) => active.Count(f);
+            return Results.Ok(new
+            {
+                registered = active.Count,
+                online = Count(v => v.Online),
+                offline = Count(v => !v.Online && v.Result.Status is "offline"),
+                neverConnected = Count(v => v.Result.Status == "never"),
+                healthy = Count(v => v.Result.Status == "healthy"),
+                warning = Count(v => v.Result.Status == "warning"),
+                unhealthy = Count(v => v.Result.Status == "unhealthy"),
+                outdated = Count(v => v.UpdateAvailable),
+                offlineOver7Days = Count(v => !v.Online && v.LastCheckin is { } lc && lc < DateTimeOffset.UtcNow.AddDays(-7)),
+                sync = active.GroupBy(v => v.Result.Sync).ToDictionary(g => g.Key, g => g.Count()),
+                versions = active.GroupBy(v => v.Version).OrderByDescending(g => g.Count()).Select(g => new { version = g.Key, agents = g.Count(), latest = latestBy.Values.Contains(g.Key) }).ToList(),
+                platforms = active.GroupBy(v => v.Platform).ToDictionary(g => g.Key, g => g.Count()),
+                latest = latestBy,
+                lastCheckin = active.Max(v => v.LastCheckin),
+                problems = active.Where(v => v.Result.Status == "unhealthy").SelectMany(v => v.Result.Problems.Select(p => Regex.Replace(p, @"\d[\d.,:\- ]*", "#")))
+                                 .GroupBy(p => p).OrderByDescending(g => g.Count()).Take(8).Select(g => new { problem = g.Key, agents = g.Count() }).ToList(),
+            });
         }).RequireAuthorization(Permissions.AssetsView);
 
         g.MapPost("/{id:guid}/revoke", async (Guid id, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
