@@ -155,6 +155,7 @@ jobs:
           agent/linux/build-packages.sh "1.1.2.${GITHUB_RUN_NUMBER}" "$RUNNER_TEMP/linux-agent" x64 arm64 2>&1 | tee linux-agent-build.log
       - name: Linux agent on distributions (containers)
         if: always()
+        timeout-minutes: 15
         run: |
           set -o pipefail
           tests/linux-agent/test-distros.sh "$RUNNER_TEMP/linux-agent" linux-agent-distros.md 2>&1 | tee linux-agent-distros.log
