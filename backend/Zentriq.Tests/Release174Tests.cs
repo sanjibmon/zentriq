@@ -525,14 +525,17 @@ public sealed class Release174SnmpLiveTests : IAsyncLifetime
         InventoryDocument? doc = null;
         for (var i = 0; i < 30 && doc is null; i++)
         {
-            foreach (var p in _sims) Assert.False(p.HasExited, "snmpsim exited: " + _log);
+            foreach (var p in _sims) if (p.HasExited) Assert.Fail("snmpsim exited: " + Log());
             try { doc = await Task.Run(() => SnmpCollector.Collect(System.Net.IPAddress.Loopback, cred, TimeSpan.FromSeconds(2), "1")); }
             catch (Exception ex) when (i < 29) { lock (_log) _log.AppendLine("collector: " + ex.Message); }
             if (doc is null) await Task.Delay(1000);
         }
-        Assert.True(doc is not null, $"No SNMP answer ({cred.Kind}): {_log}");
+        if (doc is null) Assert.Fail($"No SNMP answer ({cred.Kind}): {Log()}");
         return doc!;
     }
+
+    // The simulator writes to the log from its output threads: read it under the same lock.
+    private string Log() { lock (_log) return _log.ToString(); }
 
     /// <summary>snmpsim addresses a data file by its path as the v1/v2c community and by the path's MD5 as the SNMPv3 context name.</summary>
     private static string Context(string file) => Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(file))).ToLowerInvariant();
