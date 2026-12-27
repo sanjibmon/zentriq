@@ -161,6 +161,7 @@ jobs:
           tests/linux-agent/test-distros.sh "$RUNNER_TEMP/linux-agent" linux-agent-distros.md 2>&1 | tee linux-agent-distros.log
       - name: Linux application control (package-manager hooks)
         if: always()
+        timeout-minutes: 10
         run: |
           set -o pipefail
           tests/linux-agent/test-app-control.sh "$RUNNER_TEMP/linux-agent" linux-app-control.md 2>&1 | tee linux-app-control.log
