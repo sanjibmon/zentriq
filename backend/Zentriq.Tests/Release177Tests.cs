@@ -119,7 +119,8 @@ public sealed class Release177Tests
         var ca = caReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5));
         using var leafKey = RSA.Create(2048);
         var leafReq = new CertificateRequest("CN=agent-0001", leafKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        var leaf = leafReq.Create(ca, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), [1, 2, 3, 4]);
+        var gen = rsa ? X509SignatureGenerator.CreateForRSA(caRsa, RSASignaturePadding.Pkcs1) : X509SignatureGenerator.CreateForECDsa(caEc);
+        var leaf = leafReq.Create(ca.SubjectName, gen, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), [1, 2, 3, 4]);
         return (ca, leaf);
     }
 
