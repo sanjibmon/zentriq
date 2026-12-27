@@ -46,9 +46,15 @@ for c in "${cases[@]}"; do
   n=$((n+1)); id=$(printf 'D%02d' $n)
   name=$(echo "$image-$format" | tr '/:.' '---')
   echo "==== $id $label ($image, $format)"
-  script="set -e; ${setup:+$setup;} $(install_cmd "$format"); zentriq-agent --version; zentriq-agent --identify; zentriq-agent --collect /pkg/results/$name.json >/dev/null; $(remove_cmd "$format"); test ! -e /usr/bin/zentriq-agent; echo REMOVED"
-  out=$(docker run --rm -v "$pkg:/pkg" "$image" sh -c "$script" 2>&1); code=$?
-  echo "$out" | tail -25
+  # Each phase is marked with the time, and each container has its own limit: a hang (a slow package mirror, the
+  # agent) shows where it stopped and does not hold up the other distributions.
+  script="set -e; echo \"@\$(date +%T) setup\"; ${setup:+$setup;} echo \"@\$(date +%T) install\"; $(install_cmd "$format"); echo \"@\$(date +%T) identify\"; zentriq-agent --version; zentriq-agent --identify; echo \"@\$(date +%T) collect\"; zentriq-agent --collect /pkg/results/$name.json >/dev/null; echo \"@\$(date +%T) remove\"; $(remove_cmd "$format"); test ! -e /usr/bin/zentriq-agent; echo REMOVED"
+  for try in 1 2; do timeout 240 docker pull -q "$image" >/dev/null 2>&1 && break; echo "pull of $image failed (try $try)"; done
+  echo "@$(date +%T) start"
+  out=$(timeout -k 10 360 docker run --rm --name "zq-$name" -v "$pkg:/pkg" "$image" sh -c "$script" 2>&1); code=$?
+  if [ $code -eq 124 ] || [ $code -eq 137 ]; then docker rm -f "zq-$name" >/dev/null 2>&1; out="$out
+timed out after 6 minutes"; fi
+  echo "$out" | grep -v "Pull\|Download\|Waiting\|Verifying" | tail -25
   detail=$(python3 "$here/check-inventory.py" "$pkg/results/$name.json" "$dist" "$fam" "$role" 2>&1); ok=$?
   if [ $code -ne 0 ] || [ $ok -ne 0 ] || ! echo "$out" | grep -q REMOVED; then
     failed=$((failed+1)); rows+=("| $id | $label | **FAIL** | exit $code; $(echo "$detail" | tr '\n|' ' /') $(echo "$out" | tail -3 | tr '\n|' ' /') |")
