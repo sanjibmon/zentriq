@@ -434,8 +434,8 @@ public static partial class AgentEndpoints
                     var kind = ar.GetString(1);
                     var argument = ar.IsDBNull(4) ? null : ar.GetString(4);
                     // Agent updates are signed with the agent CA (build 177): version, checksum and platform.
-                    var signature = kind == "agent-update" && argument is not null && server.Ca is { } caCert
-                        ? Zentriq.Inventory.UpdateSignature.Sign(caCert, ar.GetString(2), argument, platform ?? "windows-x64") : null;
+                    var signature = kind == "agent-update" && argument is not null && server.Ca is { } signingCa
+                        ? Zentriq.Inventory.UpdateSignature.Sign(signingCa, ar.GetString(2), argument, platform ?? "windows-x64") : null;
                     actions.Add(new { id = ar.GetGuid(0), kind, target = ar.GetString(2), operation = ar.GetString(3), argument, signature });
                 }
             }
