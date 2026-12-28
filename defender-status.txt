@@ -1,0 +1,6 @@
+
+AMProductVersion              : 4.18.26110.10
+AntivirusSignatureVersion     : 1.469.4.0
+AntivirusSignatureLastUpdated : 12/28/2026 4:46:16 AM
+RealTimeProtectionEnabled     : False
+
