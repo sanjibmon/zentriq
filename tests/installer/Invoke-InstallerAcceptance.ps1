@@ -437,10 +437,11 @@ if (-not $installed) {
             do { Start-Sleep 10; & $exe --checkin-now *> $null; Start-Sleep 3; $a = AgentNow } while (-not ($a.report.lastCollectMs -gt 0 -and ([datetime]$a.reportAt) -gt $t3) -and (Get-Date) -lt $deadline)
             Assert ($a.sync -eq 'synced') "inventory sync $($a.sync) after reconnect"
             $raw = $a | ConvertTo-Json -Depth 5 -Compress
-            $names = @($a.PSObject.Properties | ForEach-Object Name)
-            Assert (($names -contains 'problems') -and ($names -contains 'warnings')) "no problems / warnings in the agent record: $raw"
-            $probs = @($a.PSObject.Properties['problems'].Value | Where-Object { $_ })
-            $warns = @($a.PSObject.Properties['warnings'].Value | Where-Object { $_ })
+            # Read the two lists from the record's JSON as a hashtable: empty arrays are awkward as PowerShell properties.
+            $h = $raw | ConvertFrom-Json -AsHashtable
+            Assert ($h.ContainsKey('problems') -and $h.ContainsKey('warnings')) "no problems / warnings in the agent record: $raw"
+            $probs = @(@($h['problems']) | Where-Object { $_ })
+            $warns = @(@($h['warnings']) | Where-Object { $_ })
             Assert ($a.healthStatus -in 'healthy', 'warning') "health $($a.healthStatus): $($probs -join '; ')"
             Assert ($probs.Count -eq 0) "problems: $($probs -join '; ')"
             Assert (-not $a.report.queuedInventoryBytes) "buffer still reported: $($a.report.queuedInventoryBytes)"
