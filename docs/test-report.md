@@ -1,6 +1,68 @@
 # Test report
 
-Latest: GitHub Actions run 51994682404, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 52596365864, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time and an Ubuntu job for the Linux agent. Release: `v1.1.1-build.180`
+(pre-release, **unsigned**), package version **1.1.1.180**, commit `5b11492`.
+Results: unit + PostgreSQL integration tests **687 PASS** (698, 11 skipped: live SNMP, SSH and AI-installation tests that
+need the Linux CI job, where they pass); installer acceptance **110 passed, 0 failed** (10 not run: need hardware, a
+domain, a reboot or old Windows); upgrade suites **14/14** (schema 60); Linux agent on 11 distributions **11/11**;
+Microsoft Defender scan of every file in every installer (signatures 1.469.20.0) **clean**. **macOS agent: not built in
+this run** (the macOS job got no GitHub runner and was cancelled before starting), so the two macOS packages are not
+attached to this release; the macOS agent code is unchanged since build 176, where its 10 tests passed.
+
+Builds 177 to 179 were not published: 177 and 178 showed that signed update orders failed with this installation's
+ECDSA P-384 agent CA (agents refused every update, acceptance T47/T79); fixed in 178 and confirmed by T47/T79 in 179.
+179 then failed only on a test-script issue in the new T119 check (reading empty lists in PowerShell), fixed in 180.
+
+New in build 180: **Enterprise endpoint agent enhancement** (Phase 6), built on the existing agent (no second agent).
+Agents send a health report with each check-in (last inventory run, its duration and size, inventory section errors,
+upload errors, offline buffer, memory, free space, log warnings and errors, device clock, refused updates). The server
+evaluates each agent as healthy, warning, unhealthy, offline or never connected, with the reasons, and the inventory
+synchronisation as in sync, due, stale, failed, buffered on the device or never. Health changes are audited
+(`agent.health`), and so are inventory uploads the server refuses. The *Agents* page shows registered, online, offline,
+unhealthy and outdated agents, inventory sync, the version distribution and the most common problems, with health and
+sync columns, filters and each agent's endpoint identity (agent ID, certificate thumbprint, serial number, SMBIOS
+UUID); `GET /api/v1/agents/summary` gives the same totals. While the server cannot be reached, the agent collects the
+inventory when it is due, keeps it on the device and sends it on reconnect. Update orders are signed with the
+installation's agent CA; the Windows agent checks the signature against the CA that issued its own certificate before
+it downloads anything, then checks the SHA-256 and the Authenticode publisher as before. Inventory collection stays
+read-only. The existing console-started actions (deployment, patching, scripts, service control, uninstall) are
+unchanged, as agreed.
+
+**Windows results** (acceptance, the agent on this Windows Server 2022): T119 stopped the server to simulate a network
+interruption; the agent kept a 20 KB inventory on the device, and sent it when the server came
+back. The agent was then *healthy* and *in sync* with no problems or warnings, and the collection took 1.4 s. The
+summary showed 1 registered, 1 online, 0 unhealthy, and the endpoint identity had serial number and SMBIOS UUID. T47 and
+T79: console-requested and automatic agent updates were accepted with the new signed orders (1.1.1.180 → 1.1.2.180 in
+place). Install, enrollment, silent/MSI/GPO-style install, mTLS (connections without a client certificate refused,
+console paths not served on the agent port, TLS 1.0/1.1 refused), uninstall and tamper protection are covered by the
+existing acceptance tests, all passed.
+
+**Linux results**: the Linux agent passed on 11 distributions. It sends the same health report and now also keeps an
+inventory while the server is unreachable. Its offline buffering and health have unit-test coverage only; there is no
+live interruption test on Linux yet. Update-order signatures are checked by the Windows agent only; Linux agents are
+updated by package and are not affected. Unit tests cover the health and sync rules (in sync, due, stale, failed,
+buffered, never, offline, revoked, certificate, clock and collector cases), signature accept/reject cases with an
+ECDSA CA created as setup creates it and an RSA CA, the health tracker, and stored health, audited transitions and the
+dashboard list in PostgreSQL.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `251d7c57720fccedbaca5c9757fc2ff78739f366689458a8d5b5ef3bb3426808` |
+| Zentriq.msi | `ee6d06a357df2226f672c57489505ce1339f0b425a31a2f1aa879c421e3b9822` |
+| ZentriqAgent-x64.msi | `8f03917bbe6f41894e9ba5bfbb91a3fc868be9b7e7eb9e6b7a7becfdb014286d` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `1470324cc0895474300359ecb998d25af4e0c57042391c847f1b802984484a33` |
+| Zentriq-1.1.1-docs.zip | `aac831080fe78ac51b073bbf11dafc1e0e02dabddf65f24ee47e8eb5671d82ff` |
+| zentriq-agent-linux-x64.deb | `b6b65f2d33da4c5d9170498576dfeac850018818192ff4e33f7e65ce5925d4ba` |
+| zentriq-agent-linux-x64.rpm | `23a7675880e92293efc4dc62ce8ee536181cd17099627246c5364b6fc1a36314` |
+| zentriq-agent-linux-x64.tar.gz | `67a7565752729cfb6cdefb4ac68f2e25952ef9d6d89eea803eb8222c95d3f5e2` |
+| zentriq-agent-linux-arm64.deb | `07281e11f15a67224d90ef9491e4d7baef186c4c9776c76107a02769c041f222` |
+| zentriq-agent-linux-arm64.rpm | `73efc974e47a9bcc3cb9b7592005049138bfb4f4cbb11090ec99adf82d609dac` |
+| zentriq-agent-linux-arm64.tar.gz | `9ca97a801291c766e85630f7e2c5c66744fabf89fe2ea63caf7af69b3eb3d02e` |
+
+## Build 176
+
+GitHub Actions run 51994682404, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.176` (pre-release, **unsigned**), package version **1.1.1.176**, commit `dfd4a45`.
 Results: unit + PostgreSQL integration tests **674 PASS** (685, 11 skipped: live SNMP, SSH and AI-installation tests
