@@ -341,7 +341,7 @@ Intune command-line arguments, the Configuration Manager install command. Zentri
 * Automatic updates show as **Automatic update to … requested** in *Agents* and in the *Activity Log* (no requesting
   user). Agents installed before self-update existed still need the new MSI once.
 
-### Agent dashboard, health and inventory synchronisation (build 177)
+### Agent dashboard, health and inventory synchronisation (build 180)
 
 The top of *Agents* shows **Registered agents** (with how many never connected), **Online**, **Offline** (and how many
 for more than 7 days), **Unhealthy** (with warnings and healthy), **Inventory in sync** (with stale or failed, and
@@ -368,7 +368,7 @@ inventory does not reach the server (stale, failed, uploads failing), its certif
 inventory fails. **Warnings** do not stop inventory: inventory due, certificate expiring within 30 days, a newer agent
 version, a failed or refused update, less than 1 GB free on the agent's drive, more than 500 MB memory, 20 or more errors
 in the agent log in 24 hours, tampering in the last 24 hours, clock 2–10 minutes off, other inventory sections failing.
-Agents from 1.1.1.177 on send a small health report with each check-in (last inventory run and its duration and size,
+Agents from 1.1.1.180 on send a small health report with each check-in (last inventory run and its duration and size,
 section errors, last upload error, offline buffer, memory, free space, log warnings and errors, device clock, last
 refused update); older agents are evaluated from what the server knows and show a warning until they are updated.
 Changes between healthy, warning and unhealthy are written to the audit log (`agent.health`, *Failure* when unhealthy).
@@ -377,12 +377,12 @@ Changes between healthy, warning and unhealthy are written to the audit log (`ag
 collects the inventory anyway and keeps it in `C:\ProgramData\Zentriq\Agent\Queue` (readable by SYSTEM and
 Administrators only; the newest replaces an older one). It retries after 1, 2, 4, 8 and then every 15 minutes, and on
 network changes; when the server answers again the kept inventory is sent first, so the console sees the device as it
-was while offline. The gap is recorded as the agent's last outage. The Linux agent does the same in `/var/lib/zentriq-agent`.
+was while offline. The gap is recorded as the agent's last outage. The Linux agent does the same in `/var/lib/zentriq-agent/queue` (root only).
 
-### Signed update orders (build 177)
+### Signed update orders (build 180)
 
 Every update order the server gives an agent carries a signature made with this installation's **agent CA** over the
-target version, the package's SHA-256 and the platform. The Windows agent (1.1.1.177 and later) checks, before it
+target version, the package's SHA-256 and the platform. The Windows agent (1.1.1.180 and later) checks, before it
 downloads anything, that the signature is valid and that the signing CA is the one that issued its own certificate; an
 order that does not verify is refused, reported in the agent's health (*Update refused by the agent*) and in its log.
 After the download the SHA-256 is checked and the package's Authenticode publisher must match the installed agent's.
