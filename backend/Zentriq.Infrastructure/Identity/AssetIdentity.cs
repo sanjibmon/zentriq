@@ -104,6 +104,17 @@ public static class AssetIdentity
     };
     private static readonly Regex SameChar = new(@"^(.)\1*$", RegexOptions.Compiled);
 
+    private static readonly HashSet<string> ContainerPlatforms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "docker", "podman", "lxc", "lxc-libvirt", "systemd-nspawn", "openvz", "rkt", "wsl", "proot", "pouch", "container-other", "containerd",
+    };
+
+    /// <summary>
+    /// A container (Docker, Podman, LXC, WSL …) reads its host's firmware: the hardware UUID and serial it reports are
+    /// the host's, not its own, so they are not used as its identity.
+    /// </summary>
+    public static bool IsContainer(string? virtualPlatform) => virtualPlatform is not null && ContainerPlatforms.Contains(virtualPlatform.Trim());
+
     /// <summary>The SMBIOS UUID in upper case, or null when it is a placeholder that many machines share.</summary>
     public static string? UuidKey(string? uuid)
     {

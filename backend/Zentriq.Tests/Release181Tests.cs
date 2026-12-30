@@ -171,6 +171,23 @@ public sealed class Release181Tests
     }
 
     [Fact]
+    public void A_container_is_not_identified_by_its_hosts_hardware()
+    {
+        var doc = new InventoryDocument();
+        doc.Device.Hostname = "a8416a2c0da1"; doc.Device.SmbiosUuid = UuidA; doc.Device.SerialNumber = "HOST-SERIAL-1"; doc.Hardware.VirtualPlatform = "docker";
+        Assert.True(InventoryStore.WithoutHostIdentity(doc));
+        Assert.Null(doc.Device.SmbiosUuid);
+        Assert.Null(doc.Device.SerialNumber);
+        // ... so it does not take over the host's record (found live: Docker targets report the runner's UUID).
+        var d = AssetIdentity.Resolve(InventoryStore.Evidence(doc, new MatchHints(Ip: Ip("127.0.0.1"))), [Pc(A, "runner-host", ips: ["127.0.0.1"])]);
+        Assert.Equal("new", d.Outcome);
+        var vm = new InventoryDocument();
+        vm.Device.SmbiosUuid = UuidA; vm.Hardware.VirtualPlatform = "kvm";
+        Assert.False(InventoryStore.WithoutHostIdentity(vm));
+        Assert.Equal(UuidA, vm.Device.SmbiosUuid);
+    }
+
+    [Fact]
     public void The_scan_target_or_agent_registration_is_kept_unless_the_hardware_disagrees()
     {
         var bare = new IdentityCandidate { AssetId = A, LastSeen = DateTimeOffset.UtcNow };

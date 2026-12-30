@@ -28,6 +28,8 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         if (hints.Ip is { IsIPv4MappedToIPv6: true } mapped) hints = hints with { Ip = mapped.MapToIPv4() };
         // Hypervisors emulate laptop/desktop chassis and even batteries; a virtual machine is recorded as such.
         if (doc.Hardware.IsVirtual == true) doc.Device.Chassis = "virtual";
+        // Build 181: a container reports its host's hardware UUID and serial; they are not its identity.
+        WithoutHostIdentity(doc);
         await using var tx = await conn.BeginTransactionAsync(ct);
         // Build 181: one identity per device, from all the evidence; unclear evidence is never merged automatically.
         var evidence = Evidence(doc, hints);
@@ -214,6 +216,15 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         cmd.Parameters.Add(new NpgsqlParameter("o", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = changes.Select(c => Trunc(c.OldValue, 400)).ToArray() });
         cmd.Parameters.Add(new NpgsqlParameter("n", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = changes.Select(c => Trunc(c.NewValue, 400)).ToArray() });
         await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Removes the host's hardware UUID and serial from the inventory of a container.</summary>
+    public static bool WithoutHostIdentity(InventoryDocument doc)
+    {
+        if (!Zentriq.Infrastructure.Identity.AssetIdentity.IsContainer(doc.Hardware.VirtualPlatform)) return false;
+        doc.Device.SmbiosUuid = null;
+        doc.Device.SerialNumber = null;
+        return true;
     }
 
     /// <summary>What this inventory says about the device's identity.</summary>
