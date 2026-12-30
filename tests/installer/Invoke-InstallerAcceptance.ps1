@@ -501,9 +501,12 @@ if (-not $installed) {
                 Assert ($null -ne $sc -and @($sc.reasons).Count -ge 1) "score $k without reasons: $($sc | ConvertTo-Json -Compress)"
             }
             Assert ($idn.scores.identification.value -ge 85) "identification $($idn.scores.identification.value): $(@($idn.scores.identification.reasons) -join '; ')"
+            # The full history is long on this machine (every installed application): each area is read on its own.
             $tl = @(Api GET "/assets/$assetId/timeline?limit=500" -Session $s)
-            Assert (@($tl | Where-Object { $_.item -eq 'First discovered' }).Count -eq 1) 'timeline has no first discovery'
-            Assert (@($tl | Where-Object { $_.kind -eq 'agent' }).Count -ge 1) 'timeline has no agent entry'
+            $first = @(Api GET "/assets/$assetId/timeline?kind=discovery" -Session $s)
+            Assert (@($first | Where-Object { $_.item -eq 'First discovered' }).Count -eq 1) "timeline has no first discovery: $($first | ConvertTo-Json -Compress -Depth 3)"
+            $agentEv = @(Api GET "/assets/$assetId/timeline?kind=agent" -Session $s)
+            Assert ($agentEv.Count -ge 1) 'timeline has no agent entry'
             $rel = Api GET "/assets/$assetId/relationships" -Session $s
             Assert (@($rel.agents).Count -ge 1 -and $rel.software.count -gt 5 -and @($rel.interfaces).Count -ge 1) "relationships: agents $(@($rel.agents).Count), software $($rel.software.count), interfaces $(@($rel.interfaces).Count)"
 
