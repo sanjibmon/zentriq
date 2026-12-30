@@ -243,6 +243,13 @@ public static class AssetIdentityStore
     public static async Task ObserveIdentifiersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, IReadOnlyList<(string Kind, string Value)> ids,
         bool strongMatch, string source, CancellationToken ct)
     {
+        // A device's first adapters are not "added" changes; later ones are.
+        bool hadMacs;
+        await using (var hm = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM zentriq.asset_identifiers WHERE asset_id = @a AND kind = 'mac')", conn, tx))
+        {
+            hm.Parameters.AddWithValue("a", assetId);
+            hadMacs = (bool)(await hm.ExecuteScalarAsync(ct))!;
+        }
         foreach (var (kind, value) in ids)
         {
             var v = value.Length > 300 ? value[..300] : value;
@@ -262,7 +269,7 @@ public static class AssetIdentityStore
                 ins.Parameters.AddWithValue("s", source);
                 if (await ins.ExecuteNonQueryAsync(ct) > 0)
                 {
-                    if (kind == "mac") await ChangeAsync(conn, tx, assetId, "network", "added", "Network adapter", v, null, v, source, ct);
+                    if (kind == "mac" && hadMacs) await ChangeAsync(conn, tx, assetId, "network", "added", "Network adapter", v, null, v, source, ct);
                     if (kind == "agent_id")
                     {
                         // A second agent identity on the same device: the agent was reinstalled (or re-enrolled).

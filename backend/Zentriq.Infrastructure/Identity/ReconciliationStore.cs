@@ -167,8 +167,8 @@ public static class ReconciliationStore
             SELECT jsonb_build_object('id', v.id, 'kind', v.kind, 'status', v.status, 'reason', v.reason, 'evidence', v.evidence, 'source', v.source,
                    'occurrences', v.occurrences, 'createdAt', v.created_at, 'lastSeenAt', v.last_seen_at, 'decidedAt', v.decided_at, 'decidedBy', v.decided_by_name,
                    'note', v.note,
-                   'asset', (SELECT {{AssetJson.Replace("x.", "a1.").Replace("hx.", "h1.")}} FROM zentriq.assets a1 LEFT JOIN zentriq.hardware_inventory h1 ON h1.asset_id = a1.id WHERE a1.id = v.asset_id),
-                   'other', (SELECT {{AssetJson.Replace("x.", "a2.").Replace("hx.", "h2.")}} FROM zentriq.assets a2 LEFT JOIN zentriq.hardware_inventory h2 ON h2.asset_id = a2.id WHERE a2.id = v.other_asset_id))::text
+                   'asset', (SELECT {{AssetJson.Replace("hx.", "h1.").Replace("x.", "a1.")}} FROM zentriq.assets a1 LEFT JOIN zentriq.hardware_inventory h1 ON h1.asset_id = a1.id WHERE a1.id = v.asset_id),
+                   'other', (SELECT {{AssetJson.Replace("hx.", "h2.").Replace("x.", "a2.")}} FROM zentriq.assets a2 LEFT JOIN zentriq.hardware_inventory h2 ON h2.asset_id = a2.id WHERE a2.id = v.other_asset_id))::text
               FROM zentriq.asset_identity_reviews v
              WHERE (@id::bigint IS NULL AND (@st = 'all' OR v.status = @st)) OR v.id = @id
              ORDER BY v.last_seen_at DESC LIMIT @l
