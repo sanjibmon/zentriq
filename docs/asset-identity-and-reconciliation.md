@@ -59,6 +59,7 @@ The decision and its reasons are stored on the record (*Device › Identity & hi
 | Mainboard replaced (same agent, same name) | the same record, flagged *hardware identity changed* |
 | Agent reinstalled | the new agent identity is added to the same record (hardware and adapters match); the history shows *Agent reinstalled* |
 | Placeholder UUID / serial, shared VPN adapter | ignored as identity; such devices are told apart by their other evidence |
+| Containers (Docker, Podman, LXC, WSL) | they report their host's hardware UUID and serial; these are not used as the container's identity, so a container never takes over its host's record (or the reverse) |
 
 ## Duplicates
 

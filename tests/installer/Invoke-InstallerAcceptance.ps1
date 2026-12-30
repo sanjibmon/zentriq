@@ -483,7 +483,9 @@ if (-not $installed) {
             $r1 = Scan-Once 'ci-identity-1' $null
             $r2 = Scan-Once 'ci-identity-2' $null
             $results = @($r1, $r2)
-            if ($script:ciCred) { $results += Scan-Once 'ci-identity-winrm' $script:ciCred }
+            # The WinRM credential exists only when T28 ran before this test.
+            $ciCred = Get-Variable -Name ciCred -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+            if ($ciCred) { $results += Scan-Once 'ci-identity-winrm' $ciCred }
             foreach ($r in $results) { Assert ($r.assetId -eq $assetId) "scan $($r.status) matched $($r.assetId), not the agent's asset $assetId ($($r.detail))" }
             $after = (Api GET '/assets/summary' -Session $s).total
             Assert ($after -eq $before) "repeated scans changed the asset count $before -> $after"
