@@ -466,7 +466,7 @@ if (-not $installed) {
     if ($agentInstalled) {
         Check 'T120' 'Asset identity: repeated scans update the existing asset; history, relationships and scores; ambiguous matches reviewed, not merged' {
             $s = Login
-            $agentRow = @(Api GET '/agents' -Session $s) | Where-Object { $_.id -eq $script:agentId } | Select-Object -First 1
+            $agentRow = @(Api GET '/agents' -Session $s | ForEach-Object { $_ }) | Where-Object { $_.id -eq $script:agentId } | Select-Object -First 1
             $assetId = $agentRow.assetId
             Assert $assetId 'the agent has no asset'
             $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
@@ -502,10 +502,10 @@ if (-not $installed) {
             }
             Assert ($idn.scores.identification.value -ge 85) "identification $($idn.scores.identification.value): $(@($idn.scores.identification.reasons) -join '; ')"
             # The full history is long on this machine (every installed application): each area is read on its own.
-            $tl = @(Api GET "/assets/$assetId/timeline?limit=500" -Session $s)
-            $first = @(Api GET "/assets/$assetId/timeline?kind=discovery" -Session $s)
+            $tl = @(Api GET "/assets/$assetId/timeline?limit=500" -Session $s | ForEach-Object { $_ })
+            $first = @(Api GET "/assets/$assetId/timeline?kind=discovery" -Session $s | ForEach-Object { $_ })
             Assert (@($first | Where-Object { $_.item -eq 'First discovered' }).Count -eq 1) "timeline has no first discovery: $($first | ConvertTo-Json -Compress -Depth 3)"
-            $agentEv = @(Api GET "/assets/$assetId/timeline?kind=agent" -Session $s)
+            $agentEv = @(Api GET "/assets/$assetId/timeline?kind=agent" -Session $s | ForEach-Object { $_ })
             Assert ($agentEv.Count -ge 1) 'timeline has no agent entry'
             $rel = Api GET "/assets/$assetId/relationships" -Session $s
             Assert (@($rel.agents).Count -ge 1 -and $rel.software.count -gt 5 -and @($rel.interfaces).Count -ge 1) "relationships: agents $(@($rel.agents).Count), software $($rel.software.count), interfaces $(@($rel.interfaces).Count)"
@@ -518,18 +518,18 @@ if (-not $installed) {
                 $g = @($dups.groups | Where-Object { @($_.keep.id) + @($_.merge | ForEach-Object id) -contains $tA.id })
                 Assert ($g.Count -eq 1 -and -not $g[0].automatic) "name-only group: $($g | ConvertTo-Json -Depth 4 -Compress)"
                 $chk = Api POST '/reconciliation/check' -Session $s
-                $open = @(Api GET '/reconciliation/reviews?status=open' -Session $s) | Where-Object { $_.kind -eq 'duplicate_candidate' -and (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
+                $open = @(Api GET '/reconciliation/reviews?status=open' -Session $s | ForEach-Object { $_ }) | Where-Object { $_.kind -eq 'duplicate_candidate' -and (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
                 Assert (@($open).Count -eq 1) "review for the twins: $(@($open).Count) ($($chk.message))"
                 $dec = Api POST "/reconciliation/reviews/$($open[0].id)/decide" @{ decision = 'distinct'; note = 'ci: two kiosks' } -Session $s
                 $again = Api POST '/reconciliation/check' -Session $s
-                $still = @(Api GET '/reconciliation/reviews?status=open' -Session $s) | Where-Object { (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
+                $still = @(Api GET '/reconciliation/reviews?status=open' -Session $s | ForEach-Object { $_ }) | Where-Object { (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
                 Assert (@($still).Count -eq 0) 'the decision was asked again'
                 $aud = Api GET '/audit?action=asset.identity_review&pageSize=5' -Session $s
                 Assert ($aud.total -ge 1) 'asset.identity_review not in the audit log'
                 $a1 = Api GET "/assets/$($tA.id)" -Session $s
                 $a2 = Api GET "/assets/$($tB.id)" -Session $s
                 Assert ($a1.status -eq 'active' -and $a2.status -eq 'active') "twins after the decision: $($a1.status) / $($a2.status)"
-                $hist = @(Api GET "/assets/$($tB.id)/timeline?kind=identity" -Session $s) + @(Api GET "/assets/$($tA.id)/timeline?kind=identity" -Session $s)
+                $hist = @(Api GET "/assets/$($tB.id)/timeline?kind=identity" -Session $s | ForEach-Object { $_ }) + @(Api GET "/assets/$($tA.id)/timeline?kind=identity" -Session $s | ForEach-Object { $_ })
                 Assert (@($hist | Where-Object { $_.change -eq 'reviewed' }).Count -ge 1) 'the review is not in the device history'
             } finally {
                 Api POST '/assets/delete' @{ ids = @($tA.id, $tB.id) } -Session $s | Out-Null
