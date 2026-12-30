@@ -84,7 +84,7 @@ public static class AssetIdentityStore
             static IPAddress[] Ips(string[] a) => a.Select(x => IPAddress.TryParse(x, out var ip) ? ip : null).OfType<IPAddress>().Distinct().ToArray();
             var serials = r.GetFieldValue<string[]>(10).ToList();
             // A serial number known only from a scan (SNMP, the asset record) counts as well.
-            if (!r.IsDBNull(16) && AssetIdentity.SerialKey(r.IsDBNull(17) ? null : r.GetString(17), r.GetString(16)) is { } sk && !serials.Contains(sk)) serials.Add(sk);
+            if (!r.IsDBNull(15) && AssetIdentity.SerialKey(r.IsDBNull(16) ? null : r.GetString(16), r.GetString(15)) is { } sk && !serials.Contains(sk)) serials.Add(sk);
             list.Add(new IdentityCandidate
             {
                 AssetId = r.GetGuid(0),

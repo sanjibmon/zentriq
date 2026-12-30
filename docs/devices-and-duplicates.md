@@ -77,7 +77,12 @@ report (shared virtual adapters such as 172.17.0.1 or 192.168.56.1) are not used
 
 **Which record is kept:** the newest information wins. The kept record takes the most recent IP address, name and last-seen time. It also fills in a serial number, MAC address, department, owner, model or manual device type from the others if it lacks them. When an older record holds the device's collected inventory, that record is the one kept, so hardware and software history is not lost. Merged records become *duplicate*: they are hidden and point to the kept record. The kept record also takes over their identifiers, agent registration, remote support link, actions and change history.
 
-**Automatic:** duplicates are merged every 30 minutes, which is on by default. Each merge is in the audit log as `asset.merge` by `system:duplicates`. To review first, turn it off in **IT Asset Inventory › Duplicates** (requires *settings.manage*).
+**Build 181:** a shared **name alone** is no longer merged automatically: such groups are marked *needs review* and
+become duplicate candidates in *Asset Reconciliation*; records with different hardware UUIDs, and pairs an
+administrator called different devices, are never linked. How each device is identified (agent, hardware UUID,
+serial, adapters, name, address) is in [asset-identity-and-reconciliation.md](asset-identity-and-reconciliation.md).
+
+**Automatic:** duplicates with conclusive evidence are merged every 30 minutes, which is on by default. Each merge is in the audit log as `asset.merge` by `system:duplicates`. To review first, turn it off in **IT Asset Inventory › Duplicates** (requires *settings.manage*).
 
 **Manual:** **IT Asset Inventory › Duplicates (n)** lists each group with the reason (same name, same serial, same adapter) and which record is kept. You can **Merge these** for one group or **Merge all**.
 
