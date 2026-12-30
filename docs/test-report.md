@@ -1,6 +1,69 @@
 # Test report
 
-Latest: GitHub Actions run 52596365864, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 52724891088, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.184` (pre-release, **unsigned**), package version **1.1.1.184**, commit `3bfbe73`.
+Results: unit + PostgreSQL integration tests **700 PASS** (712, 12 skipped: live SNMP, SSH and AI-installation tests
+that need the Linux CI job, where they pass); installer acceptance **111 passed, 0 failed** (10 not run: need hardware,
+a domain, a reboot or old Windows); upgrade suites **14/14** (schema 61); Linux agent on 11 distributions **11/11**;
+macOS agent **10/10**; Microsoft Defender scan of every file in every installer (signatures 1.469.37.0) **clean**.
+
+Builds 181 to 183 were not published: each failed only on the new acceptance test T120, every time because of the
+test script (a credential variable used before it was set; the first-discovery entry outside the newest 500 history
+entries; PowerShell's array `Item` property hiding the entries being filtered). In each, the other 110 tests passed,
+and in 182 and 183 the repeated scans already matched the existing asset.
+
+New in build 184: **Enterprise asset intelligence, deduplication and reconciliation** (Phase 7). One identity resolver
+for agents, credentialed scans and discovery weighs the agent identity, hardware UUID, serial (per manufacturer),
+globally unique MACs, make and model, name and address; different hardware vetoes a match; an IP address alone never
+identifies a known device (short-term evidence for 24 hours only after an adapter or the device's own inventory tied
+it to the device); unclear evidence creates a record for review and is never merged. The automatic duplicate clean-up
+merges only on conclusive evidence (same serial or globally unique adapter); records that share only a name become
+review items, and "different devices" / "replacement" decisions are kept. New: IP and MAC history with first and last
+seen, identities with last seen, a timeline per device (discovery, hardware, OS, software, network, AI applications,
+agent, identity, status, lifecycle), a relationships view (host / VMs, switch ports, interfaces and addresses,
+software, AI applications, agents, replacements, merged records), four scores with their reasons (identification
+confidence, inventory completeness, discovery freshness, agent health), the **Asset Reconciliation** page (new,
+updated, duplicate candidates, unknown devices, changed IPs, changed hardware, stale inventory) with a side-by-side
+review (merge, different devices, replacement, dismiss; audited as `asset.identity_review`) and the device tab
+*Identity & history*. Migration V0061 upgrades existing data (address history backfilled).
+
+**Windows results** (acceptance T120, the agent's own machine): two discovery scans of it without credentials matched
+the agent's asset (assets 1 → 1); identities agent, full name, MAC, serial, hardware UUID; scores identification 100,
+completeness 89, freshness 100, agent health 100, each with reasons; history and relationships (agent, software,
+interfaces) present; two records that share only a name were grouped as *needs review*, raised as a duplicate
+candidate, decided "different devices" (audited, in both histories) and not asked again; reconciliation summary and
+lists answer. T28 (WinRM scan after the agent) still updates the agent's asset (assets 1 → 1); T47 / T79 agent updates
+pass with signed orders.
+
+**Linux results** (ci-quick, live): five machines answering on one address (127.0.0.1, one SSH port each: the Ubuntu
+runner, Debian 12, Rocky 9, Alma 9, openSUSE Leap 15.6), each inventoried twice over SSH: **5 assets, no duplicates,
+no merges**; the second pass updated each (runner by hardware UUID, 100 %; containers by name, 65 %). The first run
+of this test found a real defect: Docker containers report their host's hardware UUID, which merged a container into
+the host. Containers are now never identified by the host's UUID or serial. Unit tests cover multiple addresses and
+adapters, DHCP changes, duplicate host names, MAC changes, cloned VMs (with and without the agent identity), device and
+mainboard replacement, agent reinstalls, placeholders, containers and the four scores; PostgreSQL tests cover repeated
+scans, address and change history, ambiguous matches, merge and "different devices" decisions.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `91484a9a13af6f9c4b8480470ce957f08541545176841194bd161783dce955d1` |
+| Zentriq.msi | `fe436f9da13810a7810c8676e182f7a1e1623621875a78d913397bb573d810eb` |
+| ZentriqAgent-x64.msi | `c700467cf3c8fd0cfc24caf9eaba7119a63faf7d2cda5ad71c3f98174efc8055` |
+| zentriq-agent-macos-arm64.pkg | `53b93f2b8c19af111145c2befd67d45b47864715987f79130438997867305a04` |
+| zentriq-agent-macos-x64.pkg | `b0225f900150dafae1f5d6e51f49c753aeabb14fc18ae693f48eaa48868219b4` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `e678eac116d168f0446234910ba312eeb389242a90b9d92ce2739385a382de7a` |
+| Zentriq-1.1.1-docs.zip | `2a5526690c7ef71eebcd8166735eb905770e826ff63647e818595c8a23d02398` |
+| zentriq-agent-linux-x64.deb | `ceb7e7ed6947d72b908c15be7c8cafcd10bd4b21b23bb2cdc14355c41d36bc8d` |
+| zentriq-agent-linux-x64.rpm | `e3c5b52861be2039c8b52ddf27d5630fac90836851ccf7238266d852d80d69aa` |
+| zentriq-agent-linux-x64.tar.gz | `ba6e13b3b8e715b41faee6085515a862e836cf10389dee4822f49e56987b2aa4` |
+| zentriq-agent-linux-arm64.deb | `c1a715001b15bdb4cee853a5aff1d0506baef286f03b53a5067f13402be7edbd` |
+| zentriq-agent-linux-arm64.rpm | `888c1fa6886ed6ca365358d22e444038d9a3ef21fb1615d464afb80c10717a6b` |
+| zentriq-agent-linux-arm64.tar.gz | `42a4925b9af8e726aaf7b6ad6e5cfbe21857cb93dd8a7084acbde2405d61ab34` |
+
+## Build 180
+
+GitHub Actions run 52596365864, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time and an Ubuntu job for the Linux agent. Release: `v1.1.1-build.180`
 (pre-release, **unsigned**), package version **1.1.1.180**, commit `5b11492`.
 Results: unit + PostgreSQL integration tests **687 PASS** (698, 11 skipped: live SNMP, SSH and AI-installation tests that
