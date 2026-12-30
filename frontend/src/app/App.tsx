@@ -10,6 +10,7 @@ import { BackupPage } from '../features/backup/BackupPage';
 import { AgentsPage } from '../features/agents/AgentsPage';
 import { SoftwarePage } from '../features/inventory/SoftwarePage';
 import { AiToolsPage } from '../features/aitools/AiToolsPage';
+import { ReconciliationPage } from '../features/reconciliation/ReconciliationPage';
 import { HardwarePage } from '../features/inventory/HardwarePage';
 import { NetworkPage } from '../features/network/NetworkPage';
 import { ExperiencePage } from '../features/experience/ExperiencePage';
@@ -85,6 +86,7 @@ function Routes() {
   if (netMatch) return <AssetDetailPage key={netMatch[1]} id={netMatch[1]!} section={{ path: '/network', label: 'All network devices', tab: 'network' }} />;
   if (path === '/software') return <SoftwarePage />;
   if (path === '/ai-tools') return <AiToolsPage />;
+  if (path === '/reconciliation') return <ReconciliationPage />;
   const aiMatch = /^\/ai-tools\/devices\/([0-9a-f-]{36})$/i.exec(path);
   if (aiMatch) return <AssetDetailPage key={aiMatch[1]} id={aiMatch[1]!} section={{ path: '/ai-tools', label: 'AI Tools', tab: 'ai' }} />;
   if (path === '/hardware') return <HardwarePage />;

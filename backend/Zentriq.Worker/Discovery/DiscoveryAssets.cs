@@ -17,9 +17,9 @@ public sealed record ResultRow(Guid ScanId, string Target, IPAddress? Ip, string
     int? ResponseMs = null, string? Mac = null, IReadOnlyList<string>? UdpServices = null, IReadOnlyList<ServiceSeen>? Services = null);
 
 /// <summary>
-/// Writes discovery results: matches or creates the device for an address (by MAC address first, then by address and
-/// name, never by address alone when the MAC addresses disagree), and keeps the per-address evidence with first and
-/// last seen. An IP address is evidence, never the identity of a device. Build 173.
+/// Writes discovery results: matches or creates the device for an address with the identity resolver (MAC address,
+/// name and address weighed together; build 181), and keeps the per-address evidence with first and last seen. An IP
+/// address is evidence, never the identity of a device. Build 173.
 /// </summary>
 public sealed class DiscoveryAssets(NpgsqlDataSource ds, LicensingService licensing)
 {
@@ -49,9 +49,24 @@ public sealed class DiscoveryAssets(NpgsqlDataSource ds, LicensingService licens
             await lk.ExecuteNonQueryAsync(ct);
         }
 
-        var existing = await MatchAsync(conn, tx, ip, hostname, mac, ct);
+        // Build 181: the identity resolver decides; an address alone never takes over a known device.
+        var evidence = new Zentriq.Infrastructure.Identity.IdentityEvidence
+        {
+            Ip = ip,
+            Hostname = hostname is null ? null : hostname.Split('.')[0],
+            Fqdn = hostname is not null && hostname.Contains('.') ? hostname : null,
+            Macs = mac is null ? [] : [mac],
+        };
+        var decision = await Zentriq.Infrastructure.Identity.AssetIdentityStore.ResolveAsync(conn, tx, evidence, null, ct);
+        var existing = decision.AssetId;
         if (existing is { } id)
         {
+            IPAddress? previousIp;
+            await using (var pi = new NpgsqlCommand("SELECT primary_ip FROM zentriq.assets WHERE id = @id", conn, tx))
+            {
+                pi.Parameters.AddWithValue("id", id);
+                previousIp = await pi.ExecuteScalarAsync(ct) as IPAddress;
+            }
             // What was recognised without credentials only fills in what credentialed inventory has not established.
             await using var upd = new NpgsqlCommand("""
                 UPDATE zentriq.assets SET last_seen_at = now(), primary_ip = @ip, unreachable_since = NULL,
@@ -68,6 +83,8 @@ public sealed class DiscoveryAssets(NpgsqlDataSource ds, LicensingService licens
             AddCommon(upd, ip, hostname, mac, fp);
             await upd.ExecuteNonQueryAsync(ct);
             await AddEvidenceAsync(conn, tx, id, ip, mac, ct);
+            await Zentriq.Infrastructure.Identity.AssetIdentityStore.ObserveAddressesAsync(conn, tx, id, previousIp, ip, [(ip, mac, null)], "discovery", ct);
+            await Zentriq.Infrastructure.Identity.AssetIdentityStore.RecordAsync(conn, tx, id, decision, evidence, "discovery", false, ct);
             await tx.CommitAsync(ct);
             return new(id, false, true, null);
         }
@@ -102,60 +119,10 @@ public sealed class DiscoveryAssets(NpgsqlDataSource ds, LicensingService licens
             await ins.ExecuteNonQueryAsync(ct);
         }
         await AddEvidenceAsync(conn, tx, newId, ip, mac, ct);
+        await Zentriq.Infrastructure.Identity.AssetIdentityStore.ObserveAddressesAsync(conn, tx, newId, null, ip, [(ip, mac, null)], "discovery", ct);
+        await Zentriq.Infrastructure.Identity.AssetIdentityStore.RecordAsync(conn, tx, newId, decision, evidence, "discovery", true, ct);
         await tx.CommitAsync(ct);
         return new(newId, true, false, null);
-    }
-
-    /// <summary>
-    /// The device at this address: by MAC address; else by address (primary or any known adapter) or name, skipping a
-    /// device whose own MAC addresses do not include the one seen now (another device took over the address).
-    /// </summary>
-    private static async Task<Guid?> MatchAsync(NpgsqlConnection conn, NpgsqlTransaction tx, IPAddress ip, string? hostname, string? mac, CancellationToken ct)
-    {
-        if (mac is not null)
-        {
-            await using var byMac = new NpgsqlCommand("""
-                SELECT a.id FROM zentriq.asset_identifiers i JOIN zentriq.assets a ON a.id = i.asset_id
-                 WHERE i.kind = 'mac' AND upper(replace(i.value, '-', ':')) = @m AND a.status = 'active'
-                UNION ALL
-                SELECT a.id FROM zentriq.asset_addresses aa JOIN zentriq.assets a ON a.id = aa.asset_id
-                 WHERE aa.mac_address = @m::macaddr AND a.status = 'active'
-                UNION ALL
-                SELECT a.id FROM zentriq.assets a WHERE a.mac_address = @m::macaddr AND a.status = 'active'
-                LIMIT 1
-                """, conn, tx);
-            byMac.Parameters.AddWithValue("m", mac);
-            if (await byMac.ExecuteScalarAsync(ct) is Guid g) return g;
-        }
-        await using var cand = new NpgsqlCommand("""
-            WITH c AS (
-                SELECT a.id, a.inventory_status = 'success' AS inventoried, a.last_seen_at,
-                       (a.primary_ip = @ip OR EXISTS (SELECT 1 FROM zentriq.asset_addresses aa WHERE aa.asset_id = a.id AND aa.ip = @ip)) AS by_ip
-                  FROM zentriq.assets a
-                 WHERE a.status = 'active'
-                   AND (a.id IN (SELECT asset_id FROM zentriq.asset_addresses WHERE ip = @ip)
-                        OR a.primary_ip = @ip
-                        OR (@h::text IS NOT NULL AND (lower(a.hostname) = lower(@h) OR lower(a.fqdn) = lower(@h) OR lower(a.hostname) = lower(split_part(@h, '.', 1))))))
-            SELECT c.id, ARRAY(SELECT upper(replace(i.value, '-', ':')) FROM zentriq.asset_identifiers i WHERE i.asset_id = c.id AND i.kind = 'mac')
-                   || ARRAY(SELECT upper(aa.mac_address::text) FROM zentriq.asset_addresses aa WHERE aa.asset_id = c.id AND aa.mac_address IS NOT NULL)
-              FROM c
-             ORDER BY c.by_ip DESC, c.inventoried DESC, c.last_seen_at DESC NULLS LAST
-             LIMIT 20
-            """, conn, tx);
-        cand.Parameters.Add(new NpgsqlParameter("ip", NpgsqlDbType.Inet) { Value = ip });
-        cand.Parameters.Add(new NpgsqlParameter("h", NpgsqlDbType.Text) { Value = (object?)hostname ?? DBNull.Value });
-        var list = new List<(Guid Id, string[] Macs)>();
-        await using (var r = await cand.ExecuteReaderAsync(ct))
-            while (await r.ReadAsync(ct)) list.Add((r.GetGuid(0), r.IsDBNull(1) ? [] : r.GetFieldValue<string[]>(1)));
-        foreach (var (id, macs) in list)
-        {
-            if (mac is not null && macs.Length > 0 && !macs.Contains(mac)) continue;
-            await using var lockRow = new NpgsqlCommand("SELECT 1 FROM zentriq.assets WHERE id = @id FOR UPDATE", conn, tx);
-            lockRow.Parameters.AddWithValue("id", id);
-            await lockRow.ExecuteNonQueryAsync(ct);
-            return id;
-        }
-        return null;
     }
 
     private static async Task AddEvidenceAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, IPAddress ip, string? mac, CancellationToken ct)

@@ -112,7 +112,7 @@ export function AddDeviceDialog({ onClose, onDone }: { onClose: () => void; onDo
 }
 
 interface DupMember { id: string; hostname: string | null; ip: string | null; serial: string | null; mac: string | null; source: string; inventoryStatus: string; lastSeenAt: string; firstSeenAt: string; deviceType: string | null; hasAgent: boolean }
-interface DupGroup { keep: DupMember; merge: DupMember[]; reasons: string[] }
+interface DupGroup { keep: DupMember; merge: DupMember[]; reasons: string[]; automatic?: boolean }
 interface DupList { auto: boolean; devices: number; groups: DupGroup[] }
 
 export function useDuplicates() {
@@ -154,12 +154,14 @@ export function DuplicatesDialog({ onClose, onChanged, canEdit, canSettings }: {
         <div className="body form-v">
           {msg && <Callout tone={msg.tone} icon={msg.tone === 'crit' ? 'alert' : 'info'}>{msg.text}</Callout>}
           <p style={{ margin: 0 }}>
-            Records with the same name, serial number or network adapter are one device. Merging keeps one record with the <b>newest</b> address, name and
+            Records with the same serial number or network adapter are one device. Merging keeps one record with the <b>newest</b> address, name and
             last-seen time; when an older record holds the collected inventory, that record is kept so its hardware and software history stays.
+            Records that share only a <b>name</b> are not merged automatically: check them and merge them one by one, or decide in{' '}
+            <Link to="/reconciliation?list=reviews">Asset Reconciliation</Link>.
           </p>
           <label className="row-check">
             <input type="checkbox" checked={d?.auto ?? true} disabled={!canSettings || !d} onChange={(e) => void setAuto(e.target.checked)} />
-            Merge duplicates automatically (every 30 minutes)
+            Merge duplicates with conclusive evidence automatically (every 30 minutes)
           </label>
           {!d ? <p className="muted">Loading…</p> : d.groups.length === 0 ? <Callout tone="ok" icon="info">No duplicate devices.</Callout> : (
             <div className="tbl-wrap" style={{ maxHeight: 420, overflow: 'auto' }}>
@@ -168,7 +170,7 @@ export function DuplicatesDialog({ onClose, onChanged, canEdit, canSettings }: {
                 {d.groups.map((g) => (
                   <tbody key={g.keep.id} className="group">
                     <tr><td colSpan={6} className="faint" style={{ fontSize: 12 }}>
-                      {g.reasons.join(' · ')}
+                      {g.automatic === false && <Pill tone="warn">needs review</Pill>} {g.reasons.join(' · ')}
                       {canEdit && <button className="btn sm" style={{ float: 'right' }} disabled={busy} onClick={() => void merge([g.keep.id])}>Merge these {g.merge.length + 1}</button>}
                     </td></tr>
                     {row(g.keep, true)}
@@ -181,7 +183,7 @@ export function DuplicatesDialog({ onClose, onChanged, canEdit, canSettings }: {
         </div>
         <footer>
           <button className="btn" onClick={onClose}>Close</button>
-          {canEdit && d && d.groups.length > 0 && <button className="btn primary" disabled={busy} onClick={() => void merge(null)}>{busy ? 'Merging…' : `Merge all (${d.devices} duplicate record${d.devices === 1 ? '' : 's'})`}</button>}
+          {canEdit && d && d.groups.length > 0 && <button className="btn primary" disabled={busy} onClick={() => void merge(null)}>{busy ? 'Merging…' : (() => { const n = d.groups.filter((g) => g.automatic !== false).reduce((x, g) => x + g.merge.length, 0); return `Merge all conclusive (${n} duplicate record${n === 1 ? '' : 's'})`; })()}</button>}
         </footer>
       </div>
     </div>

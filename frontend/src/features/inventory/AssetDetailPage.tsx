@@ -21,6 +21,7 @@ import { browsePage, loadBrowse } from '../assets/browse';
 import { Callout, DataTable, ErrorBox, fmt, Loading, PageHead, Panel, Pill, statusTone } from '../../components/ui';
 import { ProcessesAndTasks, VirtualizationPanel } from './DeepInventory';
 import { AssetAiTools } from '../aitools/AssetAiTools';
+import { AssetIdentity } from '../reconciliation/AssetIdentity';
 
 const yesNo = (b: boolean | null | undefined) => (b == null ? '—' : b ? 'Yes' : 'No');
 
@@ -34,7 +35,7 @@ function KV({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-type Tab = 'overview' | 'lifecycle' | 'hardware' | 'software' | 'experience' | 'network' | 'updates' | 'security' | 'services' | 'processes' | 'ai' | 'vulnerabilities' | 'changes';
+type Tab = 'overview' | 'lifecycle' | 'hardware' | 'software' | 'experience' | 'network' | 'updates' | 'security' | 'services' | 'processes' | 'ai' | 'vulnerabilities' | 'changes' | 'identity';
 
 /** Where the device was opened from: its details stay in that section (IT Asset, Hardware or Software Inventory). */
 export interface DetailSection { path: string; label: string; tab?: 'hardware' | 'software' | 'network' | 'ai' }
@@ -82,7 +83,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
   const inv = useApi(() => api.get<AssetInventory>(`/assets/${id}/inventory`), [id]);
   const { query, navigate } = useRouter();
   const deleteDevices = useDeleteDevices();
-  const [tab, setTab] = useState<Tab>((['overview', 'lifecycle', 'hardware', 'software', 'experience', 'network', 'updates', 'security', 'services', 'processes', 'ai', 'vulnerabilities', 'changes'] as Tab[]).find((t) => t === query.get('tab')) ?? section.tab ?? 'overview');
+  const [tab, setTab] = useState<Tab>((['overview', 'lifecycle', 'hardware', 'software', 'experience', 'network', 'updates', 'security', 'services', 'processes', 'ai', 'vulnerabilities', 'changes', 'identity'] as Tab[]).find((t) => t === query.get('tab')) ?? section.tab ?? 'overview');
   const [filter, setFilter] = useState('');
   const { can, me } = useAuth();
   const control = useApi(() => (can('assets.control') ? api.get<ControlInfo>(`/assets/${id}/control`) : Promise.resolve(null)), [id]);
@@ -117,6 +118,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
     ['ai', 'AI Tools'],
     ...(can('vuln.view') ? [['vulnerabilities', 'Vulnerabilities'] as [Tab, string]] : []),
     ['changes', 'Changes'],
+    ['identity', 'Identity & history'],
   ];
   const f = filter.trim().toLowerCase();
   const hw = hardwareIdentityRows(a, { manufacturer: d?.device.manufacturer ?? inv.data?.hardware?.vendor, model: d?.device.model ?? inv.data?.hardware?.model, serialNumber: d?.device.serialNumber },
@@ -316,6 +318,7 @@ export function AssetDetailPage({ id, section = ASSETS_SECTION }: { id: string; 
 
       {tab === 'vulnerabilities' && <AssetVulnerabilities assetId={id} />}
       {tab === 'changes' && <ChangesView assetId={id} title="Hardware and software changes" />}
+      {tab === 'identity' && <AssetIdentity assetId={id} />}
 
       {tab === 'services' && (
         <>

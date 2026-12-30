@@ -188,6 +188,7 @@ api.MapAssetEndpoints();
 api.MapNetworkEndpoints();
 api.MapNetworkTopologyEndpoints();
 api.MapVirtualizationEndpoints();
+api.MapReconciliationEndpoints();
 api.MapAiEndpoints();
 api.MapNonItEndpoints();
 api.MapAssetActionEndpoints();

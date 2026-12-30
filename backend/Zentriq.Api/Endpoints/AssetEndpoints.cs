@@ -299,7 +299,10 @@ public static class AssetEndpoints
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var groups = await Zentriq.Infrastructure.Inventory.DuplicateAssets.FindAsync(conn, ct);
+            // One group chosen by the administrator, or all groups whose evidence is conclusive (build 181: groups linked
+            // only by a name are merged one by one, after review).
             if (body.KeepIds is { Length: > 0 } keep) groups = groups.Where(x => keep.Contains(x.Keep.Id)).ToList();
+            else groups = groups.Where(x => x.Automatic).ToList();
             var merged = 0;
             foreach (var grp in groups)
             {

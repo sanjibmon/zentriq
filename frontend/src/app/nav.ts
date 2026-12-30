@@ -23,6 +23,7 @@ export const NAV: [string, NavItem[]][] = [
   ['Discovery & Inventory', [
     { id: 'discovery', label: 'Discovery & Scans', icon: 'radar', path: '/discovery', ready: true, permission: 'assets.view' },
     { id: 'assets', label: 'IT Asset Inventory', icon: 'box', path: '/assets', ready: true, permission: 'assets.view' },
+    { id: 'reconciliation', label: 'Asset Reconciliation', icon: 'link', path: '/reconciliation', ready: true, permission: 'assets.view' },
     { id: 'nonit', label: 'Non-IT Asset Inventory', icon: 'chair', path: '/non-it', ready: true, permission: 'nonit.view' },
     { id: 'hardware', label: 'Hardware Inventory', icon: 'cpu', path: '/hardware', ready: true, permission: 'assets.view' },
     { id: 'accessories', label: 'IT Accessories', icon: 'headset', path: '/accessories', ready: true, permission: 'accessories.view' },

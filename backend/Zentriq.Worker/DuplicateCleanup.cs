@@ -29,13 +29,20 @@ public sealed class DuplicateCleanup(NpgsqlDataSource ds, AuditWriter audit, ILo
     public static async Task<int> RunOnceAsync(NpgsqlDataSource ds, AuditWriter audit, ILogger logger, CancellationToken ct)
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
+        var auto = true;
         await using (var s = new NpgsqlCommand("SELECT value::text FROM zentriq.system_settings WHERE key = 'inventory.duplicates'", conn))
         {
             var json = await s.ExecuteScalarAsync(ct) as string;
-            if (json is not null && JsonDocument.Parse(json).RootElement.TryGetProperty("auto", out var a) && a.ValueKind == JsonValueKind.False) return 0;
+            if (json is not null && JsonDocument.Parse(json).RootElement.TryGetProperty("auto", out var a) && a.ValueKind == JsonValueKind.False) auto = false;
         }
         var merged = 0;
-        foreach (var g in await DuplicateAssets.FindAsync(conn, ct))
+        var groups = await DuplicateAssets.FindAsync(conn, ct);
+        // Build 181: groups linked only by a name are not merged automatically; they go to the review (also when
+        // automatic merging is off).
+        try { await DuplicateAssets.QueueReviewsAsync(conn, groups, ct); }
+        catch (NpgsqlException ex) { logger.LogWarning("Could not record duplicate candidates: {Message}", ex.Message); }
+        if (!auto) return 0;
+        foreach (var g in groups.Where(g => g.Automatic))
         {
             try
             {

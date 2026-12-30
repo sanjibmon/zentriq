@@ -15,8 +15,8 @@ public sealed record ApplyResult(Guid? AssetId, bool Created, string? Note);
 /// <summary>
 /// Stores an inventory document (from the agent or an agentless collector) on the matching asset, so a
 /// device found by a network scan, Active Directory and an agent ends up as ONE asset and counts once
-/// against the license. Matching order: preferred asset → agent id → SMBIOS UUID → serial number →
-/// MAC address → FQDN/hostname → IP address. New assets are created only within the license capacity.
+/// against the license. The asset is chosen by <see cref="Zentriq.Infrastructure.Identity.AssetIdentity"/> from all the
+/// evidence (build 181). New assets are created only within the license capacity.
 /// </summary>
 public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastructure.Secrets.CredentialProtector? protector = null)
 {
@@ -29,7 +29,17 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         // Hypervisors emulate laptop/desktop chassis and even batteries; a virtual machine is recorded as such.
         if (doc.Hardware.IsVirtual == true) doc.Device.Chassis = "virtual";
         await using var tx = await conn.BeginTransactionAsync(ct);
-        var assetId = await MatchAsync(conn, tx, doc, hints, ct);
+        // Build 181: one identity per device, from all the evidence; unclear evidence is never merged automatically.
+        var evidence = Evidence(doc, hints);
+        var decision = await MatchAsync(conn, tx, doc, hints, evidence, ct);
+        var assetId = decision.AssetId;
+        IPAddress? previousIp = null;
+        if (assetId is { } existingId)
+            await using (var pi = new NpgsqlCommand("SELECT primary_ip FROM zentriq.assets WHERE id = @id", conn, tx))
+            {
+                pi.Parameters.AddWithValue("id", existingId);
+                previousIp = await pi.ExecuteScalarAsync(ct) as IPAddress;
+            }
         var created = false;
         if (assetId is null)
         {
@@ -120,7 +130,23 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         await tx.SaveAsync("addresses", ct);
         try { await SyncAddressesAsync(conn, tx, assetId.Value, doc, ct); }
         catch (PostgresException) { await tx.RollbackAsync("addresses", ct); }
-        await AddIdentifiersAsync(conn, tx, assetId.Value, doc, hints, ct);
+        await AddIdentifiersAsync(conn, tx, assetId.Value, doc, hints, decision, ct);
+        await tx.SaveAsync("identity", ct);
+        try
+        {
+            var addrs = doc.Network.SelectMany(n => n.Ipv4.Select(t => (Text: t.Split('/')[0].Trim(), n.Mac, n.Name)))
+                .Select(x => IPAddress.TryParse(x.Text, out var ip) && !x.Text.StartsWith("127.") && !x.Text.StartsWith("169.254.") ? (Ip: ip, x.Mac, Interface: x.Name) : default)
+                .Where(x => x.Ip is not null).Select(x => (x.Ip!, x.Mac, x.Interface)).ToList();
+            if (hints.Ip is { } seen && addrs.All(x => !x.Item1.Equals(seen))) addrs.Add((seen, null, null));
+            await using (var np = new NpgsqlCommand("SELECT primary_ip FROM zentriq.assets WHERE id = @id", conn, tx))
+            {
+                np.Parameters.AddWithValue("id", assetId.Value);
+                var newIp = await np.ExecuteScalarAsync(ct) as IPAddress;
+                await Zentriq.Infrastructure.Identity.AssetIdentityStore.ObserveAddressesAsync(conn, tx, assetId.Value, previousIp, newIp, addrs, doc.Source, ct);
+            }
+            await Zentriq.Infrastructure.Identity.AssetIdentityStore.RecordAsync(conn, tx, assetId.Value, decision, evidence, doc.Source, created, ct);
+        }
+        catch (PostgresException) { await tx.RollbackAsync("identity", ct); }
         // Manufacturer / model / serial entered by hand earlier for this machine (agent or OS reinstalled, device re-created).
         await HardwareProfiles.RestoreAsync(conn, tx, assetId.Value, doc, ct);
         // A retired / disposed device in use again (Asset Lifecycle alert).
@@ -190,55 +216,32 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private static async Task<Guid?> MatchAsync(NpgsqlConnection conn, NpgsqlTransaction tx, InventoryDocument doc, MatchHints hints, CancellationToken ct)
+    /// <summary>What this inventory says about the device's identity.</summary>
+    public static Zentriq.Infrastructure.Identity.IdentityEvidence Evidence(InventoryDocument doc, MatchHints hints) => new()
     {
-        if (hints.PreferredAssetId is { } pref && await ActiveAsync(conn, tx, pref, ct)) return pref;
+        AgentId = hints.AgentId,
+        SmbiosUuid = doc.Device.SmbiosUuid,
+        Serial = HardwareProfiles.Clean(doc.Device.SerialNumber),
+        Manufacturer = doc.Device.Manufacturer,
+        Model = doc.Device.Model,
+        Macs = doc.Network.Select(n => n.Mac).OfType<string>().Distinct().ToList(),
+        Hostname = doc.Device.Hostname,
+        Fqdn = doc.Device.Fqdn,
+        Ip = hints.Ip,
+        Inventoried = true,
+    };
 
-        var ids = new List<(string Kind, string Value)>();
-        if (hints.AgentId is { } agent) ids.Add(("agent_id", agent.ToString("D")));
-        if (doc.Device.SmbiosUuid is { } uuid) ids.Add(("smbios_uuid", uuid));
-        if (HardwareProfiles.Clean(doc.Device.SerialNumber) is { } serial && serial.Length >= 4) ids.Add(("serial", Key(doc.Device.Manufacturer, serial)));
-        foreach (var mac in doc.Network.Select(n => n.Mac).Where(m => m is not null).Distinct()) ids.Add(("mac", mac!));
-        foreach (var (kind, value) in ids)
-        {
-            await using var cmd = new NpgsqlCommand("""
-                SELECT a.id FROM zentriq.asset_identifiers i JOIN zentriq.assets a ON a.id = i.asset_id
-                 WHERE i.kind = @k AND i.value = @v AND a.status = 'active' LIMIT 1 FOR UPDATE OF a
-                """, conn, tx);
-            cmd.Parameters.AddWithValue("k", kind);
-            cmd.Parameters.AddWithValue("v", value);
-            if (await cmd.ExecuteScalarAsync(ct) is Guid g) return g;
-        }
+    private static async Task<Zentriq.Infrastructure.Identity.IdentityDecision> MatchAsync(NpgsqlConnection conn, NpgsqlTransaction tx, InventoryDocument doc, MatchHints hints,
+        Zentriq.Infrastructure.Identity.IdentityEvidence evidence, CancellationToken ct)
+    {
+        var decision = await Zentriq.Infrastructure.Identity.AssetIdentityStore.ResolveAsync(conn, tx, evidence, hints.PreferredAssetId, ct);
+        if (decision.AssetId is not null || decision.Outcome == "ambiguous") return decision;
         // An item added to stock / on order before Zentriq saw it (Asset Lifecycle), recognised by its serial number.
-        if (await Zentriq.Infrastructure.Lifecycle.LifecycleStore.MatchStockAsync(conn, tx, HardwareProfiles.Clean(doc.Device.SerialNumber), ct) is Guid stock) return stock;
-
-        var name = doc.Device.Fqdn ?? doc.Device.Hostname;
-        await using (var byName = new NpgsqlCommand("""
-            SELECT id FROM zentriq.assets
-             WHERE status = 'active' AND @n::text IS NOT NULL
-               AND (lower(fqdn) = lower(@n) OR lower(hostname) = lower(split_part(@n, '.', 1)))
-             ORDER BY (lower(fqdn) = lower(@n)) DESC NULLS LAST, last_seen_at DESC LIMIT 1 FOR UPDATE
-            """, conn, tx))
-        {
-            byName.Parameters.Add(Text("n", name));
-            if (name is not null && await byName.ExecuteScalarAsync(ct) is Guid g) return g;
-        }
-
-        if (hints.Ip is { } ip)
-        {
-            await using var byIp = new NpgsqlCommand("SELECT id FROM zentriq.assets WHERE status = 'active' AND primary_ip = @ip ORDER BY last_seen_at DESC LIMIT 1 FOR UPDATE", conn, tx);
-            byIp.Parameters.Add(new NpgsqlParameter("ip", NpgsqlDbType.Inet) { Value = ip });
-            if (await byIp.ExecuteScalarAsync(ct) is Guid g) return g;
-        }
-        return null;
+        if (await Zentriq.Infrastructure.Lifecycle.LifecycleStore.MatchStockAsync(conn, tx, HardwareProfiles.Clean(doc.Device.SerialNumber), ct) is Guid stock)
+            return decision with { Outcome = "matched", AssetId = stock, Confidence = Zentriq.Infrastructure.Identity.AssetIdentity.SerialWeight, Reasons = ["serial number of an item in stock (Asset Lifecycle)"] };
+        return decision;
     }
 
-    private static async Task<bool> ActiveAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, CancellationToken ct)
-    {
-        await using var cmd = new NpgsqlCommand("SELECT 1 FROM zentriq.assets WHERE id = @id AND status = 'active' FOR UPDATE", conn, tx);
-        cmd.Parameters.AddWithValue("id", id);
-        return await cmd.ExecuteScalarAsync(ct) is not null;
-    }
 
     private static async Task UpdateAssetAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, InventoryDocument doc, MatchHints hints, CancellationToken ct)
     {
@@ -423,7 +426,8 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         return string.Join(":", Enumerable.Range(0, 6).Select(i => hex.Substring(i * 2, 2).ToUpperInvariant()));
     }
 
-    private static async Task AddIdentifiersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, InventoryDocument doc, MatchHints hints, CancellationToken ct)
+    private static async Task AddIdentifiersAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, InventoryDocument doc, MatchHints hints,
+        Zentriq.Infrastructure.Identity.IdentityDecision decision, CancellationToken ct)
     {
         var ids = new List<(string, string)>();
         if (hints.AgentId is { } a) ids.Add(("agent_id", a.ToString("D")));
@@ -431,14 +435,9 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         if (HardwareProfiles.Clean(doc.Device.SerialNumber) is { } s && s.Length >= 4) ids.Add(("serial", Key(doc.Device.Manufacturer, s)));
         foreach (var m in doc.Network.Select(n => n.Mac).Where(m => m is not null).Distinct().Take(16)) ids.Add(("mac", m!));
         if (doc.Device.Fqdn is { } f) ids.Add(("hostname_fqdn", f.ToLowerInvariant()));
-        foreach (var (kind, value) in ids)
-        {
-            await using var cmd = new NpgsqlCommand("INSERT INTO zentriq.asset_identifiers (asset_id, kind, value) VALUES (@a, @k, @v) ON CONFLICT (kind, value) DO NOTHING", conn, tx);
-            cmd.Parameters.AddWithValue("a", id);
-            cmd.Parameters.AddWithValue("k", kind);
-            cmd.Parameters.AddWithValue("v", Trunc(value, 300)!);
-            await cmd.ExecuteNonQueryAsync(ct);
-        }
+        // Build 181: identities carry when they were last seen; an adapter moved to this device follows it.
+        var strong = decision.Considered.Any(m => m.AssetId == id && m.Strong);
+        await Zentriq.Infrastructure.Identity.AssetIdentityStore.ObserveIdentifiersAsync(conn, tx, id, ids, strong, doc.Source, ct);
     }
 
     /// <summary>Serial numbers are only unique per manufacturer.</summary>

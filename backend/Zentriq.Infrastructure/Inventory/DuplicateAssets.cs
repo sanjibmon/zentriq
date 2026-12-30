@@ -4,7 +4,8 @@ namespace Zentriq.Infrastructure.Inventory;
 
 /// <summary>
 /// Finds devices recorded more than once (same host name, serial number or network adapter) and merges them into one
-/// record. The newest information wins: the record kept carries the most recent address, name and last-seen time.
+/// record. Since build 181 only groups linked by strong evidence are merged automatically; a shared name alone is a
+/// candidate for the administrator's review, and different hardware UUIDs or an administrator's decision keep records apart. The newest information wins: the record kept carries the most recent address, name and last-seen time.
 /// When an older record holds the device's collected inventory (agent or credentialed scan), that record is the one
 /// kept, so hardware/software history is not lost. Merged records stay as "duplicate" (hidden, pointing to the kept one).
 /// </summary>
@@ -13,7 +14,10 @@ public static class DuplicateAssets
     public sealed record Member(Guid Id, string? Hostname, string? Ip, string? Serial, string? Mac, string Source, string InventoryStatus,
         DateTimeOffset LastSeenAt, DateTimeOffset FirstSeenAt, string? DeviceType, bool HasAgent);
 
-    public sealed record Group(Member Keep, IReadOnlyList<Member> Merge, IReadOnlyList<string> Reasons);
+    /// <param name="Automatic">Every link in the group is strong evidence (same serial number, same globally unique
+    /// adapter, an address that is another adapter of the device): merged by the automatic clean-up. Groups linked only
+    /// by a name go to the administrator's review instead (build 181).</param>
+    public sealed record Group(Member Keep, IReadOnlyList<Member> Merge, IReadOnlyList<string> Reasons, bool Automatic = true);
 
     private static readonly string[] GenericNames = ["localhost", "unknown", "android", "iphone", "ipad", "printer", "default", "none"];
 
@@ -21,7 +25,7 @@ public static class DuplicateAssets
     public static async Task<List<Group>> FindAsync(NpgsqlConnection conn, CancellationToken ct, NpgsqlTransaction? tx = null)
     {
         var members = new Dictionary<Guid, Member>();
-        var edges = new List<(Guid A, Guid B, string Reason)>();
+        var edges = new List<(Guid A, Guid B, string Reason, bool Strong)>();
         await using (var cmd = new NpgsqlCommand("""
             -- Addresses of the adapters of inventoried devices (agent or credentialed scan), when only one device has the
             -- address (shared virtual addresses such as 172.17.0.1 or 192.168.56.1 are left out).
@@ -35,6 +39,7 @@ public static class DuplicateAssets
                  GROUP BY v HAVING count(DISTINCT x.id) = 1),
             a AS (
                 SELECT x.id, x.hostname, host(x.primary_ip) AS ip, x.serial_number, x.mac_address, x.source, x.inventory_status, x.last_seen_at, x.first_seen_at, x.device_type,
+                       (SELECT upper(hw.smbios_uuid) FROM zentriq.hardware_inventory hw WHERE hw.asset_id = x.id AND length(hw.smbios_uuid) >= 32) AS uuid,
                        NULLIF(lower(split_part(COALESCE(NULLIF(btrim(x.hostname), ''), x.fqdn), '.', 1)), '') AS h,
                        CASE WHEN length(btrim(x.serial_number)) >= 5
                              AND upper(btrim(x.serial_number)) NOT IN ('TO BE FILLED BY O.E.M.','DEFAULT STRING','SYSTEM SERIAL NUMBER','CHASSIS SERIAL NUMBER',
@@ -57,7 +62,13 @@ public static class DuplicateAssets
                         WHEN y.ip_owner = x.id THEN 'address ' || y.ip || ' is another adapter of ' || COALESCE(x.hostname, x.ip)
                         ELSE 'same name ' || x.h END,
                    x.hostname, x.ip, x.serial_number, x.mac_address::text, x.source, x.inventory_status, x.last_seen_at, x.first_seen_at, x.device_type, x.has_agent,
-                   y.hostname, y.ip, y.serial_number, y.mac_address::text, y.source, y.inventory_status, y.last_seen_at, y.first_seen_at, y.device_type, y.has_agent
+                   y.hostname, y.ip, y.serial_number, y.mac_address::text, y.source, y.inventory_status, y.last_seen_at, y.first_seen_at, y.device_type, y.has_agent,
+                   -- Strong evidence is merged automatically; a shared name alone is only a candidate for review (build 181).
+                   CASE WHEN x.sn IS NOT NULL AND x.sn = y.sn THEN true
+                        WHEN x.mac IS NOT NULL AND x.mac = y.mac THEN true
+                        WHEN x.ip_owner = y.id THEN x.mac IS NULL AND (x.h IS NULL OR x.h = y.h)
+                        WHEN y.ip_owner = x.id THEN y.mac IS NULL AND (y.h IS NULL OR y.h = x.h)
+                        ELSE false END
               FROM a x JOIN a y ON x.id < y.id
                AND ((x.h IS NOT NULL AND x.h = y.h AND NOT (x.h = ANY(@generic)))
                     OR (x.sn IS NOT NULL AND x.sn = y.sn)
@@ -66,6 +77,11 @@ public static class DuplicateAssets
              -- Two different serial numbers, or two agents both checking in, are two devices that share a name.
              WHERE NOT (x.sn IS NOT NULL AND y.sn IS NOT NULL AND x.sn <> y.sn)
                AND NOT (x.live_agent AND y.live_agent)
+               -- Two different hardware UUIDs are two machines; pairs an administrator called different devices stay apart.
+               AND NOT (x.uuid IS NOT NULL AND y.uuid IS NOT NULL AND x.uuid <> y.uuid)
+               AND NOT EXISTS (SELECT 1 FROM zentriq.asset_identity_reviews v
+                                WHERE v.status IN ('distinct','replacement','dismissed') AND v.other_asset_id IS NOT NULL
+                                  AND LEAST(v.asset_id, v.other_asset_id) = LEAST(x.id, y.id) AND GREATEST(v.asset_id, v.other_asset_id) = GREATEST(x.id, y.id))
              LIMIT 20000
             """, conn, tx))
         {
@@ -79,24 +95,45 @@ public static class DuplicateAssets
                 var b = r.GetGuid(1);
                 members[a] = Read(3, a);
                 members[b] = Read(13, b);
-                edges.Add((a, b, r.GetString(2)));
+                edges.Add((a, b, r.GetString(2), r.GetBoolean(23)));
             }
         }
 
         // Union-find: A~B and B~C are one device.
         var parent = members.Keys.ToDictionary(k => k, k => k);
         Guid Root(Guid g) { while (parent[g] != g) { parent[g] = parent[parent[g]]; g = parent[g]; } return g; }
-        foreach (var (a, b, _) in edges) { var ra = Root(a); var rb = Root(b); if (ra != rb) parent[ra] = rb; }
+        foreach (var (a, b, _, _) in edges) { var ra = Root(a); var rb = Root(b); if (ra != rb) parent[ra] = rb; }
         var groups = new List<Group>();
         foreach (var set in members.Values.GroupBy(m => Root(m.Id)))
         {
             var list = set.ToList();
             var keep = ChooseKeep(list);
             var ids = list.Select(m => m.Id).ToHashSet();
-            var reasons = edges.Where(e => ids.Contains(e.A)).Select(e => e.Reason).Distinct().ToList();
-            groups.Add(new Group(keep, list.Where(m => m.Id != keep.Id).OrderByDescending(m => m.LastSeenAt).ToList(), reasons));
+            var groupEdges = edges.Where(e => ids.Contains(e.A)).ToList();
+            var reasons = groupEdges.Select(e => e.Reason).Distinct().ToList();
+            // Automatic only when every member is linked to the group by strong evidence alone.
+            var strongParent = list.ToDictionary(m => m.Id, m => m.Id);
+            Guid SRoot(Guid g) { while (strongParent[g] != g) { strongParent[g] = strongParent[strongParent[g]]; g = strongParent[g]; } return g; }
+            foreach (var e in groupEdges.Where(e => e.Strong)) { var ra = SRoot(e.A); var rb = SRoot(e.B); if (ra != rb) strongParent[ra] = rb; }
+            var automatic = list.Select(m => SRoot(m.Id)).Distinct().Count() == 1;
+            groups.Add(new Group(keep, list.Where(m => m.Id != keep.Id).OrderByDescending(m => m.LastSeenAt).ToList(), reasons, automatic));
         }
         return groups.OrderByDescending(g => g.Keep.LastSeenAt).ToList();
+    }
+
+    /// <summary>
+    /// Build 181: groups linked only by weak evidence (a shared name) become duplicate candidates for the administrator's
+    /// review instead of being merged. Returns the number of new review items.
+    /// </summary>
+    public static async Task<int> QueueReviewsAsync(NpgsqlConnection conn, IReadOnlyList<Group> groups, CancellationToken ct)
+    {
+        var n = 0;
+        foreach (var g in groups.Where(g => !g.Automatic))
+            foreach (var m in g.Merge)
+                if (await Zentriq.Infrastructure.Identity.AssetIdentityStore.AddReviewAsync(conn, null, "duplicate_candidate", g.Keep.Id, m.Id,
+                        $"possibly the same device: {string.Join("; ", g.Reasons)} (not merged automatically: the evidence is not conclusive)", null, "duplicates", ct))
+                    n++;
+        return n;
     }
 
     /// <summary>The record to keep: one with collected inventory if any (its history stays), then the most recently seen.</summary>
@@ -173,6 +210,18 @@ public static class DuplicateAssets
             INSERT INTO zentriq.asset_contract_assets (contract_id, asset_id) SELECT contract_id, @k FROM zentriq.asset_contract_assets WHERE asset_id = ANY(@d) ON CONFLICT DO NOTHING;
             UPDATE zentriq.asset_lifecycle_events SET asset_id = @k WHERE asset_id = ANY(@d);
             UPDATE zentriq.assets SET merged_into = @k WHERE merged_into = ANY(@d);
+            -- Build 181: the address history follows, and review items about these records are settled.
+            INSERT INTO zentriq.asset_address_history (asset_id, ip, mac_address, interface, source, first_seen, last_seen, sightings)
+            SELECT @k, ip, mac_address, interface, source, first_seen, last_seen, sightings FROM zentriq.asset_address_history WHERE asset_id = ANY(@d)
+            ON CONFLICT (asset_id, ip, mac_address) DO UPDATE SET first_seen = LEAST(asset_address_history.first_seen, EXCLUDED.first_seen),
+                   last_seen = GREATEST(asset_address_history.last_seen, EXCLUDED.last_seen), sightings = asset_address_history.sightings + EXCLUDED.sightings;
+            UPDATE zentriq.asset_identity_reviews SET status = 'merged', decided_at = now()
+             WHERE status = 'open' AND ((asset_id = @k AND other_asset_id = ANY(@d)) OR (other_asset_id = @k AND asset_id = ANY(@d)) OR (asset_id = ANY(@d) AND other_asset_id = ANY(@d)));
+            UPDATE zentriq.asset_identity_reviews SET status = 'resolved', decided_at = now(), note = 'record merged into another'
+             WHERE status = 'open' AND (asset_id = ANY(@d) OR other_asset_id = ANY(@d));
+            INSERT INTO zentriq.asset_changes (asset_id, kind, change, component, item, old_value, new_value, source)
+            SELECT @k, 'identity', 'merged', 'Identity', 'Duplicate record merged', COALESCE(d.hostname, host(d.primary_ip), d.id::text), d.id::text, 'duplicates'
+              FROM zentriq.assets d WHERE d.id = ANY(@d) AND d.status = 'active';
             UPDATE zentriq.assets SET status = 'duplicate', merged_into = @k, updated_at = now(), row_version = row_version + 1
              WHERE id = ANY(@d) AND status = 'active';
             """, conn, tx);

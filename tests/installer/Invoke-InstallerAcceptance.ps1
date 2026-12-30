@@ -461,6 +461,82 @@ if (-not $installed) {
             "kept $kb KB while the server was down, sent on reconnect; health $($a.healthStatus), sync $($a.sync), $($warns.Count) warning(s) [$($warns -join '; ')]; collect $($a.report.lastCollectMs) ms; summary $($sum.registered) registered / $($sum.online) online / $($sum.unhealthy) unhealthy; identity serial=$($id.serialNumber) uuid=$($id.smbiosUuid)"
         } | Out-Null
     } else { Record 'T119' 'Endpoint agent health and offline buffering' 'BLOCKED' 'agent install failed' }
+
+    # ---- T120: asset identity, deduplication, history, relationships, scores, reconciliation review (build 181, Phase 7) ----
+    if ($agentInstalled) {
+        Check 'T120' 'Asset identity: repeated scans update the existing asset; history, relationships and scores; ambiguous matches reviewed, not merged' {
+            $s = Login
+            $agentRow = @(Api GET '/agents' -Session $s) | Where-Object { $_.id -eq $script:agentId } | Select-Object -First 1
+            $assetId = $agentRow.assetId
+            Assert $assetId 'the agent has no asset'
+            $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
+            $before = (Api GET '/assets/summary' -Session $s).total
+            function Scan-Once($Name, $Creds) {
+                $body = @{ name = $Name; scanType = 'single'; targetsText = $ip; snmpPublic = $false }
+                if ($Creds) { $body.credentialIds = @($Creds) }
+                $sc = Api POST '/discovery/scans' $body -Session $s
+                $deadline = (Get-Date).AddMinutes(6)
+                do { Start-Sleep 4; $d = Api GET "/discovery/scans/$($sc.id)" -Session $s } while ($d.scan.status -in 'queued', 'running' -and (Get-Date) -lt $deadline)
+                return (Api GET "/discovery/scans/$($sc.id)/results" -Session $s).items | Select-Object -First 1
+            }
+            # Two discovery scans without credentials and one with the WinRM credential: the agent's asset each time.
+            $r1 = Scan-Once 'ci-identity-1' $null
+            $r2 = Scan-Once 'ci-identity-2' $null
+            $results = @($r1, $r2)
+            if ($script:ciCred) { $results += Scan-Once 'ci-identity-winrm' $script:ciCred }
+            foreach ($r in $results) { Assert ($r.assetId -eq $assetId) "scan $($r.status) matched $($r.assetId), not the agent's asset $assetId ($($r.detail))" }
+            $after = (Api GET '/assets/summary' -Session $s).total
+            Assert ($after -eq $before) "repeated scans changed the asset count $before -> $after"
+
+            # Identity, address history, scores (each with its reasons).
+            $idn = Api GET "/assets/$assetId/identity" -Session $s
+            Assert ($idn.identity.decision.outcome -eq 'matched') "last identity decision: $($idn.identity.decision | ConvertTo-Json -Compress)"
+            $kinds = @($idn.identity.identifiers | ForEach-Object kind)
+            Assert ($kinds -contains 'agent_id' -and ($kinds -contains 'smbios_uuid' -or $kinds -contains 'serial')) "identities: $($kinds -join ',')"
+            Assert (@($idn.identity.addresses | Where-Object { $_.ip -eq $ip }).Count -ge 1) "address $ip not in the history"
+            foreach ($k in 'identification', 'completeness', 'freshness', 'agentHealth') {
+                $sc = $idn.scores.$k
+                Assert ($null -ne $sc -and @($sc.reasons).Count -ge 1) "score $k without reasons: $($sc | ConvertTo-Json -Compress)"
+            }
+            Assert ($idn.scores.identification.value -ge 85) "identification $($idn.scores.identification.value): $(@($idn.scores.identification.reasons) -join '; ')"
+            $tl = @(Api GET "/assets/$assetId/timeline?limit=500" -Session $s)
+            Assert (@($tl | Where-Object { $_.item -eq 'First discovered' }).Count -eq 1) 'timeline has no first discovery'
+            Assert (@($tl | Where-Object { $_.kind -eq 'agent' }).Count -ge 1) 'timeline has no agent entry'
+            $rel = Api GET "/assets/$assetId/relationships" -Session $s
+            Assert (@($rel.agents).Count -ge 1 -and $rel.software.count -gt 5 -and @($rel.interfaces).Count -ge 1) "relationships: agents $(@($rel.agents).Count), software $($rel.software.count), interfaces $(@($rel.interfaces).Count)"
+
+            # Two records that share only a name: a review item, never an automatic merge; the decision is audited and kept.
+            $tA = Api POST '/assets' @{ hostname = 'CI-TWIN-181'; ip = '10.250.18.1'; deviceType = 'desktop'; criticality = 'Low' } -Session $s
+            $tB = Api POST '/assets' @{ hostname = 'ci-twin-181'; ip = '10.250.18.2'; deviceType = 'desktop'; criticality = 'Low' } -Session $s
+            try {
+                $dups = Api GET '/assets/duplicates' -Session $s
+                $g = @($dups.groups | Where-Object { @($_.keep.id) + @($_.merge | ForEach-Object id) -contains $tA.id })
+                Assert ($g.Count -eq 1 -and -not $g[0].automatic) "name-only group: $($g | ConvertTo-Json -Depth 4 -Compress)"
+                $chk = Api POST '/reconciliation/check' -Session $s
+                $open = @(Api GET '/reconciliation/reviews?status=open' -Session $s) | Where-Object { $_.kind -eq 'duplicate_candidate' -and (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
+                Assert (@($open).Count -eq 1) "review for the twins: $(@($open).Count) ($($chk.message))"
+                $dec = Api POST "/reconciliation/reviews/$($open[0].id)/decide" @{ decision = 'distinct'; note = 'ci: two kiosks' } -Session $s
+                $again = Api POST '/reconciliation/check' -Session $s
+                $still = @(Api GET '/reconciliation/reviews?status=open' -Session $s) | Where-Object { (@($_.asset.id, $_.other.id) -contains $tA.id) -and (@($_.asset.id, $_.other.id) -contains $tB.id) }
+                Assert (@($still).Count -eq 0) 'the decision was asked again'
+                $aud = Api GET '/audit?action=asset.identity_review&pageSize=5' -Session $s
+                Assert ($aud.total -ge 1) 'asset.identity_review not in the audit log'
+                $a1 = Api GET "/assets/$($tA.id)" -Session $s
+                $a2 = Api GET "/assets/$($tB.id)" -Session $s
+                Assert ($a1.status -eq 'active' -and $a2.status -eq 'active') "twins after the decision: $($a1.status) / $($a2.status)"
+                $hist = @(Api GET "/assets/$($tB.id)/timeline?kind=identity" -Session $s) + @(Api GET "/assets/$($tA.id)/timeline?kind=identity" -Session $s)
+                Assert (@($hist | Where-Object { $_.change -eq 'reviewed' }).Count -ge 1) 'the review is not in the device history'
+            } finally {
+                Api POST '/assets/delete' @{ ids = @($tA.id, $tB.id) } -Session $s | Out-Null
+            }
+
+            # Reconciliation dashboard.
+            $sum = Api GET '/reconciliation/summary?days=7' -Session $s
+            foreach ($k in 'new', 'updated', 'duplicates', 'unknown', 'ip_changes', 'hardware_changes', 'stale') { Assert ($null -ne $sum.counts.$k) "summary without $k" }
+            foreach ($l in 'new', 'updated', 'unknown', 'ip_changes', 'hardware_changes', 'stale', 'reviews') { $null = Api GET "/reconciliation/lists/$($l)?days=7" -Session $s }
+            "$(@($results).Count) scans matched the agent's asset; assets $before -> $after; identities $($kinds -join ', '); scores identification $($idn.scores.identification.value), completeness $($idn.scores.completeness.value), freshness $($idn.scores.freshness.value), agent $($idn.scores.agentHealth.value); timeline $(@($tl).Count) entries; name-only twins reviewed (distinct, not asked again); summary new $($sum.counts.new) / reviews $($sum.counts.duplicates) / stale $($sum.counts.stale)"
+        } | Out-Null
+    } else { Record 'T120' 'Asset identity and reconciliation' 'BLOCKED' 'agent install failed' }
     Check 'T27' 'Agent port serves only the agent API and requires a client certificate' {
         $r1 = Invoke-WebRequest 'https://localhost:8444/' -SkipHttpErrorCheck
         $r2 = Invoke-WebRequest 'https://localhost:8444/api/v1/setup/status' -SkipHttpErrorCheck
