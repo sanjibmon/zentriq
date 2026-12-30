@@ -56,7 +56,7 @@ endpoint identity (agent ID, certificate thumbprint, serial number, SMBIOS UUID)
 server cannot be reached and send it on reconnect, and accept only update orders signed by this server's agent CA.
 Health changes are audited as `agent.health`. Details: [agents-and-agentless.md](agents-and-agentless.md#agent-dashboard-health-and-inventory-synchronisation-build-180).
 
-**Asset identity and reconciliation (build 181).** Every observation (agent, credentialed scan, discovery) is matched
+**Asset identity and reconciliation (build 184).** Every observation (agent, credentialed scan, discovery) is matched
 to one record by weighing agent identity, hardware UUID, serial, adapters, make and model, name and address; an IP
 address alone never identifies a known device, and unclear evidence goes to review instead of being merged.
 *Asset Reconciliation* shows new and updated assets, duplicate candidates, unknown devices, changed IPs and hardware

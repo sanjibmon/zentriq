@@ -1,4 +1,4 @@
-# Asset identity, deduplication and reconciliation (build 181)
+# Asset identity, deduplication and reconciliation (build 184)
 
 Zentriq keeps **one record per physical or virtual device**, whichever way the device was seen: by the endpoint agent,
 by a credentialed scan (WinRM, SSH, SNMP), by a discovery scan without credentials, from Active Directory or from a
@@ -63,8 +63,8 @@ The decision and its reasons are stored on the record (*Device › Identity & hi
 
 ## Duplicates
 
-The duplicate check (every 30 minutes, and *Asset Reconciliation › Check now*) finds records that are probably the
-same device:
+The duplicate check (every 30 minutes, or on request with `POST /api/v1/reconciliation/check`) finds records that
+are probably the same device:
 
 * **Conclusive evidence** (same serial number, same globally unique adapter, or an address that is another adapter of
   an inventoried device): merged automatically when *Merge duplicates with conclusive evidence automatically* is on
