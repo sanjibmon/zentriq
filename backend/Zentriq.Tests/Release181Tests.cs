@@ -341,3 +341,59 @@ public sealed class Release181DatabaseTests : IAsyncLifetime
         Assert.NotEmpty(await ReconciliationStore.ListAsync(c, "new", 7, 14, 50, default));
     }
 }
+
+/// <summary>
+/// Live (Linux CI job): the SSH targets all answer on one address (127.0.0.1, one port each). Each distribution is
+/// inventoried twice over SSH and stored: one asset per machine, the second pass updates them, and the shared address
+/// never merges two machines. Results go to ssh-identity.md next to ssh-inventory.md.
+/// </summary>
+public sealed class Release181SshIdentityLiveTests : IAsyncLifetime
+{
+    private readonly TestDatabase _db = new();
+    public async Task InitializeAsync()
+    {
+        await _db.InitializeAsync();
+        if (Environment.GetEnvironmentVariable("ZENTRIQ_TEST_PG") is { Length: > 0 })
+            await new SqlMigrator(NullLogger<SqlMigrator>.Instance).MigrateAsync(_db.OwnerConnection, _db.App, "1.1.0-test");
+    }
+    public Task DisposeAsync() => _db.DisposeAsync();
+
+    private static LicenseStatus Trial() => new(LicenseMode.Trial, "trial", null, 14, ["*"], new Dictionary<string, int> { ["devices"] = 500 }, null, null);
+
+    [SshTargetsFact]
+    public async Task Machines_behind_one_address_stay_separate_and_repeated_scans_update_them()
+    {
+        var targets = (Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SSH") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(t => { var kv = t.Split('='); var hp = kv[1].Split(':'); return (Name: kv[0], Host: hp[0], Port: int.Parse(hp[1])); }).ToList();
+        await using var ds = NpgsqlDataSource.Create(_db.AppConnection);
+        await using var c = await ds.OpenConnectionAsync();
+        var store = new InventoryStore(new LicensingService(null!, null!, null!, null!, null!));
+        var report = new List<string>();
+        var ids = new Dictionary<string, Guid>();
+        for (var pass = 1; pass <= 2; pass++)
+            foreach (var (name, host, port) in targets)
+            {
+                var cred = new Zentriq.Worker.Agentless.ScanCredential(Guid.NewGuid(), "ci-ssh", "ssh_password", Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SSH_USER") ?? "zqscan",
+                    new Zentriq.Infrastructure.Secrets.CredentialSecret { Password = Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SSH_PASS") },
+                    JsonDocument.Parse(name == "runner" ? $"{{\"port\":{port},\"sudo\":true}}" : $"{{\"port\":{port}}}").RootElement, []);
+                var doc = await Zentriq.Worker.Agentless.SshCollector.CollectAsync(ds, host, cred, TimeSpan.FromSeconds(20), "1.1.1.181", default);
+                var r = await store.ApplyAsync(c, doc, new MatchHints(Ip: IPAddress.Parse(host)), Trial(), default);
+                Assert.NotNull(r.AssetId);
+                await using var q = new NpgsqlCommand("SELECT identity->>'outcome', identity->>'confidence', identity->'reasons'->>0 FROM zentriq.assets WHERE id = @a", c);
+                q.Parameters.AddWithValue("a", r.AssetId!.Value);
+                await using var rd = await q.ExecuteReaderAsync();
+                await rd.ReadAsync();
+                var line = $"pass {pass} {name} ({doc.Device.Hostname}, {host}:{port}): {(r.Created ? "created" : "updated")} {r.AssetId.Value.ToString()[..8]}, {rd.GetString(0)} {rd.GetString(1)} % ({(rd.IsDBNull(2) ? "" : rd.GetString(2))})";
+                report.Add(line);
+                if (pass == 1) { Assert.True(r.Created, line); ids[name] = r.AssetId.Value; }
+                else Assert.Equal((ids[name], false), (r.AssetId.Value, r.Created));
+            }
+        Assert.Equal(targets.Count, ids.Values.Distinct().Count());
+        Assert.Equal((long)targets.Count, Convert.ToInt64(await new NpgsqlCommand("SELECT count(*) FROM zentriq.assets WHERE status = 'active'", c).ExecuteScalarAsync()));
+        Assert.True(targets.Count >= 4, string.Join(" | ", report));
+        if (Environment.GetEnvironmentVariable("ZENTRIQ_TEST_SSH_REPORT") is { Length: > 0 } path)
+            await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(path)!, "ssh-identity.md"),
+                $"# Live SSH identity (build 181)\n\n{targets.Count} machines behind one address (127.0.0.1), each inventoried twice over SSH: {ids.Values.Distinct().Count()} assets, no duplicates, no merges.\n\n"
+                + string.Join("\n", report.Select(r => "- PASS " + r)) + "\n");
+    }
+}

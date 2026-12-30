@@ -202,7 +202,7 @@ jobs:
         if: always()
         run: |
           d="$RUNNER_TEMP/logs"; mkdir -p "$d"
-          cp build.log test.log license-server-test.log mesh.log snmp.log ssh-targets.log ssh-inventory.md ai-setup.log ai-detection.md linux-agent-build.log linux-agent-distros.log linux-agent-distros.md linux-app-control.log linux-app-control.md npm-audit.log "$d/" 2>/dev/null || true
+          cp build.log test.log license-server-test.log mesh.log snmp.log ssh-targets.log ssh-inventory.md ssh-identity.md ai-setup.log ai-detection.md linux-agent-build.log linux-agent-distros.log linux-agent-distros.md linux-app-control.log linux-app-control.md npm-audit.log "$d/" 2>/dev/null || true
           if [ -d "$RUNNER_TEMP/linux-agent/results" ]; then cp -r "$RUNNER_TEMP/linux-agent/results" "$d/linux-agent-results"; fi
           cp frontend/build.log "$d/console.log" 2>/dev/null || true
           if [ -d frontend/dist ]; then cp -r frontend/dist "$d/dist"; fi
