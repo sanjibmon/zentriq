@@ -8,7 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
-    css: false,
+    // CSS is not processed in tests, except tokens.css, which the token test reads as text (?raw).
+    css: { include: [/tokens\.css/] },
     reporters: ['default', 'junit'],
     outputFile: { junit: 'test-results/frontend-junit.xml' },
   },
