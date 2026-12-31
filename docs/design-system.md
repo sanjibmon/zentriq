@@ -45,7 +45,7 @@ Components use semantic tokens, never these primitives directly.
 | `--zq-rail-bg` | `#17334B` | `#08131E` | Navigation rail |
 | `--zq-success` / `-soft` / `-solid` | `#17703F` / `#E3F4EA` / `#1E8A4F` | `#4CC38A` / `#12301F` / `#2E9E66` | Success |
 | `--zq-warning` … | `#8A5409` / `#FBF0DC` / `#C27C12` | `#E5A94A` / `#36280F` / `#C98A1E` | Warning |
-| `--zq-critical` … | `#B3261E` / `#FBE6E4` / `#C9372C` | `#F2786E` / `#3A1714` / `#D9493D` | Critical, destructive |
+| `--zq-critical` … | `#B3261E` / `#FBE6E4` / `#C9372C` | `#F2786E` / `#3A1714` / `#C0392B` | Critical, destructive |
 | `--zq-info` … | `#1F5FA8` / `#E4EEFA` / `#2879C7` | `#7DB4F0` / `#132A44` / `#3487D6` | Information |
 | `--zq-pending` … | `#5B4BB7` / `#ECEAFB` / `#6E5DD3` | `#A99CF2` / `#231F45` / `#7D6CE0` | Pending, queued |
 | `--zq-neutral` … | `#4D6072` / `#E9EEF3` / `#7A8B9A` | `#A9B8C6` / `#1D3145` / `#6F8497` | Neutral, unknown |
@@ -143,7 +143,7 @@ Breakpoints: mobile below 640 px, tablet 640–1023 px, laptop 1024–1439 px, d
 ## Accessibility (WCAG 2.2 AA)
 
 - Text contrast 4.5:1 (normal text) and 3:1 (control borders, focus ring, non-text indicators), checked for both themes
-  by `src/design/tokens.test.ts` (26 pairs) and in the browser by axe-core in CI.
+  by `src/design/tokens.test.ts` (28 pairs) and in the browser by axe-core in CI.
 - Visible focus: a 2 px ring (`--zq-focus-ring`) on buttons, tabs, links and switches; inputs show a focus border and halo.
 - Status is never colour alone: every badge and pill has text; the unknown status uses an outline dot.
 - Dialogs: `aria-modal`, labelled by their title, focus moved in and returned, Tab trapped, Escape closes.

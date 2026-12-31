@@ -124,7 +124,8 @@ export function Alert({ tone = 'info', title, children, icon }: { tone?: AlertTo
 
 export interface TabItem { id: string; label: ReactNode; count?: number; disabled?: boolean }
 /**
- * Tab bar with the WAI-ARIA tabs pattern (arrow keys, Home, End). It only reports the chosen tab; pages keep their
+ * Tab bar with the WAI-ARIA tabs pattern (arrow keys, Home, End). Pass `idPrefix` when the content is rendered in
+ * TabPanel elements with the same prefix (then each tab points at its panel with aria-controls). It only reports the chosen tab; pages keep their
  * own state and content, so their behaviour and addresses do not change. The look matches the existing `.tabs`.
  */
 export function Tabs({ tabs, value, onChange, label, variant = 'segmented', idPrefix }: {
@@ -153,7 +154,7 @@ export function Tabs({ tabs, value, onChange, label, variant = 'segmented', idPr
         const on = t.id === value;
         return (
           <button key={t.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`${prefix}-tab-${t.id}`} aria-selected={on}
-            aria-controls={`${prefix}-panel-${t.id}`} tabIndex={on ? 0 : -1} disabled={t.disabled} className={on ? 'on' : undefined} onClick={() => onChange(t.id)}>
+            aria-controls={idPrefix ? `${prefix}-panel-${t.id}` : undefined} tabIndex={on ? 0 : -1} disabled={t.disabled} className={on ? 'on' : undefined} onClick={() => onChange(t.id)}>
             {t.label}{t.count !== undefined && <span className="cnt">{t.count.toLocaleString()}</span>}
           </button>
         );

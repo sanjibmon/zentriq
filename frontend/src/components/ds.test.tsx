@@ -126,6 +126,14 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: /Hardware/ })).toHaveAttribute('tabindex', '-1');
   });
 
+  it('points tabs at their panels only when panels exist', () => {
+    const { unmount } = render(<Tabs label="A" tabs={tabs} value="a" onChange={() => undefined} />);
+    expect(screen.getByRole('tab', { name: 'Overview' })).not.toHaveAttribute('aria-controls');
+    unmount();
+    render(<Tabs label="B" idPrefix="dev" tabs={tabs} value="a" onChange={() => undefined} />);
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-controls', 'dev-panel-a');
+  });
+
   it('moves with arrow keys, skipping disabled tabs', async () => {
     render(<T />);
     screen.getByRole('tab', { name: 'Overview' }).focus();

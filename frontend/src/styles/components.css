@@ -41,7 +41,7 @@ a { color: var(--zq-text-link); }
 .btn.big, .btn.lg { height: var(--zq-control-lg); padding: 0 var(--zq-space-4); font-size: var(--zq-text-md); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 1; cursor: not-allowed; background: var(--zq-disabled-bg); border-color: var(--zq-border); color: var(--zq-disabled-text); box-shadow: none; }
 .btn.loading { position: relative; color: transparent !important; pointer-events: none; }
-.btn.loading > :not(.zq-spinner) { visibility: hidden; }
+.btn.loading > :not(.zq-spinner) { opacity: 0; }   /* opacity, not visibility: the label stays the accessible name */
 .btn.loading .zq-spinner { position: absolute; inset: 0; margin: auto; color: var(--zq-text-muted); }
 .btn.primary.loading .zq-spinner, .btn.danger-solid.loading .zq-spinner { color: #FFFFFF; }
 .btn.icon-only { width: var(--zq-control-md); padding: 0; justify-content: center; }
@@ -99,7 +99,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--zq-interactive
 .pill.crit { background: var(--zq-critical-soft); color: var(--zq-critical); }
 .pill.info { background: var(--zq-info-soft); color: var(--zq-info); }
 .pill.pending { background: var(--zq-pending-soft); color: var(--zq-pending); }
-.pill.disabled { background: var(--zq-disabled-bg); color: var(--zq-disabled-text); }
+.pill.disabled { background: var(--zq-disabled-bg); color: var(--zq-text-muted); }   /* a status label, so it keeps 4.5:1 */
 .pill.unknown { background: transparent; color: var(--zq-text-muted); box-shadow: inset 0 0 0 1px var(--zq-border-strong); }
 .pill.unknown i { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .pill.accent { background: var(--zq-accent-soft); color: var(--zq-accent-text); }
