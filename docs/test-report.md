@@ -1,6 +1,49 @@
 # Test report
 
-Latest: GitHub Actions run 52724891088, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 53019014411, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.185` (pre-release, **unsigned**), package version **1.1.1.185**, commit `5005446`.
+Results: unit + PostgreSQL integration tests **700 PASS** (712, 12 skipped: live SNMP, SSH and AI-installation tests
+that need the Linux CI job, where they pass); installer acceptance **111 passed, 0 failed** (10 not run: need hardware,
+a domain, a reboot or old Windows); upgrade suites **14/14**; Linux agent on 11 distributions **11/11**; macOS agent
+**10/10**; Microsoft Defender scan of every file in every installer (signatures 1.469.58.0) **clean**.
+
+New in build 185: **design system foundation** (modernization Phase 1, web console only). Central tokens for light and
+dark (`frontend/src/styles/tokens.css`, approved palette navy #17334B, blue #2879C7, teal #159B94, background
+#F1F5F9), self-hosted Inter 4.000 (weights 400-700, WOFF, OFL 1.1), the existing classes restyled from tokens, new
+shared components (buttons, status badges, cards, tabs, form controls, loading / empty / error states, tooltips,
+toasts), backward-compatible extensions of DataTable, Field, Modal and Confirm (dialog focus handling), a design-system
+gallery for developers and CI (not shipped), and the first frontend tests. No API, database, authentication,
+permission, licence, navigation or CSP change. Reference: `docs/design-system.md`.
+
+**Web console results.** ci-quick run 53015065566: frontend unit tests (Vitest, React Testing Library, jsdom, axe-core)
+**57/57**; the token contrast test checks 28 text and control pairs in both themes (WCAG 2.2 AA); browser checks of the
+gallery (Chromium, light and dark at 1440, 820 and 390 px): **0 axe-core violations** including colour contrast,
+**0 px** horizontal overflow, all four Inter weights loaded. The first browser run found four real issues (tab
+`aria-controls` without panels, the loading button losing its name, the disabled status pill at 3.5:1, the dark
+destructive button at 4.2:1), fixed before this release. Windows: acceptance T23 serves the installed console
+(`/assets/index-Cb9L_xHw.js`, the same build); the MSI contains the four Inter files with the build's hashes and
+`licenses/Inter-OFL.txt`.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `f78d42ae79a7fa9405aa982aba2f3bde11bbd211f59e07a9cda0d8463adc1609` |
+| Zentriq.msi | `f39edbef3686d9a94fdc17bbe74f1a23a3a2b19bfe7de79ce3620043e3fec2e6` |
+| ZentriqAgent-x64.msi | `feabd8c79331a39aa9dca3539f80d5547a97e47be22832b90da14d16e086af29` |
+| zentriq-agent-macos-arm64.pkg | `65e32d49a50550dcd8879d34c0bb043366181b7f241041f2f5eb3c0de70a783f` |
+| zentriq-agent-macos-x64.pkg | `4525a01f2cfb1a6f763de526fdc848c2c6897745b3a51e14c0001154f97e100e` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `c1173c4df2e6e1d7c45e29280d05fe0cd624ce13b763d3eacb1a8c1c62b06cae` |
+| Zentriq-1.1.1-docs.zip | `a10ca9cef1f2af3626018bab3340f3583c6829e21352975e2224ef94c783497e` |
+| zentriq-agent-linux-x64.deb | `cf9a05952e5cf1148ade5e7cfca64405cb333f5d43f843896994f6f8854d8dab` |
+| zentriq-agent-linux-x64.rpm | `e4a2e52ccb924d47cb21e5847ba8bab73c39e54fc9168e1d15c592267bb40a4b` |
+| zentriq-agent-linux-x64.tar.gz | `415f56199c5995501074706d1bd8c8c69165ad27a67275d7050cabdd69bd5b83` |
+| zentriq-agent-linux-arm64.deb | `99bea80407cdc4e585f12598d6858bc62c28526540c21dca3572c8b7862db986` |
+| zentriq-agent-linux-arm64.rpm | `cb8f622b459580e6e9aca61da2ff2980e313aa6d1e65fdc8e67946ab86590805` |
+| zentriq-agent-linux-arm64.tar.gz | `f0c07343bd55fc9d51683557622688cfb30723144dcb1ce529ce59b7f2c65ecd` |
+
+## Build 184
+
+GitHub Actions run 52724891088, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.184` (pre-release, **unsigned**), package version **1.1.1.184**, commit `3bfbe73`.
 Results: unit + PostgreSQL integration tests **700 PASS** (712, 12 skipped: live SNMP, SSH and AI-installation tests
