@@ -27,6 +27,8 @@ import { UsbPage } from '../features/securitypack/UsbPage';
 import '../styles/zentriq.css';
 import '../styles/app.css';
 import '../styles/modern.css';
+import '../styles/tokens.css';
+import '../styles/components.css';
 
 const no = () => undefined;
 const meta = {

@@ -30,6 +30,10 @@ WiX Toolset 5.0.2 (installer runtime components: Burn engine, internal-UI bootst
 
 Web console third-party packages: see the licenses bundled with frontend/dist (generated at build time).
 
+Inter typeface 4.000 (web console font; subsets of weights 400-700, served by the Zentriq API) - SIL Open Font
+  License 1.1. Copyright (c) 2016-2023 The Inter Project Authors. https://github.com/rsms/inter
+  The license text ships with the console at /licenses/Inter-OFL.txt (frontend/public/licenses/Inter-OFL.txt).
+
 Zentriq Remote Support engine (installed in C:\Program Files\Zentriq\remote, run by the ZentriqRemote service):
   MeshCentral - Apache License 2.0. Copyright Ylian Saint-Hilaire and the MeshCentral contributors.
     https://github.com/Ylianst/MeshCentral (license: remote\app\node_modules\meshcentral\LICENSE).

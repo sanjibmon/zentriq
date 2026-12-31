@@ -1,0 +1,15 @@
+/* Layout of the design-system gallery page only (dev/CI). */
+.ds { max-width: 1180px; margin: 0 auto; padding: var(--zq-space-6) var(--zq-space-4) var(--zq-space-12); }
+.ds-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--zq-space-4); margin-bottom: var(--zq-space-6); }
+.ds-top h1 { font: var(--zq-type-page-title); margin: 0 0 var(--zq-space-1); }
+.ds-note { color: var(--zq-text-muted); font-size: var(--zq-text-sm); margin: 0 0 var(--zq-space-3); }
+.ds-block { background: var(--zq-surface-1); border: 1px solid var(--zq-border); border-radius: var(--zq-radius-card); padding: var(--zq-space-5); margin-bottom: var(--zq-space-4); }
+.ds-block > h2 { font: var(--zq-type-section); margin: 0 0 var(--zq-space-3); }
+.ds-swatches { display: grid; gap: var(--zq-space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ds-swatch { display: flex; flex-direction: column; gap: 2px; font-size: var(--zq-text-xs); }
+.ds-swatch > span { height: 44px; border-radius: var(--zq-radius-md); border: 1px solid var(--zq-border); margin-bottom: 4px; }
+.ds-swatch code { color: var(--zq-text-muted); font-size: var(--zq-text-2xs); }
+.ds-space { display: flex; align-items: center; gap: var(--zq-space-3); font-size: var(--zq-text-xs); }
+.ds-space code { width: 120px; color: var(--zq-text-muted); }
+.ds-space span { height: 12px; background: var(--zq-accent); border-radius: 2px; }
+.ds .tabs + .tabs { margin-top: var(--zq-space-3); }

@@ -1,0 +1,186 @@
+/* Zentriq design tokens (Phase 1 design system).
+ *
+ * The single source of colour, type, spacing, radius, elevation, layout and interaction values. Loaded after the older
+ * stylesheets (zentriq.css, app.css, modern.css): the variables those sheets use (--bg, --surface, --accent, --fg, ...)
+ * are mapped here onto the tokens, so every existing page takes the approved palette without page changes.
+ *
+ * Themes: light by default; dark when the OS prefers it and <html> has no data-theme, or when <html data-theme="dark">.
+ * <html data-theme="light"> forces light. The same selectors as the older sheets are used, so this file wins by order.
+ * Contrast of every text pairing is checked by src/design/tokens.test.ts (WCAG 2.2 AA, 4.5:1).
+ */
+
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/Inter-Regular.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("../assets/fonts/Inter-Medium.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("../assets/fonts/Inter-SemiBold.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/Inter-Bold.woff") format("woff"); }
+
+:root {
+  /* ---- Brand primitives (approved palette) ---- */
+  --zq-navy-900: #0F2436; --zq-navy-800: #17334B; --zq-navy-700: #21445F;
+  --zq-blue-700: #1F6AB3; --zq-blue-600: #2370B8; --zq-blue-500: #2879C7; --zq-blue-100: #E3EEF9; --zq-blue-50: #F0F6FC;
+  --zq-teal-700: #0E7A75; --zq-teal-500: #159B94; --zq-teal-100: #DDF3F1;
+  --zq-slate-950: #0F2233; --zq-slate-700: #4D6072; --zq-slate-600: #5F7182; --zq-slate-300: #C5D0DA; --zq-slate-200: #DCE3EA;
+  --zq-slate-100: #E9EEF3; --zq-slate-50: #F6F8FB; --zq-white: #FFFFFF; --zq-page: #F1F5F9;
+
+  /* ---- Semantic colour: surfaces and text ---- */
+  --zq-bg: var(--zq-page);
+  --zq-surface-1: var(--zq-white);          /* cards, panels, tables, modals */
+  --zq-surface-2: var(--zq-slate-50);       /* table headers, hover, insets */
+  --zq-surface-3: var(--zq-slate-100);      /* pressed, selected neutral, tracks */
+  --zq-border: var(--zq-slate-200);
+  --zq-border-strong: var(--zq-slate-300);
+  --zq-control-border: #7A8B9C;            /* inputs, selects, checkboxes: 3:1 against surfaces (WCAG 1.4.11) */
+  --zq-text: var(--zq-slate-950);
+  --zq-text-muted: var(--zq-slate-700);
+  --zq-text-faint: var(--zq-slate-600);     /* still 4.5:1 on surfaces and on the page */
+  --zq-text-link: var(--zq-blue-700);
+  --zq-text-on-primary: #FFFFFF;
+
+  /* ---- Semantic colour: interaction ---- */
+  --zq-primary: var(--zq-blue-500);         /* primary buttons, brand */
+  --zq-primary-hover: var(--zq-blue-600);
+  --zq-primary-active: var(--zq-blue-700);
+  --zq-primary-soft: var(--zq-blue-100);
+  --zq-interactive: var(--zq-blue-600);     /* links, active tabs, checked controls (text-safe on every surface) */
+  --zq-accent: var(--zq-teal-500);          /* teal: non-text accents, indicators, charts */
+  --zq-accent-text: var(--zq-teal-700);
+  --zq-accent-soft: var(--zq-teal-100);
+  --zq-hover: rgba(15, 34, 51, .045);
+  --zq-pressed: rgba(15, 34, 51, .08);
+  --zq-selected: var(--zq-blue-50);
+  --zq-disabled-bg: var(--zq-slate-100);
+  --zq-disabled-text: #6F7F8E;
+  --zq-focus: var(--zq-blue-500);
+  --zq-scrim: rgba(9, 22, 34, .48);
+
+  /* ---- Semantic colour: status (text on -soft is 4.5:1 or more) ---- */
+  --zq-success: #17703F;  --zq-success-soft: #E3F4EA;  --zq-success-solid: #1E8A4F;
+  --zq-warning: #8A5409;  --zq-warning-soft: #FBF0DC;  --zq-warning-solid: #C27C12;
+  --zq-critical: #B3261E; --zq-critical-soft: #FBE6E4; --zq-critical-solid: #C9372C;
+  --zq-info: #1F5FA8;     --zq-info-soft: #E4EEFA;     --zq-info-solid: #2879C7;
+  --zq-pending: #5B4BB7;  --zq-pending-soft: #ECEAFB;  --zq-pending-solid: #6E5DD3;
+  --zq-neutral: #4D6072;  --zq-neutral-soft: #E9EEF3;  --zq-neutral-solid: #7A8B9A;
+
+  /* ---- Navigation rail ---- */
+  --zq-rail-bg: var(--zq-navy-800);
+  --zq-rail-text: #D3DEE8;
+  --zq-rail-muted: #9FB3C6;
+  --zq-rail-hover: rgba(255, 255, 255, .06);
+  --zq-rail-active: rgba(21, 155, 148, .22);
+  --zq-rail-indicator: #3CC7BE;
+
+  /* ---- Charts (categorical series) ---- */
+  --zq-chart-1: #2879C7; --zq-chart-2: #159B94; --zq-chart-3: #C08A1F; --zq-chart-4: #7B5CC4; --zq-chart-5: #C9372C; --zq-chart-6: #5F7182;
+
+  /* ---- Typography ---- */
+  --zq-font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --zq-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  --zq-text-2xs: 11px; --zq-text-xs: 12px; --zq-text-sm: 13px; --zq-text-md: 14px; --zq-text-lg: 16px;
+  --zq-text-xl: 18px; --zq-text-2xl: 22px; --zq-text-3xl: 26px;
+  --zq-weight-regular: 400; --zq-weight-medium: 500; --zq-weight-semibold: 600; --zq-weight-bold: 700;
+  --zq-leading-tight: 1.25; --zq-leading-normal: 1.45; --zq-leading-relaxed: 1.6;
+  /* Roles */
+  --zq-type-page-title: var(--zq-weight-semibold) var(--zq-text-2xl)/var(--zq-leading-tight) var(--zq-font-sans);
+  --zq-type-section: var(--zq-weight-semibold) var(--zq-text-lg)/var(--zq-leading-tight) var(--zq-font-sans);
+  --zq-type-card-title: var(--zq-weight-semibold) var(--zq-text-md)/var(--zq-leading-tight) var(--zq-font-sans);
+  --zq-type-body: var(--zq-weight-regular) var(--zq-text-md)/var(--zq-leading-normal) var(--zq-font-sans);
+  --zq-type-table: var(--zq-weight-regular) var(--zq-text-sm)/var(--zq-leading-normal) var(--zq-font-sans);
+  --zq-type-label: var(--zq-weight-medium) var(--zq-text-sm)/var(--zq-leading-tight) var(--zq-font-sans);
+  --zq-type-helper: var(--zq-weight-regular) var(--zq-text-xs)/var(--zq-leading-normal) var(--zq-font-sans);
+  --zq-type-meta: var(--zq-weight-medium) var(--zq-text-2xs)/var(--zq-leading-tight) var(--zq-font-sans);
+  --zq-type-button: var(--zq-weight-medium) var(--zq-text-sm)/1 var(--zq-font-sans);
+  --zq-type-nav: var(--zq-weight-medium) var(--zq-text-sm)/1.2 var(--zq-font-sans);
+
+  /* ---- Spacing (4 px grid) ---- */
+  --zq-space-0: 0; --zq-space-1: 4px; --zq-space-2: 8px; --zq-space-3: 12px; --zq-space-4: 16px; --zq-space-5: 20px;
+  --zq-space-6: 24px; --zq-space-8: 32px; --zq-space-10: 40px; --zq-space-12: 48px;
+
+  /* ---- Radius ---- */
+  --zq-radius-xs: 4px; --zq-radius-sm: 6px; --zq-radius-md: 8px; --zq-radius-lg: 12px; --zq-radius-xl: 14px; --zq-radius-full: 999px;
+  --zq-radius-control: var(--zq-radius-md);   /* buttons, inputs, selects */
+  --zq-radius-card: var(--zq-radius-lg);      /* cards, panels, tables */
+  --zq-radius-overlay: var(--zq-radius-xl);   /* modals, drawers */
+  --zq-radius-menu: var(--zq-radius-md);      /* menus, popovers, tooltips */
+
+  /* ---- Elevation (restrained) ---- */
+  --zq-shadow-0: none;
+  --zq-shadow-1: 0 1px 2px rgba(15, 34, 51, .05);                                       /* cards */
+  --zq-shadow-2: 0 2px 4px rgba(15, 34, 51, .06), 0 8px 24px -8px rgba(15, 34, 51, .16); /* menus, popovers, toasts */
+  --zq-shadow-3: 0 4px 8px rgba(15, 34, 51, .08), 0 24px 48px -12px rgba(15, 34, 51, .28); /* modals, drawers */
+
+  /* ---- Controls and layout ---- */
+  --zq-control-sm: 28px; --zq-control-md: 34px; --zq-control-lg: 40px; --zq-touch-target: 44px;
+  --zq-rail-width: 248px; --zq-rail-collapsed: 64px; --zq-topbar-height: 56px;
+  --zq-content-max: 1680px; --zq-gutter: var(--zq-space-6);
+  /* Breakpoints (for reference; CSS custom properties cannot be used in media queries):
+     mobile < 640px, tablet 640–1023px, laptop 1024–1439px, desktop 1440px and wider. */
+
+  /* ---- Interaction ---- */
+  --zq-duration-fast: 120ms; --zq-duration-normal: 200ms; --zq-ease: cubic-bezier(.2, 0, 0, 1);
+  --zq-focus-ring: 0 0 0 2px var(--zq-surface-1), 0 0 0 4px var(--zq-focus);
+  --zq-z-dropdown: 50; --zq-z-sticky: 60; --zq-z-modal: 100; --zq-z-toast: 120; --zq-z-tooltip: 130;
+
+  color-scheme: light;
+}
+
+/* ---- Dark theme: deep navy surfaces, lighter blue and teal accents (not an inversion) ---- */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --zq-bg: #0B1622; --zq-surface-1: #111F2D; --zq-surface-2: #162739; --zq-surface-3: #1D3145;
+  --zq-border: #24384B; --zq-border-strong: #334C63; --zq-control-border: #6A829B;
+  --zq-text: #E6EDF3; --zq-text-muted: #A9B8C6; --zq-text-faint: #91A3B4; --zq-text-link: #6DB1EE; --zq-text-on-primary: #FFFFFF;
+  --zq-primary: #2879C7; --zq-primary-hover: #2370B8; --zq-primary-active: #1F6AB3; --zq-primary-soft: #14304C;
+  --zq-interactive: #5AA7EC; --zq-accent: #2CC0B6; --zq-accent-text: #3FD0C6; --zq-accent-soft: #0F3533;
+  --zq-hover: rgba(255, 255, 255, .05); --zq-pressed: rgba(255, 255, 255, .09); --zq-selected: #15304A;
+  --zq-disabled-bg: #1A2B3C; --zq-disabled-text: #7F92A5; --zq-focus: #5AA7EC; --zq-scrim: rgba(2, 8, 14, .64);
+  --zq-success: #4CC38A; --zq-success-soft: #12301F; --zq-success-solid: #2E9E66;
+  --zq-warning: #E5A94A; --zq-warning-soft: #36280F; --zq-warning-solid: #C98A1E;
+  --zq-critical: #F2786E; --zq-critical-soft: #3A1714; --zq-critical-solid: #D9493D;
+  --zq-info: #7DB4F0; --zq-info-soft: #132A44; --zq-info-solid: #3487D6;
+  --zq-pending: #A99CF2; --zq-pending-soft: #231F45; --zq-pending-solid: #7D6CE0;
+  --zq-neutral: #A9B8C6; --zq-neutral-soft: #1D3145; --zq-neutral-solid: #6F8497;
+  --zq-rail-bg: #08131E; --zq-rail-text: #C9D6E2; --zq-rail-muted: #8EA3B7; --zq-rail-hover: rgba(255, 255, 255, .05);
+  --zq-rail-active: rgba(44, 192, 182, .18); --zq-rail-indicator: #3FD0C6;
+  --zq-chart-1: #5AA7EC; --zq-chart-2: #2CC0B6; --zq-chart-3: #E0B24F; --zq-chart-4: #A99CF2; --zq-chart-5: #F2786E; --zq-chart-6: #91A3B4;
+  --zq-shadow-1: none;
+  --zq-shadow-2: 0 2px 4px rgba(0, 0, 0, .35), 0 12px 28px -8px rgba(0, 0, 0, .5);
+  --zq-shadow-3: 0 4px 8px rgba(0, 0, 0, .4), 0 28px 56px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --zq-bg: #0B1622; --zq-surface-1: #111F2D; --zq-surface-2: #162739; --zq-surface-3: #1D3145;
+  --zq-border: #24384B; --zq-border-strong: #334C63; --zq-control-border: #6A829B;
+  --zq-text: #E6EDF3; --zq-text-muted: #A9B8C6; --zq-text-faint: #91A3B4; --zq-text-link: #6DB1EE; --zq-text-on-primary: #FFFFFF;
+  --zq-primary: #2879C7; --zq-primary-hover: #2370B8; --zq-primary-active: #1F6AB3; --zq-primary-soft: #14304C;
+  --zq-interactive: #5AA7EC; --zq-accent: #2CC0B6; --zq-accent-text: #3FD0C6; --zq-accent-soft: #0F3533;
+  --zq-hover: rgba(255, 255, 255, .05); --zq-pressed: rgba(255, 255, 255, .09); --zq-selected: #15304A;
+  --zq-disabled-bg: #1A2B3C; --zq-disabled-text: #7F92A5; --zq-focus: #5AA7EC; --zq-scrim: rgba(2, 8, 14, .64);
+  --zq-success: #4CC38A; --zq-success-soft: #12301F; --zq-success-solid: #2E9E66;
+  --zq-warning: #E5A94A; --zq-warning-soft: #36280F; --zq-warning-solid: #C98A1E;
+  --zq-critical: #F2786E; --zq-critical-soft: #3A1714; --zq-critical-solid: #D9493D;
+  --zq-info: #7DB4F0; --zq-info-soft: #132A44; --zq-info-solid: #3487D6;
+  --zq-pending: #A99CF2; --zq-pending-soft: #231F45; --zq-pending-solid: #7D6CE0;
+  --zq-neutral: #A9B8C6; --zq-neutral-soft: #1D3145; --zq-neutral-solid: #6F8497;
+  --zq-rail-bg: #08131E; --zq-rail-text: #C9D6E2; --zq-rail-muted: #8EA3B7; --zq-rail-hover: rgba(255, 255, 255, .05);
+  --zq-rail-active: rgba(44, 192, 182, .18); --zq-rail-indicator: #3FD0C6;
+  --zq-chart-1: #5AA7EC; --zq-chart-2: #2CC0B6; --zq-chart-3: #E0B24F; --zq-chart-4: #A99CF2; --zq-chart-5: #F2786E; --zq-chart-6: #91A3B4;
+  --zq-shadow-1: none;
+  --zq-shadow-2: 0 2px 4px rgba(0, 0, 0, .35), 0 12px 28px -8px rgba(0, 0, 0, .5);
+  --zq-shadow-3: 0 4px 8px rgba(0, 0, 0, .4), 0 28px 56px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+/* ---- The older variables, mapped onto the tokens (all themes: they follow the tokens above) ---- */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --bg: var(--zq-bg); --surface: var(--zq-surface-1); --surface-2: var(--zq-surface-2); --surface-3: var(--zq-surface-3);
+  --line: var(--zq-border); --line-strong: var(--zq-border-strong);
+  --fg: var(--zq-text); --muted: var(--zq-text-muted); --faint: var(--zq-text-faint);
+  --accent: var(--zq-interactive); --accent-fg: var(--zq-text-on-primary); --accent-soft: var(--zq-primary-soft);
+  --rail: var(--zq-rail-bg); --rail-fg: var(--zq-rail-text); --rail-muted: var(--zq-rail-muted); --rail-active: var(--zq-rail-active);
+  --ok: var(--zq-success); --ok-soft: var(--zq-success-soft); --warn: var(--zq-warning); --warn-soft: var(--zq-warning-soft);
+  --crit: var(--zq-critical); --crit-soft: var(--zq-critical-soft); --info: var(--zq-info); --info-soft: var(--zq-info-soft);
+  --neutral-soft: var(--zq-neutral-soft);
+  --c1: var(--zq-chart-1); --c2: var(--zq-chart-2); --c3: var(--zq-chart-3); --c4: var(--zq-chart-4); --c5: var(--zq-chart-5); --c6: var(--zq-chart-6);
+  --shadow: var(--zq-shadow-3); --lift: var(--zq-shadow-1);
+  --font: var(--zq-font-sans); --font-display: var(--zq-font-sans); --mono: var(--zq-font-mono);
+  --r: var(--zq-radius-md); --r-lg: var(--zq-radius-lg);
+}

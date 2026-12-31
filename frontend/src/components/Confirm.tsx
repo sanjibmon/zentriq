@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { useDialogFocus } from './Modal';
 
 export interface ConfirmOptions {
   title: string;
@@ -37,7 +38,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {opts && (
         <div className="modal-scrim" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-body" onKeyDown={(e) => e.key === 'Escape' && close(null)}>
-          <form className="modal-card confirm-card" onSubmit={(e) => { e.preventDefault(); if (!blocked) close(opts.input ? value.trim() : 'yes'); }}>
+          <ConfirmForm onSubmit={(e) => { e.preventDefault(); if (!blocked) close(opts.input ? value.trim() : 'yes'); }}>
             <header className={opts.danger ? 'danger' : ''}>
               {opts.danger && <span className="cf-icon"><Icon name="alert" /></span>}
               <h2 id="cf-title">{opts.title}</h2>
@@ -60,11 +61,18 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <button type="button" className="btn" onClick={() => close(null)} autoFocus={!opts.input && !opts.typeToConfirm}>Cancel</button>
               <button type="submit" className={`btn ${opts.danger ? 'danger-solid' : 'primary'}`} disabled={!!blocked}>{opts.confirmLabel ?? (opts.danger ? 'Delete' : 'OK')}</button>
             </footer>
-          </form>
+          </ConfirmForm>
         </div>
       )}
     </Ctx.Provider>
   );
+}
+
+/** The dialog box: focus moves into it, Tab stays inside, and focus returns to the opener when it closes. */
+function ConfirmForm({ onSubmit, children }: { onSubmit: (e: FormEvent<HTMLFormElement>) => void; children: ReactNode }) {
+  const ref = useRef<HTMLFormElement>(null);
+  useDialogFocus(ref);
+  return <form ref={ref} tabIndex={-1} className="modal-card confirm-card" onSubmit={onSubmit}>{children}</form>;
 }
 
 /** const confirm = useConfirm(); if (!(await confirm({...}))) return; */

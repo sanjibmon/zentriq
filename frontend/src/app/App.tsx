@@ -49,6 +49,7 @@ import { LogoMark } from '../components/Logo';
 import { AuthProvider, useAuth } from './auth';
 import { Router, useRouter } from './router';
 import { ConfirmProvider } from '../components/Confirm';
+import { ToastProvider } from '../components/Toast';
 import { IdleWatcher } from '../components/IdleWatcher';
 
 /** The start page for users without the dashboard: the first area they may open. */
@@ -161,7 +162,9 @@ export function App() {
     <Router>
       <AuthProvider>
         <ConfirmProvider>
-          <Gate />
+          <ToastProvider>
+            <Gate />
+          </ToastProvider>
         </ConfirmProvider>
       </AuthProvider>
     </Router>

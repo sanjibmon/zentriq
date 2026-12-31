@@ -7,6 +7,11 @@ on:
   push:
     branches: ['dev/**']
   workflow_dispatch:
+    inputs:
+      update_visual_baseline:
+        description: 'Store this run''s design-system screenshots as the new visual baseline'
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # push the logs to the ci-quick-logs branch
@@ -172,6 +177,13 @@ jobs:
           set -o pipefail
           npm install --no-audit --no-fund
           npm run build 2>&1 | tee build.log
+      - name: Web console unit tests (Vitest)
+        if: always()
+        working-directory: frontend
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee vitest.log
       - name: Dependency audit (web console and remote support engine)
         if: always()
         continue-on-error: true
@@ -198,6 +210,27 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.48.2
           npx playwright install --with-deps chromium > /dev/null
           node scripts/screens.mjs dist-gallery "$RUNNER_TEMP/screens" 2>&1 | tee screens.log
+      - name: Design system browser checks (accessibility, contrast, fonts, overflow, screenshot comparison)
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          set -o pipefail
+          # One install for all extras: a second --no-save install would remove the first one's packages.
+          npm install --no-save --no-audit --no-fund playwright@1.48.2 pixelmatch@7.1.0 pngjs@7.0.0 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          base="$RUNNER_TEMP/visual-baseline"; mkdir -p "$base"
+          if git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin ci-visual-baseline 2>/dev/null; then git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar -x -C "$base"; fi
+          node scripts/ds-check.mjs dist-gallery "$RUNNER_TEMP/ds-check" "$base" 2>&1 | tee ds-check.log
+          # First run, or a run started by hand with update_visual_baseline: these screenshots become the baseline.
+          if [ -z "$(ls -A "$base")" ] || [ "${{ github.event.inputs.update_visual_baseline }}" = "true" ]; then
+            b="$RUNNER_TEMP/new-baseline"; rm -rf "$b"; mkdir -p "$b"; cp "$RUNNER_TEMP/ds-check/shots/"*-*.png "$b/"; rm -f "$b/"*.diff.png
+            echo "baseline from run $GITHUB_RUN_ID commit $GITHUB_SHA" > "$b/BASELINE.txt"
+            cd "$b" && git init -q && git checkout -q -b ci-visual-baseline && git add -A
+            git -c user.name=ci -c user.email=ci@localhost commit -q -m "Design system visual baseline from run $GITHUB_RUN_ID"
+            git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-visual-baseline
+            echo "Stored a new visual baseline."
+          fi
       - name: Push logs to the ci-quick-logs branch
         if: always()
         run: |
@@ -205,6 +238,9 @@ jobs:
           cp build.log test.log license-server-test.log mesh.log snmp.log ssh-targets.log ssh-inventory.md ssh-identity.md ai-setup.log ai-detection.md linux-agent-build.log linux-agent-distros.log linux-agent-distros.md linux-app-control.log linux-app-control.md npm-audit.log "$d/" 2>/dev/null || true
           if [ -d "$RUNNER_TEMP/linux-agent/results" ]; then cp -r "$RUNNER_TEMP/linux-agent/results" "$d/linux-agent-results"; fi
           cp frontend/build.log "$d/console.log" 2>/dev/null || true
+          cp frontend/vitest.log "$d/console-tests.log" 2>/dev/null || true
+          cp frontend/test-results/frontend-junit.xml "$d/" 2>/dev/null || true
+          if [ -d "$RUNNER_TEMP/ds-check" ]; then cp -r "$RUNNER_TEMP/ds-check" "$d/design-system"; cp frontend/ds-check.log "$d/" 2>/dev/null || true; fi
           if [ -d frontend/dist ]; then cp -r frontend/dist "$d/dist"; fi
           if [ -d "$RUNNER_TEMP/screens" ]; then cp -r "$RUNNER_TEMP/screens" "$d/screens"; cp frontend/screens.log "$d/" 2>/dev/null || true; fi
           echo "run $GITHUB_RUN_ID commit $GITHUB_SHA branch $GITHUB_REF_NAME status ${{ job.status }}" > "$d/RUN.txt"

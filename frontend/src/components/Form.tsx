@@ -17,14 +17,16 @@ export function Fields({ cols = 2, children }: { cols?: 1 | 2 | 3; children: Rea
   return <div className={`fgrid c${cols}`}>{children}</div>;
 }
 
-export function Field({ label, hint, required, optional, span, children }: {
-  label: ReactNode; hint?: ReactNode; required?: boolean; optional?: boolean; span?: boolean; children: ReactNode;
+export function Field({ label, hint, required, optional, span, error, children }: {
+  label: ReactNode; hint?: ReactNode; required?: boolean; optional?: boolean; span?: boolean;
+  /** Validation message (design system): replaces the hint, is read out when it appears, and marks the field. */
+  error?: ReactNode; children: ReactNode;
 }) {
   return (
-    <label className={`ff${span ? ' span' : ''}`}>
-      <span className="ff-l">{label}{required && <i className="req" aria-hidden="true">*</i>}{optional && <span className="opt">optional</span>}</span>
+    <label className={`ff${span ? ' span' : ''}${error ? ' invalid' : ''}`}>
+      <span className="ff-l">{label}{required && <><i className="req" aria-hidden="true">*</i><span className="sr-only"> (required)</span></>}{optional && <span className="opt">optional</span>}</span>
       <span className="ff-c">{children}</span>
-      {hint ? <small className="ff-h">{hint}</small> : <span aria-hidden="true" />}
+      {error ? <small className="ff-e" role="alert">{error}</small> : hint ? <small className="ff-h">{hint}</small> : <span aria-hidden="true" />}
     </label>
   );
 }

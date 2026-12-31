@@ -76,11 +76,12 @@ export function PageHead({ title, desc, actions, crumbs = true, icon, refresh = 
   );
 }
 
-export type Tone = 'ok' | 'warn' | 'crit' | 'info' | '';
+/** Status tones. The first five are the original ones; pending, disabled and unknown were added with the design system. */
+export type Tone = 'ok' | 'warn' | 'crit' | 'info' | 'pending' | 'disabled' | 'unknown' | '';
 export function Pill({ children, tone = '' }: { children: ReactNode; tone?: Tone }) {
   return (
     <span className={`pill ${tone}`}>
-      <i />
+      <i aria-hidden="true" />
       {children}
     </span>
   );
@@ -156,17 +157,20 @@ export function Callout({ tone = 'info', icon = 'info', children }: { tone?: 'in
 export function ErrorBox({ error }: { error: Error | null }) {
   if (!error) return null;
   const lic = error instanceof ApiError && error.status === 403;
+  // A failed fetch() (server unreachable) is a TypeError with a browser-specific message: say what it means instead.
+  const offline = !(error instanceof ApiError) && error instanceof TypeError;
   return (
-    <Callout tone={lic ? 'warn' : 'crit'} icon={lic ? 'lock' : 'alert'}>
+    <Callout tone={lic ? 'warn' : 'crit'} icon={lic ? 'lock' : offline ? 'network' : 'alert'}>
       {lic ? 'You do not have access to this page, or the feature is not covered by the current license. ' : ''}
-      {error.message}
+      {offline ? 'Cannot reach the Zentriq server. Check the network connection, then refresh the page.' : error.message}
     </Callout>
   );
 }
 
 export function Loading({ what = 'Loading' }: { what?: string }) {
   return (
-    <div className="empty" aria-busy="true">
+    <div className="empty zq-loading" aria-busy="true" role="status">
+      <span className="zq-spinner" aria-hidden="true" />
       {what}…
     </div>
   );
@@ -185,6 +189,10 @@ export interface Column<T> {
   title?: string;
   /** Column filter (build 170): false hides the filter button of this column. */
   filter?: boolean;
+  /** Cell alignment (design system): numbers read best right-aligned. Default left. */
+  align?: 'left' | 'right' | 'center';
+  /** Sorting (design system): the header becomes a sort button when the table has `onSort`. */
+  sortable?: boolean;
 }
 
 /** A click on the row itself (not on a link, button or box inside it). */
@@ -257,12 +265,20 @@ function ColumnFilter({ label, values, selected, at, onChange, onClose }: {
  * Filters work on what each cell displays, so they apply to any list without per-page code; on paged lists they
  * filter the rows of the current page.
  */
-export function DataTable<T extends { id: string | number }>({ columns, rows, empty = 'No records.', onRow, rowTitle, filters: filterable = true }: {
+export function DataTable<T extends { id: string | number }>({ columns, rows, empty = 'No records.', onRow, rowTitle, filters: filterable = true, loading, error, onRetry, selected, sort, onSort }: {
   columns: Column<T>[]; rows: T[]; empty?: string;
   /** Makes rows clickable (e.g. to open the details). */
   onRow?: (row: T) => void; rowTitle?: string;
   /** Column filters in the headers (default on). */
   filters?: boolean;
+  /** Design system (all optional; tables that do not pass them behave as before): skeleton rows while loading the first time. */
+  loading?: boolean;
+  /** An error in place of the rows, with a retry action when `onRetry` is given. */
+  error?: Error | null; onRetry?: () => void;
+  /** Rows shown as selected (highlighted, aria-selected). */
+  selected?: (row: T) => boolean;
+  /** Sorting is done by the caller (often on the server): the table shows the indicator and reports header clicks. */
+  sort?: { key: string; dir: 'asc' | 'desc' } | null; onSort?: (key: string) => void;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
   const [texts, setTexts] = useState<Record<string, string[]>>({});
@@ -294,6 +310,15 @@ export function DataTable<T extends { id: string | number }>({ columns, rows, em
   const setFilter = (key: string, next: Set<string> | undefined) => setActive((a) => { const n = { ...a }; if (next) n[key] = next; else delete n[key]; return n; });
   const nameOf = (c: Column<T>) => c.title ?? (typeof c.label === 'string' ? titleCase(c.label) : c.key);
   const openCol = open ? columns.findIndex((c) => c.key === open.key) : -1;
+  const alignOf = (c: Column<T>) => (c.align && c.align !== 'left' ? c.align : '');
+  const cellClass = (c: Column<T>) => [c.className, alignOf(c)].filter(Boolean).join(' ') || undefined;
+  const ariaSort = (c: Column<T>) => (sort && sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : c.sortable && onSort ? 'none' : undefined);
+  const headLabel = (c: Column<T>) => (c.sortable && onSort ? (
+    <button type="button" className="zq-sort" onClick={() => onSort(c.key)} aria-label={`Sort by ${nameOf(c)}`}>
+      {tc(c.label)}<span className="zq-sort-i" aria-hidden="true">{sort?.key === c.key ? (sort.dir === 'asc' ? '▲' : '▼') : '▲▼'}</span>
+    </button>
+  ) : tc(c.label));
+  const showSkeleton = !!loading && rows.length === 0 && !error;
   return (
     <div className="tbl-wrap">
       {activeKeys.length > 0 && (
@@ -313,23 +338,36 @@ export function DataTable<T extends { id: string | number }>({ columns, rows, em
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key}>
+              <th key={c.key} className={alignOf(c) || undefined} aria-sort={ariaSort(c)} scope="col">
                 {canFilter(c) ? (
                   <span className="th-f">
-                    {tc(c.label)}
+                    {headLabel(c)}
                     <button type="button" className={`th-filter${active[c.key] ? ' on' : ''}`} aria-label={`Filter by ${nameOf(c)}`} aria-expanded={open?.key === c.key}
                       title={active[c.key] ? `Filtered: ${active[c.key]!.size} value(s)` : `Filter by ${nameOf(c)}`}
                       onClick={(e) => { const at = e.currentTarget.getBoundingClientRect(); setOpen(open?.key === c.key ? null : { key: c.key, at }); }}>
                       <Icon name="filter" size={11} />
                     </button>
                   </span>
-                ) : tc(c.label)}
+                ) : headLabel(c)}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody ref={body}>
-          {rows.length === 0 ? (
+        <tbody ref={body} aria-busy={loading || undefined}>
+          {error ? (
+            <tr>
+              <td colSpan={columns.length} className="empty-cell" role="alert">
+                {error instanceof ApiError && error.status === 403 ? 'You do not have access to this list.' : error instanceof TypeError && !(error instanceof ApiError) ? 'Cannot reach the Zentriq server.' : error.message}
+                {onRetry && <> <button type="button" className="link-btn" onClick={onRetry}>Try again</button></>}
+              </td>
+            </tr>
+          ) : showSkeleton ? (
+            [0, 1, 2, 3, 4].map((i) => (
+              <tr key={`sk${i}`} className="t-loading" aria-hidden="true">
+                {columns.map((c) => <td key={c.key}><span className="zq-skel" style={{ width: `${[70, 55, 80, 45, 65][(i + c.key.length) % 5]}%` }} /></td>)}
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="empty-cell">
                 {empty}
@@ -337,17 +375,18 @@ export function DataTable<T extends { id: string | number }>({ columns, rows, em
             </tr>
           ) : (
             rows.map((r) => (
-              <tr key={r.id} data-k={String(r.id)} hidden={activeKeys.length > 0 && !visible(r)} className={onRow ? 'clickable' : undefined} title={onRow ? rowTitle : undefined} onClick={rowClick(onRow, r)}
+              <tr key={r.id} data-k={String(r.id)} hidden={activeKeys.length > 0 && !visible(r)} className={[onRow ? 'clickable' : '', selected?.(r) ? 'selrow' : ''].filter(Boolean).join(' ') || undefined}
+                aria-selected={selected ? selected(r) : undefined} title={onRow ? rowTitle : undefined} onClick={rowClick(onRow, r)}
                 tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r); } : undefined}>
                 {columns.map((c) => (
-                  <td key={c.key} className={c.className}>
+                  <td key={c.key} className={cellClass(c)}>
                     {c.render(r)}
                   </td>
                 ))}
               </tr>
             ))
           )}
-          {rows.length > 0 && shown === 0 && (
+          {!error && rows.length > 0 && shown === 0 && (
             <tr>
               <td colSpan={columns.length} className="empty-cell">
                 No rows match the filters. <button type="button" className="link-btn" onClick={() => setActive({})}>Clear filters</button>
