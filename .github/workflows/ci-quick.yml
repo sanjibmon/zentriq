@@ -49,6 +49,63 @@ jobs:
             macos-tests.log
             macos-agent-tests.md
 
+  # Real agents against the real server of this commit, over mutual TLS, with devices that are retired, disposed, reinstalled,
+  # cut off and deleted (tests/real-agent). A fresh machine, an empty database, invented data; nothing is published.
+  real-agents:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Server and agent
+        run: |
+          set -o pipefail
+          python -m pip install --quiet cryptography
+          dotnet publish backend/Zentriq.Api/Zentriq.Api.csproj -c Release -o out/api 2>&1 | tail -3
+          dotnet publish backend/Zentriq.Worker/Zentriq.Worker.csproj -c Release -o out/worker 2>&1 | tail -3
+          if [ "$RUNNER_OS" = Windows ]; then dotnet build agent/Zentriq.Agent/Zentriq.Agent.csproj -c Release -o out/agent 2>&1 | tail -3
+          else dotnet publish agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj -c Release -r linux-x64 -o out/agent 2>&1 | tail -3; fi
+      - name: Scenarios (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -o pipefail
+          sudo systemctl start postgresql
+          sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "ZQ_PSQL=sudo -u postgres psql" "$(command -v python)" tests/real-agent/run.py out/api out/worker "$PWD/out/agent/zentriq-agent" out/work real-agents.md 2>&1 | tee real-agents.log
+      - name: Scenarios (Windows)
+        if: runner.os == 'Windows'
+        env:
+          PGPASSWORD: root
+        run: |
+          set -o pipefail
+          powershell -Command "\$s = Get-Service 'postgresql*' | Select-Object -First 1; Set-Service \$s.Name -StartupType Manual; Start-Service \$s.Name"
+          bin=$(ls -d "/c/Program Files/PostgreSQL/"*/bin | tail -1)
+          ZQ_PSQL="'$(cygpath -m "$bin")/psql.exe' -h localhost -U postgres" python tests/real-agent/run.py out/api out/worker "$(cygpath -w "$PWD/out/agent/ZentriqAgent.exe")" out/work real-agents.md 2>&1 | tee real-agents.log
+      - name: Report
+        if: always()
+        run: |
+          cat real-agents.md >> "$GITHUB_STEP_SUMMARY" || true
+          tail -60 out/work/api.log || true; tail -30 out/work/worker.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-agents-${{ runner.os }}
+          retention-days: 30
+          path: |
+            real-agents.md
+            real-agents.log
+
   quick:
     runs-on: ubuntu-latest
     timeout-minutes: 60
