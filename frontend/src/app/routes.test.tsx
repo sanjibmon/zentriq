@@ -22,9 +22,9 @@ describe('route table', () => {
     expect(el.props).toEqual(expected);
   }, 30000);
 
-  it('has no address that did not exist before, and none twice', () => {
+  it('has the earlier addresses, the dashboards, and no address twice', () => {
     const now = ROUTES.flatMap((r) => [r.path, ...(r.aliases ?? [])]).map((p) => p.replace(':id', ID));
-    expect([...now].sort()).toEqual(LEGACY_ROUTES.map(([p]) => p).sort());
+    expect([...now].sort()).toEqual([...LEGACY_ROUTES.map(([p]) => p), '/dashboards', '/dashboards/executive', '/dashboards/operations', '/dashboards/security', '/dashboards/assets'].sort());
     expect(new Set(now).size).toBe(now.length);
   });
 

@@ -17,6 +17,9 @@ export function closedSection(lic: LicenseSummary, item: NavItem): SectionInfo |
   return sec && (!sec.installed || (lic.featuresEnabled && !sec.enabled)) ? sec : null;
 }
 
+/** Whether the user's role includes the page. */
+export const permitted = (item: NavItem, can: Can) => (!item.permission || can(item.permission)) && (!item.anyPermission || item.anyPermission.some(can));
+
 export interface NavState {
   /** open: normal link. locked: visible with a lock. hidden: no permission, or its section is not installed on this server. */
   state: 'open' | 'locked' | 'hidden';
@@ -27,7 +30,7 @@ export interface NavState {
 }
 
 export function navState(lic: LicenseSummary, item: NavItem, can: Can): NavState {
-  if (item.permission && !can(item.permission)) return { state: 'hidden' };
+  if (!permitted(item, can)) return { state: 'hidden' };
   const sec = sectionOf(lic, item);
   if (!item.admin && sec && !sec.installed) return { state: 'hidden' };
   if (closedSection(lic, item)) {

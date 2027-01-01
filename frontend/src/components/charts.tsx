@@ -198,7 +198,7 @@ export function PostureBars({ rows, onSelect }: { rows: { key: string; yes: numb
   const { ref, show, hide, el } = useTip();
   if (rows.every((r) => r.yes + r.no + r.unknown === 0)) return <div className="chart-empty">No Windows inventory yet.</div>;
   const seg = (r: { key: string }, part: 'yes' | 'no' | 'unknown', n: number, t: number, color: string, label: string) => n > 0 && (
-    <span key={part} className={onSelect ? 'hit' : ''} role={onSelect ? 'button' : undefined} tabIndex={onSelect ? 0 : -1}
+    <span key={part} className={onSelect ? 'hit' : ''} role={onSelect ? 'button' : undefined} tabIndex={onSelect ? 0 : undefined} aria-label={onSelect ? `${r.key}, ${label}: ${n.toLocaleString()} of ${t.toLocaleString()}` : undefined}
       style={{ width: `${(n / t) * 100}%`, background: color }} onClick={() => onSelect?.(r.key, part)} onKeyDown={(e) => e.key === 'Enter' && onSelect?.(r.key, part)}
       onMouseMove={(e) => show(e, <><b>{r.key}</b> · {label}: {n.toLocaleString()} ({pct(n, t)}){onSelect ? <><br /><span className="muted">Click to list these devices</span></> : null}</>)} />
   );
@@ -209,7 +209,7 @@ export function PostureBars({ rows, onSelect }: { rows: { key: string; yes: numb
         return (
           <div className="row" key={r.key}>
             <span>{r.key}</span>
-            <span className="stack" aria-label={`${r.key}: ${r.yes} yes, ${r.no} no, ${r.unknown} unknown`}>
+            <span className="stack" role="group" aria-label={`${r.key}: ${r.yes} yes, ${r.no} no, ${r.unknown} unknown`}>
               {seg(r, 'yes', r.yes, t, 'var(--ok)', 'Compliant')}
               {seg(r, 'no', r.no, t, 'var(--crit)', 'Not compliant')}
               {seg(r, 'unknown', r.unknown, t, 'var(--line-strong)', 'Unknown')}

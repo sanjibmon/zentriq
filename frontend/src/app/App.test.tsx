@@ -131,12 +131,12 @@ describe('licence-aware navigation', () => {
     expect(await screen.findByRole('heading', { name: /needs the Advanced edition|is an add-on/ })).toBeInTheDocument();
   });
 
-  it('shows all nine groups and 34 pages to an administrator', async () => {
+  it('shows all nine groups and 38 pages (34 and the four dashboards) to an administrator', async () => {
     await open('/reconciliation');
     const nav = primary();
     expect(nav.getAllByRole('button')).toHaveLength(9);
     await userEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }));
-    expect(primary().getAllByRole('link')).toHaveLength(34);
+    expect(primary().getAllByRole('link')).toHaveLength(38);
     for (const l of primary().getAllByRole('link')) expect(l).toHaveAccessibleName();
   });
 });

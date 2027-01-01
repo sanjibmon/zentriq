@@ -11,10 +11,13 @@ const all = () => true;
 const only = (...p: string[]) => (x: string) => p.includes(x);
 const moduleConst = (name: string) => new RegExp(`public const string ${name} = "([a-z]+)"`).exec(permissionsCs)![1]!;
 
+/** The four dashboards of phase 3; every other page existed before the navigation was reordered. */
+const DASH = ['dash-executive', 'dash-operations', 'dash-security', 'dash-assets'];
+
 describe('the nine navigation groups', () => {
   it('has the approved groups and pages in the approved order', () => {
     expect(NAV.map(([g, items]) => [g, items.map((i) => i.id)])).toEqual([
-      ['Overview', ['dashboard', 'executive']],
+      ['Overview', ['dashboard', 'executive', ...DASH]],
       ['Discovery & Intelligence', ['discovery', 'network']],
       ['Asset Management', ['assets', 'reconciliation', 'nonit', 'hardware', 'accessories', 'software', 'aitools', 'lifecycle', 'licenses', 'webapps']],
       ['Infrastructure Management', ['cloud']],
@@ -26,11 +29,11 @@ describe('the nine navigation groups', () => {
     ]);
   });
 
-  it('keeps all 34 pages with their address, permission, licence section and admin flag', () => {
+  it('keeps the 34 earlier pages, next to the four dashboards, with their address, permission, licence section and admin flag', () => {
     const pick = (i: { id: string; path: string; permission?: string; admin?: boolean; section: string }) => ({ id: i.id, path: i.path, permission: i.permission, admin: i.admin, section: i.section });
     const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
-    expect(ALL_NAV).toHaveLength(34);
-    expect(ALL_NAV.map(pick).sort(byId)).toEqual(LEGACY_ITEMS.map(pick).sort(byId));
+    expect(ALL_NAV).toHaveLength(38);
+    expect(ALL_NAV.filter((i) => !DASH.includes(i.id)).map(pick).sort(byId)).toEqual(LEGACY_ITEMS.map(pick).sort(byId));
   });
 });
 
@@ -80,6 +83,15 @@ describe('permissions, before and after', () => {
   it('needs the same permission for every page', () => {
     for (const p of PERMISSIONS) for (const old of LEGACY_ITEMS)
       expect([p, old.id, navState(LICENCES['Trial']!, navItem(old.id)!, only(p)).state]).toEqual([p, old.id, legacyMenu(LICENCES['Trial']!, old, only(p))]);
+  });
+
+  it('shows a dashboard to roles that may see the dashboard and at least one of its areas', () => {
+    const open = (...p: string[]) => DASH.filter((id) => navState(LICENCES['Trial']!, navItem(id)!, only(...p)).state === 'open');
+    expect(open('dashboard.view')).toEqual([]);
+    expect(open('assets.view', 'vuln.view')).toEqual([]);
+    expect(open('dashboard.view', 'vuln.view')).toEqual(['dash-executive', 'dash-security']);
+    expect(open('dashboard.view', 'assets.view')).toContain('dash-assets');
+    for (const id of DASH) for (const p of navItem(id)!.anyPermission!) expect(PERMISSIONS).toContain(p);
   });
 
   it('starts users without the dashboard on the same page as before', () => {

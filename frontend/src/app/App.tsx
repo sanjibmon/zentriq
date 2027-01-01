@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { ModulePage, SectionLockedPage } from '../features/placeholder/ModulePage';
 import { loadChunk } from './lazyPage';
-import { closedSection } from './access';
+import { closedSection, permitted } from './access';
 import { LANDING_ORDER, navItem, navOfPath } from './nav';
 import { matchRoute } from './routes';
 import { Shell } from '../components/Shell';
@@ -45,7 +45,7 @@ function Routes() {
   const closed = item && me ? closedSection(me.license, item) : null;
   if (closed) return <SectionLockedPage section={closed} label={item!.label} />;
   // Pages outside the user's roles (opened by address or an old link).
-  if (item?.permission && !can(item.permission)) return match?.route.landing ? <FirstAllowed /> : <NoAccess />;
+  if (item && !permitted(item, can)) return match?.route.landing ? <FirstAllowed /> : <NoAccess />;
   if (match) return match.route.render(match.id, query);
   return <ModulePage id={path.startsWith('/modules/') ? path.slice('/modules/'.length) : ''} />;
 }

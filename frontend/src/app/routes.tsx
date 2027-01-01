@@ -7,6 +7,11 @@ import { groupOf, navItem, navOfPath, type NavItem } from './nav';
 
 const DashboardPage = lazyPage(() => import('../features/dashboard/DashboardPage'), 'DashboardPage');
 const ExecutivePage = lazyPage(() => import('../features/executive/ExecutivePage'), 'ExecutivePage');
+const DashboardsStart = lazyPage(() => import('../features/dashboards/DashboardsStart'), 'DashboardsStart');
+const ExecutiveDashboardPage = lazyPage(() => import('../features/dashboards/ExecutiveDashboardPage'), 'ExecutiveDashboardPage');
+const OperationsDashboardPage = lazyPage(() => import('../features/dashboards/OperationsDashboardPage'), 'OperationsDashboardPage');
+const SecurityDashboardPage = lazyPage(() => import('../features/dashboards/SecurityDashboardPage'), 'SecurityDashboardPage');
+const AssetDashboardPage = lazyPage(() => import('../features/dashboards/AssetDashboardPage'), 'AssetDashboardPage');
 const DiscoveryPage = lazyPage(() => import('../features/discovery/DiscoveryPage'), 'DiscoveryPage');
 const NetworkPage = lazyPage(() => import('../features/network/NetworkPage'), 'NetworkPage');
 const AssetsPage = lazyPage(() => import('../features/assets/AssetsPage'), 'AssetsPage');
@@ -68,6 +73,11 @@ export const ROUTES: RouteDef[] = [
   // Overview
   { path: '/', aliases: ['/dashboard'], title: 'Dashboard', nav: 'dashboard', landing: true, render: () => <DashboardPage /> },
   { path: '/executive', title: 'Executive Summary', nav: 'executive', landing: true, render: () => <ExecutivePage /> },
+  { path: '/dashboards', title: 'Dashboards', render: () => <DashboardsStart /> },
+  { path: '/dashboards/executive', title: 'Executive Dashboard', nav: 'dash-executive', render: () => <ExecutiveDashboardPage /> },
+  { path: '/dashboards/operations', title: 'IT Operations Dashboard', nav: 'dash-operations', render: () => <OperationsDashboardPage /> },
+  { path: '/dashboards/security', title: 'Security & Compliance Dashboard', nav: 'dash-security', render: () => <SecurityDashboardPage /> },
+  { path: '/dashboards/assets', title: 'Asset Intelligence Dashboard', nav: 'dash-assets', render: () => <AssetDashboardPage /> },
   // Discovery & Intelligence
   { path: '/discovery', title: 'Discovery & Scans', nav: 'discovery', render: () => <DiscoveryPage /> },
   { path: '/network', title: 'Network Inventory', nav: 'network', render: () => <NetworkPage /> },

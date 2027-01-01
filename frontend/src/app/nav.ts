@@ -12,6 +12,8 @@ export interface NavItem {
   /** Implemented in this release; others show the module status page. */
   ready: boolean;
   permission?: string;
+  /** Needs one of these as well: pages that only put together figures of other areas. */
+  anyPermission?: string[];
   /** Administration pages (licensing, users, settings, audit): always available, whatever is installed or licensed. */
   admin?: boolean;
   /**
@@ -33,6 +35,11 @@ export const NAV: [string, NavItem[]][] = [
   ['Overview', [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', path: '/', ready: true, permission: 'dashboard.view', section: 'overview', module: 'dashboards', keywords: 'home' },
     { id: 'executive', label: 'Executive Summary', icon: 'target', path: '/executive', ready: true, permission: 'dashboard.view', section: 'overview', module: 'dashboards', keywords: 'kpi goals management' },
+    // Phase 3: read-only dashboards. Each card follows the permission and the licence of its own area as well.
+    { id: 'dash-executive', label: 'Executive Dashboard', icon: 'dashboard', path: '/dashboards/executive', ready: true, permission: 'dashboard.view', anyPermission: ['assets.view', 'vuln.view', 'security.view', 'patch.view', 'licenses.view', 'lifecycle.view'], section: 'overview', module: 'dashboards', keywords: 'kpi management overview' },
+    { id: 'dash-operations', label: 'IT Operations Dashboard', icon: 'host', path: '/dashboards/operations', ready: true, permission: 'dashboard.view', anyPermission: ['assets.view', 'deploy.view', 'scripts.view', 'lifecycle.view'], section: 'overview', module: 'dashboards', keywords: 'agents hardware software discovery' },
+    { id: 'dash-security', label: 'Security & Compliance Dashboard', icon: 'shield', path: '/dashboards/security', ready: true, permission: 'dashboard.view', anyPermission: ['vuln.view', 'security.view', 'patch.view', 'bitlocker.view', 'privilege.view', 'devicecontrol.view', 'assets.view'], section: 'overview', module: 'dashboards', keywords: 'vulnerabilities encryption bitlocker usb patch' },
+    { id: 'dash-assets', label: 'Asset Intelligence Dashboard', icon: 'box', path: '/dashboards/assets', ready: true, permission: 'dashboard.view', anyPermission: ['assets.view', 'lifecycle.view', 'licenses.view', 'webapps.view'], section: 'overview', module: 'dashboards', keywords: 'lifecycle warranty software licences saas' },
   ]],
   ['Discovery & Intelligence', [
     { id: 'discovery', label: 'Discovery & Scans', icon: 'radar', path: '/discovery', ready: true, permission: 'assets.view', section: 'discover', module: 'discovery', keywords: 'scan network range credentials' },
