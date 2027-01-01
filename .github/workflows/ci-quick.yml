@@ -58,6 +58,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
+    env:
+      PYTHONUTF8: '1'
+      PGCLIENTENCODING: UTF8
     defaults:
       run:
         shell: bash
@@ -83,6 +86,12 @@ jobs:
           set -o pipefail
           sudo systemctl start postgresql
           sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "ZQ_PSQL=sudo -u postgres psql" "$(command -v python)" tests/real-agent/run.py out/api out/worker "$PWD/out/agent/zentriq-agent" out/work real-agents.md 2>&1 | tee real-agents.log
+      - name: Daily asset snapshots on the real API and worker (Linux)
+        if: always() && runner.os == 'Linux'
+        run: |
+          set -o pipefail
+          sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "ZQ_PSQL=sudo -u postgres psql" "$(command -v python)" tests/snapshots/check.py out/api out/worker out/snapshots snapshots.md 2>&1 | tee snapshots.log
+          sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" "ZQ_PSQL=sudo -u postgres psql" "$(command -v python)" tests/snapshots/measure.py out/api out/worker out/measure 20000 2>&1 | tee -a snapshots.log
       - name: Scenarios (Windows)
         if: runner.os == 'Windows'
         env:
@@ -95,7 +104,7 @@ jobs:
       - name: Report
         if: always()
         run: |
-          cat real-agents.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat real-agents.md snapshots.md >> "$GITHUB_STEP_SUMMARY" || true
           tail -60 out/work/api.log || true; tail -30 out/work/worker.log || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -105,6 +114,8 @@ jobs:
           path: |
             real-agents.md
             real-agents.log
+            snapshots.md
+            snapshots.log
 
   quick:
     runs-on: ubuntu-latest

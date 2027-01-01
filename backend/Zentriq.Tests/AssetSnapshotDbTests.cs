@@ -622,29 +622,28 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
     private const string Fingerprint = """
         SELECT md5(string_agg(x, E'\n' ORDER BY x)) FROM (
             SELECT 'c ' || c.table_name || '.' || c.column_name || ' ' || c.data_type || ' ' || c.is_nullable || ' ' || COALESCE(c.column_default, '') FROM information_schema.columns c
-             WHERE c.table_schema = 'zentriq' AND c.table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds')
-            UNION ALL SELECT 'i ' || indexdef FROM pg_indexes WHERE schemaname = 'zentriq' AND indexname NOT IN ('ix_assets_merged_into', 'ix_assets_replaced_by', 'ix_asset_identifiers_asset') AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds')
+             WHERE c.table_schema = 'zentriq' AND c.table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds', 'service_outages', 'retired_device_contacts', 'asset_lifecycle_events', 'audit_events')
+            UNION ALL SELECT 'i ' || indexdef FROM pg_indexes WHERE schemaname = 'zentriq' AND indexname NOT IN ('ix_assets_merged_into', 'ix_assets_replaced_by', 'ix_asset_identifiers_asset') AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds', 'service_outages', 'retired_device_contacts', 'asset_lifecycle_events', 'audit_events')
             UNION ALL SELECT 'k ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint
-             WHERE connamespace = 'zentriq'::regnamespace AND conrelid NOT IN (COALESCE(to_regclass('zentriq.asset_snapshot_runs'), 0), COALESCE(to_regclass('zentriq.asset_daily_snapshots'), 0), COALESCE(to_regclass('zentriq.asset_inventory_events'), 0), COALESCE(to_regclass('zentriq.inventory_event_holds'), 0))
+             WHERE connamespace = 'zentriq'::regnamespace AND conrelid NOT IN (COALESCE(to_regclass('zentriq.asset_snapshot_runs'), 0), COALESCE(to_regclass('zentriq.asset_daily_snapshots'), 0), COALESCE(to_regclass('zentriq.asset_inventory_events'), 0), COALESCE(to_regclass('zentriq.inventory_event_holds'), 0), COALESCE(to_regclass('zentriq.retired_device_contacts'), 0), COALESCE(to_regclass('zentriq.service_outages'), 0), 'zentriq.asset_lifecycle_events'::regclass)
             UNION ALL SELECT 'p ' || tablename || ' ' || policyname || ' ' || roles::text || ' ' || cmd || ' ' || COALESCE(qual, '') || ' ' || COALESCE(with_check, '') FROM pg_policies
-             WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds')
+             WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds', 'service_outages', 'retired_device_contacts', 'asset_lifecycle_events', 'audit_events')
             UNION ALL SELECT 'g ' || table_name || ' ' || grantee || ' ' || privilege_type FROM information_schema.role_table_grants
-             WHERE table_schema = 'zentriq' AND table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds')
-            UNION ALL SELECT 'f ' || p.proname || ' ' || md5(p.prosrc) FROM pg_proc p WHERE pronamespace = 'zentriq'::regnamespace AND proname !~ 'snapshot|inventory_event|asset_inventory|reactivate_after'
-            UNION ALL SELECT 't ' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal AND tgname !~ 'asset_(daily|snapshot)|assets?_inventory|inventory_event_holds'
+             WHERE table_schema = 'zentriq' AND table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events', 'inventory_event_holds', 'service_outages', 'retired_device_contacts', 'asset_lifecycle_events', 'audit_events', 'asset_lifecycle', 'log_archives')
+            UNION ALL SELECT 'f ' || p.proname || ' ' || md5(p.prosrc) FROM pg_proc p WHERE pronamespace = 'zentriq'::regnamespace AND proname !~ 'snapshot|inventory_event|asset_inventory|reactivate_after|retired_contact|agent_contact|device_absence|lifecycle_(event_guard|merge)|dispos|evidence|reporting_time_zone'
+            UNION ALL SELECT 't ' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal AND tgname !~ 'asset_(daily|snapshot)|assets?_inventory|inventory_event_holds|registrations_contact|lifecycle_(events|disposal|merge)|disposed_guard'
         ) t(x)
         """;
-    private const string Remove = """
-        DROP TRIGGER tr_assets_inventory_event ON zentriq.assets;
-        DROP TRIGGER tr_assets_inventory_event_status ON zentriq.assets;
-        DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs, zentriq.asset_inventory_events, zentriq.inventory_event_holds;
-        DROP INDEX zentriq.ix_assets_merged_into, zentriq.ix_assets_replaced_by, zentriq.ix_asset_identifiers_asset;
-        DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_inventory_event(),
-            zentriq.asset_inventory_movements(timestamptz, timestamptz), zentriq.asset_inventory_events_since(),
-            zentriq.inventory_event_retention_days(), zentriq.inventory_event_hold_guard(), zentriq.inventory_event_held(uuid, timestamptz), zentriq.asset_inventory_event_guard(),
-            zentriq.purge_inventory_events(), zentriq.reactivate_after_hours(),
-            zentriq.request_asset_snapshot_recovery(date, uuid, text), zentriq.purge_asset_snapshots(), zentriq.asset_snapshot_retention_days();
-        """;
+    private static string Document([System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    {
+        var start = File.Exists(source) ? Path.GetDirectoryName(source)! : AppContext.BaseDirectory;   // a build server may hide the source path
+        for (var d = new DirectoryInfo(start); d is not null; d = d.Parent)
+            if (Path.Combine(d.FullName, "docs", "modernization", "phase3.1-snapshot-engine.md") is var f && File.Exists(f)) return f;
+        throw new FileNotFoundException("phase3.1-snapshot-engine.md");
+    }
+
+    /// <summary>The way back to schema 61, as in docs/modernization/phase3.1-snapshot-engine.md.</summary>
+    private static string Remove => System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Document()), "```sql\\s*(BEGIN;.*?COMMIT;)\\s*```", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
 
     /// <summary>A database of schema 61 with data is updated; everything that existed stays the same, and the tables can be removed again.</summary>
     [DbFact]
@@ -652,7 +651,8 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
     {
         await Migrate();
         await using var owner = await Open(_db.OwnerConnection);
-        await TestDatabase.Exec(owner, Remove + "DELETE FROM zentriq.schema_migrations WHERE version = 62;");
+        await TestDatabase.Exec(owner, Remove);
+        Assert.Equal(61, await One(owner, "SELECT max(version) FROM zentriq.schema_migrations"));
         var before = await One(owner, Fingerprint);
         await TestDatabase.Exec(owner, """
             INSERT INTO zentriq.kpi_snapshots (kpi, day, value) VALUES ('agent_coverage', current_date - 1, 50); INSERT INTO zentriq.assets (hostname, category, source) VALUES ('PC1', 'endpoint', 'manual');
@@ -660,7 +660,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
             INSERT INTO zentriq.assets (hostname, category, source) VALUES ('PC2', 'endpoint', 'manual'); UPDATE zentriq.assets SET status = 'retired', retired_at = '2026-05-01Z' WHERE hostname = 'PC2';
             """);
 
-        Assert.Equal(1, await Migrate());
+        Assert.Equal(3, await Migrate());
         Assert.Equal(before, await One(owner, Fingerprint));
         Assert.Equal("1 2 0", await One(owner, "SELECT (SELECT count(*) FROM zentriq.kpi_snapshots) || ' ' || (SELECT count(*) FROM zentriq.assets) || ' ' || (SELECT count(*) FROM zentriq.asset_snapshot_runs) + (SELECT count(*) FROM zentriq.asset_inventory_events)"));   // nothing is made up for the past
         // The stage follows; the date of the correction is today, and the real date of the retirement is not touched.
@@ -673,6 +673,8 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
 
         await TestDatabase.Exec(owner, Remove);
         Assert.Equal(before, await One(owner, Fingerprint));
-        Assert.Equal(0L, await One(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'zentriq'::regnamespace AND relname ~ 'asset_(daily|snapshot|inventory_event)|inventory_event_holds'"));
+        Assert.Equal(0L, await One(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'zentriq'::regnamespace AND relname ~ 'asset_(daily|snapshot|inventory_event)|inventory_event_holds|retired_device|service_outages'"));
+        // The history is complete, belongs to its devices again, and the older program can work with it.
+        Assert.Equal("1 1 false", await One(owner, "SELECT (SELECT count(*) FROM zentriq.asset_lifecycle_events) || ' ' || (SELECT count(*) FROM pg_constraint WHERE conname = 'asset_lifecycle_events_asset_id_fkey') || ' ' || (SELECT relrowsecurity FROM pg_class WHERE oid = 'zentriq.audit_events'::regclass)"));
     }
 }
