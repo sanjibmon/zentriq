@@ -248,6 +248,8 @@ jobs:
           pip install -q --break-system-packages cryptography
           dotnet publish backend/Zentriq.Api/Zentriq.Api.csproj -c Release -o "$RUNNER_TEMP/api" 2>&1 | tail -3
           python3 tests/dashboards/server.py "$RUNNER_TEMP/api" frontend/dist "$RUNNER_TEMP/dash-work"
+          mkdir -p "$RUNNER_TEMP/dashboards"
+          python3 tests/dashboards/api_check.py "$RUNNER_TEMP/dash-work" "$RUNNER_TEMP/dashboards/api-checks.md" 2>&1 | tee dashboard-api.log
           cd frontend && node scripts/dashboard-check.mjs "$RUNNER_TEMP/dash-work" "$RUNNER_TEMP/dashboards" 2>&1 | tee dashboards.log
       - name: Push logs to the ci-quick-logs branch
         if: always()

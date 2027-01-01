@@ -7,13 +7,13 @@ import { fmt } from '../../components/ui';
 import { deviceTypeLabel } from '../assets/deviceTypes';
 import { STAGE_ORDER } from '../lifecycle/types';
 import type { ExecutiveData, SecurityProblems } from './sources';
-import { kcSlice } from '../assets/facets';
+import { kcSlices } from '../assets/facets';
 import { DrillLink, facet, facetOf, Facts, KpisOf, LinkedChart, Nothing, num, pct, pctText, plural, Widget, type KpiProps } from './parts';
 import { useSource, type Used } from './store';
 
 export const count = (rows: KC[] | undefined, key: string) => rows?.find((r) => r.key === key)?.count ?? 0;
 export const slices = (rows: KC[] | undefined, label: (k: string) => string = (k) => k, color?: (k: string) => string | undefined): Slice[] =>
-  (rows ?? []).map((r) => kcSlice(r, label, color));
+  kcSlices(rows ?? [], label, color);
 
 const size = (k: string) => { const n = parseFloat(k); return Number.isNaN(n) ? Number.MAX_VALUE : /TB/i.test(k) ? n * 1024 : n; };
 /** "8 GB", "1.9 TB", "12 cores" in ascending order. */

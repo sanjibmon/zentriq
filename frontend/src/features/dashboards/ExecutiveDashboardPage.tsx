@@ -89,7 +89,7 @@ function Content() {
         <ProblemsCard from={sp} />
         <SeverityCard from={vu} />
         <PatchCard from={pa} />
-        <Widget title="Licence position" from={sam} to="/modules/licenses?tab=products" info="Products that need a licence, by their position.">
+        <Widget title="Licence position" wide from={sam} to="/modules/licenses?tab=products" info="Products that need a licence, by their position.">
           {(s) => (s.tracked === 0 ? <Nothing>No product is tracked yet.</Nothing> : <Facts rows={[
             { label: 'Enough licences', value: num(s.compliant), to: '/modules/licenses?tab=products' },
             { label: 'Short of licences', value: num(s.shortfall), to: '/modules/licenses?tab=products&status=shortfall', tone: s.shortfall ? 'crit' : undefined },

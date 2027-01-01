@@ -143,7 +143,7 @@ function Content() {
         <Widget title="SaaS applications by owner" from={wa} to="/modules/webapps?tab=apps" sub={wa.data ? `${plural(wa.data.owners, 'owner')} · ${num(wa.data.withoutOwner)} without an owner` : undefined} info="Every application in the SaaS inventory counts once, under the owner entered there. Names that differ only in capitals or spaces count as one owner. Applications that only have a department count as without an owner.">
           {(w) => <LinkedChart kind="bar" unit="applications" empty="No SaaS applications yet." data={ownerSlices(w)} link={(s) => (s.key === NO_OWNER ? '/modules/webapps?tab=apps&filter=noowner' : s.key === MORE_OWNERS ? null : `/modules/webapps?tab=apps&owner=${encodeURIComponent(s.key)}`)} />}
         </Widget>
-        <Widget title="Most used SaaS applications" from={wa} to="/modules/webapps?tab=apps" sub="People in 30 days" info="People whose devices opened the application in the last 30 days, from web discovery.">
+        <Widget title="Most used SaaS applications" wide="full" from={wa} to="/modules/webapps?tab=apps" sub="People in 30 days" info="People whose devices opened the application in the last 30 days, from web discovery.">
           {(w) => (!w.discovery ? <Nothing>Web discovery is off, so use is not measured.</Nothing> : <LinkedChart kind="bar" unit="people" empty="No use seen in 30 days." data={w.top.map((t) => ({ key: t.id, label: t.name, value: t.users }))} link={(s) => `/modules/webapps/${s.key}`} />)}
         </Widget>
       </Part>

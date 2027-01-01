@@ -68,12 +68,13 @@ public static class AgentHealthStore
         return (Read(r, latestVersion, 0), r.IsDBNull(15) ? null : r.GetString(15), r.IsDBNull(16) ? null : r.GetString(16));
     }
 
-    /// <summary>Columns for <see cref="Read"/> (alias r = agent_registrations), then health_status, host name.</summary>
+    /// <summary>Columns for <see cref="Read"/> (alias r = agent_registrations), then health_status, host name. The failed updates are
+    /// collected once (IN), not searched again for every agent: asset_actions has no index on agent_id.</summary>
     public const string Select = """
         SELECT r.status, COALESCE(r.online_until > now(), false), r.last_checkin_at, r.last_inventory_at, r.inventory_minutes, r.checkin_minutes,
                r.cert_not_after, r.last_inventory_result, r.last_inventory_error, r.last_inventory_result_at, r.agent_version,
-               EXISTS (SELECT 1 FROM zentriq.asset_actions x WHERE x.agent_id = r.id AND x.kind = 'agent-update' AND x.status = 'failed' AND x.requested_at > now() - interval '7 days'
-                         AND NOT EXISTS (SELECT 1 FROM zentriq.asset_actions y WHERE y.agent_id = r.id AND y.kind = 'agent-update' AND y.requested_at > x.requested_at)),
+               r.id IN (SELECT x.agent_id FROM zentriq.asset_actions x WHERE x.agent_id IS NOT NULL AND x.kind = 'agent-update' AND x.status = 'failed' AND x.requested_at > now() - interval '7 days'
+                         AND NOT EXISTS (SELECT 1 FROM zentriq.asset_actions y WHERE y.agent_id = x.agent_id AND y.kind = 'agent-update' AND y.requested_at > x.requested_at)),
                r.last_tamper_at, r.health::text, r.health_reported_at, r.health_status, r.hostname
           FROM zentriq.agent_registrations r
         """;

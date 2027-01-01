@@ -107,15 +107,6 @@ function Content() {
             ]} link={() => '/security-pack/bitlocker'} />
             <Facts rows={[{ label: 'Protected without a stored recovery key', value: num(b.kpis.withoutKey), tone: b.kpis.withoutKey ? 'crit' : undefined }, { label: 'Without a ready TPM', value: num(b.kpis.noTpm), tone: b.kpis.noTpm ? 'warn' : undefined }, { label: 'With an error', value: num(b.kpis.errors), tone: b.kpis.errors ? 'crit' : undefined }, ...policyFacts(b.policies, '/security-pack/bitlocker?tab=policy')]} /></>)}
         </Widget>
-        <Widget title="Endpoint privilege" from={pr} to="/security-pack/privilege" info="Local administrator rights and elevations. There is no risk score: none has been defined.">
-          {(p) => (p.kpis.devices === 0 ? <Nothing>{noAgents}.</Nothing> : <Facts rows={[
-            { label: 'Administrators to remove', value: num(p.kpis.toRemove), hint: `on ${plural(p.kpis.devicesWithExtraAdmins, 'device')}`, to: '/security-pack/privilege?tab=admins', tone: p.kpis.toRemove ? 'warn' : undefined },
-            { label: 'Requests waiting for approval', value: num(p.kpis.pending), to: '/security-pack/privilege?tab=requests', tone: p.kpis.pending ? 'warn' : undefined },
-            { label: 'Administrator rights given for a while', value: num(p.kpis.grants), to: '/security-pack/privilege?tab=grants' },
-            { label: 'Elevations in 7 days', value: num(p.kpis.elevations), hint: `${num(p.kpis.refused)} refused`, to: '/security-pack/privilege?tab=activity' },
-            ...policyFacts(p.policies, '/security-pack/privilege?tab=policy'),
-          ]} />)}
-        </Widget>
         <UsbCard from={us} />
         <Widget title="USB activity" from={us} to="/security-pack/usb" info="USB storage seen on devices with a Security Pack agent.">
           {(u) => (u.kpis.devices === 0 ? <Nothing>{noAgents}.</Nothing> : <Facts rows={[
@@ -123,6 +114,15 @@ function Content() {
             { label: 'Blocked in 7 days', value: num(u.kpis.blocked), to: '/security-pack/usb?tab=activity' },
             { label: 'Files written in 7 days', value: num(u.kpis.files), to: '/security-pack/usb?tab=activity' },
             { label: 'Allowed devices (exceptions)', value: num(u.kpis.allowed), to: '/security-pack/usb?tab=allowed' },
+          ]} />)}
+        </Widget>
+        <Widget title="Endpoint privilege" wide from={pr} to="/security-pack/privilege" info="Local administrator rights and elevations. There is no risk score: none has been defined.">
+          {(p) => (p.kpis.devices === 0 ? <Nothing>{noAgents}.</Nothing> : <Facts rows={[
+            { label: 'Administrators to remove', value: num(p.kpis.toRemove), hint: `on ${plural(p.kpis.devicesWithExtraAdmins, 'device')}`, to: '/security-pack/privilege?tab=admins', tone: p.kpis.toRemove ? 'warn' : undefined },
+            { label: 'Requests waiting for approval', value: num(p.kpis.pending), to: '/security-pack/privilege?tab=requests', tone: p.kpis.pending ? 'warn' : undefined },
+            { label: 'Administrator rights given for a while', value: num(p.kpis.grants), to: '/security-pack/privilege?tab=grants' },
+            { label: 'Elevations in 7 days', value: num(p.kpis.elevations), hint: `${num(p.kpis.refused)} refused`, to: '/security-pack/privilege?tab=activity' },
+            ...policyFacts(p.policies, '/security-pack/privilege?tab=policy'),
           ]} />)}
         </Widget>
       </Part>

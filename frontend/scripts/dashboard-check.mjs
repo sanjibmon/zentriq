@@ -77,7 +77,7 @@ async function expected(page, who) {
   put(['operations'], 'Agent versions › 1.1.1.150', ag((a) => a.version === '1.1.1.150'), 'Endpoint Agents, list');
   for (const [l, c] of [['Endpoint', 'endpoint'], ['Server', 'server'], ['IoT', 'iot']]) { const n = await total(`category=${c}`); if (n) put(['executive'], `Assets by category › ${l}`, fmt(n), 'IT Asset Inventory, filter Category'); }
   put(['executive', 'operations'], 'Operating systems › Windows 11 Pro', fmt(await facet('os', 'Windows 11 Pro')), 'IT Asset Inventory, operating system');
-  { const all = []; for (const d of [(await page.get('/departments'))].map((x) => x.items ?? x.departments ?? x).flat().map((x) => x.name)) all.push([d, await facet('department', d)]); all.sort((a, b) => b[1] - a[1]); put(['executive', 'assets'], `Assets by department › ${all[0][0]}`, fmt(all[0][1]), 'IT Asset Inventory, department (the largest)'); } put(['executive', 'assets'], 'Assets by location › Example North', fmt(await facet('location', 'Example North')), 'IT Asset Inventory, location');
+  { const all = []; for (const d of [(await page.get('/departments'))].map((x) => x.items ?? x.departments ?? x).flat()) all.push([d.name, await total(`department=${d.id}`)]); all.sort((a, b) => b[1] - a[1]); put(['executive', 'assets'], `Assets by department › ${all[0][0]}`, fmt(all[0][1]), 'IT Asset Inventory, department (the largest)'); } put(['executive', 'assets'], 'Assets by location › Example North', fmt(await facet('location', 'Example North')), 'IT Asset Inventory, location');
   put(['operations', 'assets'], 'Device types › Laptop', fmt(await facet('type', 'laptop')), 'IT Asset Inventory, type'); put(['operations'], 'Memory › 16 GB', fmt(await facet('ram', '16 GB')), 'IT Asset Inventory, memory');
   const [yes, no, unknown] = [await facet('encryption', 'yes'), await facet('encryption', 'no'), await facet('encryption', 'unknown')];
   put(['executive'], 'Disk encryption', pct(yes, yes + no + unknown), 'IT Asset Inventory, encryption: yes ÷ (yes + no + unknown)');
@@ -111,7 +111,7 @@ async function expected(page, who) {
     for (const [l, c] of [['Installed', 'installed'], ['Removed', 'uninstalled'], ['Updated', 'updated']]) q(['operations'], `Software changes › ${l}`, `SELECT count(*) FROM asset_changes c JOIN assets a ON a.id = c.asset_id WHERE a.status = 'active' AND c.kind = 'software' AND c.change = '${c}' AND c.detected_at > now() - interval '30 days'`, 'software changes of active devices, 30 days');
     q(['operations'], 'Discovery runs › Runs', "SELECT count(*) FROM discovery_scans WHERE created_at > now() - interval '30 days'", 'scans of 30 days'); q(['operations'], 'Discovery runs › Failed', "SELECT count(*) FROM discovery_scans WHERE created_at > now() - interval '30 days' AND status = 'failed'", 'failed scans of 30 days');
     q(['assets'], 'SaaS applications', 'SELECT count(*) FROM webapps', 'SaaS inventory'); q(['operations'], 'Software deployments › Failed on devices in 7 days', "SELECT count(*) FROM asset_actions WHERE kind = 'deploy' AND status = 'failed' AND completed_at > now() - interval '7 days'", 'failed deployment actions, 7 days');
-    q(['security'], 'Endpoint privilege › Administrators to remove', "SELECT count(*) FROM device_local_admins WHERE status = 'to_remove'", 'local administrators marked for removal'); q(['security'], 'USB device control › Blocked in 7 days', "SELECT count(*) FROM usb_events WHERE kind = 'blocked' AND at > now() - interval '7 days'", 'blocked USB events, 7 days');
+    q(['security'], 'Endpoint privilege › Administrators to remove', "SELECT count(*) FROM device_local_admins WHERE status = 'to_remove'", 'local administrators marked for removal'); q(['security'], 'USB activity › Blocked in 7 days', "SELECT count(*) FROM usb_events WHERE kind = 'blocked' AND at > now() - interval '7 days'", 'blocked USB events, 7 days');
   }
   return e;
 }
@@ -136,7 +136,7 @@ for (const who of ['admin', 'limited']) {
 
 // ---- 2. Roles: what each user sees and which APIs are asked ----
 lines.push('## Roles', '', '| User | Dashboards in the menu | APIs refused (403) | Other APIs asked than allowed | Result |', '|---|---|---|---|---|');
-const ALLOWED = { vulns: /^\/(vulnerabilities|executive)/, inventory: /^\/(dashboard\/overview|executive|agents|inventory|reconciliation|experience|ai|discovery|departments|locations|lifecycle)/, nothing: /^$/ };
+const ALLOWED = { vulns: /^\/(vulnerabilities|executive|dashboard\/security-problems)/, inventory: /^\/(dashboard\/(overview|filters|security-problems)|executive|agents|inventory|reconciliation|experience|ai|discovery|departments|locations|lifecycle)/, nothing: /^$/ };
 const blockedBefore = Number(sql("SELECT count(*) FROM audit_events WHERE action = 'license.blocked'"));
 const COMMON = /^\/(auth|organization|system\/notifications|licensing|assistant|branding)/;
 for (const who of ['admin', 'limited', 'inventory', 'vulns', 'nothing']) {
@@ -220,6 +220,95 @@ lines.push('## Filters, drill-down and failures', '');
   await page.context().close();
 }
 
+// ---- 3b. Phase 3.1: start page, device filter, security problems, USB coverage, "Other", SaaS owners ----
+lines.push('## Phase 3.1', '');
+{
+  const row = (ok, text, why) => lines.push(`- ${text} ${check(ok, why ?? text)}`);
+  const clean = (n) => (n === undefined ? 0 : Number(String(n).replace(/[^\d.-]/g, '')));
+  for (const [who, want] of [['admin', '/dashboards/executive'], ['limited', '/dashboards/executive'], ['inventory', '/dashboards/executive'], ['vulns', '/dashboards/executive'], ['nothing', '/dashboard']]) {
+    const page = await session(who); await page.open('/'); await page.waitForTimeout(300);
+    const at = new URL(page.url()).pathname;
+    row(at === want && !page.calls.some((c) => c.status === 403), `Start page of ${who}: ${at}.`, `start page of ${who}: ${at} instead of ${want}`);
+    await page.context().close();
+  }
+  const page = await session('admin');
+  const dep = JSON.parse(sql("SELECT json_build_object('id', d.id, 'name', d.name) FROM departments d JOIN assets a ON a.department_id = d.id AND a.status = 'active' WHERE d.name = 'Other' GROUP BY d.id, d.name"));
+  const loc = JSON.parse(sql("SELECT json_build_object('id', l.id, 'name', l.name) FROM locations l JOIN assets a ON a.location_id = l.id AND a.status = 'active' GROUP BY l.id, l.name ORDER BY count(*) DESC, l.name LIMIT 1"));
+  // Plain SQL for each filter, next to what the pages show.
+  const CASES = [
+    ['Department "Other"', { Department: dep.id }, `a.department_id = '${dep.id}'`],
+    ['Location and Windows', { Location: loc.id, 'Operating system': 'windows' }, `a.location_id = '${loc.id}' AND a.os_family = 'windows'`],
+    ['Category server', { Category: 'server' }, "a.category = 'server'"],
+    ['No department, endpoints, Windows 11 Pro', { Department: 'none', Category: 'endpoint', 'Operating system': 'Windows 11 Pro' }, "a.department_id IS NULL AND a.category = 'endpoint' AND a.os_name = 'Windows 11 Pro'"],
+  ];
+  const n = (from, where = 'true') => Number(sql(`SELECT count(*) FROM ${from} WHERE a.status = 'active' AND ${where}`));
+  for (const [name, choice, where] of CASES) {
+    const F = 'vuln_findings f JOIN vuln_cves v ON v.cve_id = f.cve_id JOIN assets a ON a.id = f.asset_id', A = 'assets a', open = `f.status IN ('open','in_progress') AND ${where}`;
+    const want = {
+      executive: { 'IT assets': n(A, where), 'Critical vulnerabilities': n(F, `${open} AND v.severity = 'critical'`), 'Devices with vulnerabilities': Number(sql(`SELECT count(DISTINCT a.id) FROM ${F} WHERE a.status = 'active' AND ${open}`)) },
+      operations: { 'Registered agents': Number(sql(`SELECT count(*) FROM agent_registrations r JOIN assets a ON a.id = r.asset_id WHERE r.status = 'active' AND ${where}`)) },
+      security: { 'Open findings': n(F, open), 'BitLocker': undefined },
+      assets: { 'IT assets': n(A, where), 'Software titles': Number(sql(`SELECT count(DISTINCT s.name) FROM software_inventory s JOIN assets a ON a.id = s.asset_id WHERE a.status = 'active' AND ${where}`)) },
+    };
+    await page.open('executive');
+    for (const [label, v] of Object.entries(choice)) { await page.getByRole('group', { name: 'Filter devices' }).getByRole('combobox', { name: label }).selectOption(v); await page.ready(); }
+    const said = [], bad = [];
+    for (const p of PAGES) {   // the other dashboards through their tabs: the filter stays
+      if (p !== 'executive') { await page.locator(`.zqd-tabs a[href^="/dashboards/${p}"]`).click(); await page.locator('.zqd-kpi').first().waitFor(); await page.ready(); }
+      const got = await read(page);
+      for (const [k, v] of Object.entries(want[p])) if (v !== undefined) { said.push(`${k} ${got[k]}`); if (clean(got[k]) !== v && !(v === 0 && got[k] === 'No data')) bad.push(`${p}, ${k}: shows ${got[k]}, SQL counts ${v}`); }
+      if (!page.url().includes('device')) bad.push(`${p}: the filter was lost`);
+    }
+    row(bad.length === 0, `Filter ${name}: ${[...new Set(said)].join(', ')}; the same as SQL on all four dashboards.`, `filter ${name}: ${bad.join('; ')}`);
+  }
+  // Every counted card of the filtered Executive Dashboard opens a list of the same length, which names the filter.
+  await page.goto(`${st.base}/dashboards/executive?deviceDepartment=${dep.id}`); await page.locator('.zqd-kpi').first().waitFor(); await page.ready();
+  const url = page.url(), fig = await read(page), marks = await page.evaluate(() => [...document.querySelectorAll('.zqd-nofilter')].map((e) => e.closest('.zqd-kpi, .zqd-card').querySelector('h3').textContent));
+  row(['Products with enough licences', 'Licences ending soon', 'Licence position', 'Administrative activity'].every((m) => marks.includes(m)) && !marks.includes('IT assets'), `Marked "Not filtered": ${marks.join(', ')}.`, `marks: ${marks}`);
+  for (const name of ['IT assets', 'Endpoints online', 'Critical vulnerabilities', 'Devices with security problems']) {
+    await page.goto(url); await page.locator('.zqd-kpi').first().waitFor(); await page.ready();
+    const [answer] = await Promise.all([page.waitForResponse((r) => /\/api\/v1\/(assets\?|vulnerabilities\/findings)/.test(r.url())), page.locator('.zqd-kpi h3 a', { hasText: new RegExp(`^${name}$`) }).click()]);
+    const total = (await answer.json()).total, notice = await page.locator('.zqd-notice').innerText();
+    row(clean(fig[name]) === total && notice.includes('Department: Other'), `${name}, filtered: card ${fig[name]}, list ${total}, and the list names the filter.`, `${name}: card ${fig[name]}, list ${total}, notice ${notice}`);
+  }
+  await page.goto(`${st.base}/assets?deviceDepartment=${dep.id}`); await page.locator('.zqd-notice').waitFor(); await page.ready();
+  { const [a] = await Promise.all([page.waitForResponse((r) => /\/api\/v1\/assets\?/.test(r.url())), page.getByRole('button', { name: 'Show all devices' }).click()]);
+    const total = (await a.json()).total; row(total === n('assets a') && !page.url().includes('device'), `"Show all devices" removes the filter from the list: ${total} devices.`); }
+  await page.goto(url); await page.locator('.zqd-kpi').first().waitFor(); await page.ready(); await page.getByRole('button', { name: 'Clear filters' }).click(); await page.ready();
+  { const got = clean((await read(page))['IT assets']); row(got === n('assets a') && !page.url().includes('device'), `"Clear filters" shows all ${got} devices again.`); }
+
+  // Other: the department of that name and the sum of the small ones are two bars with two lists.
+  await page.open('assets'); const all = await read(page);
+  const depName = Number(sql("SELECT count(*) FROM assets a JOIN departments d ON d.id = a.department_id WHERE a.status = 'active' AND d.name = 'Other'"));
+  const depBars = Object.entries(all).filter(([k]) => k.startsWith('Assets by department ›')).reduce((t, [, v]) => t + clean(v), 0);
+  row(clean(all['Assets by department › Other']) === depName && depBars === n('assets a'), `Department "Other": ${all['Assets by department › Other']} devices; all bars together ${depBars}, as many as there are devices.`);
+  for (const label of ['Other', 'All others']) {
+    await page.open('assets');
+    const [a] = await Promise.all([page.waitForResponse((r) => /\/api\/v1\/assets\?/.test(r.url())), page.locator('.zqd-card', { has: page.getByRole('heading', { name: 'Assets by department' }) }).getByRole('button', { name: new RegExp(`^${label} *\\d`) }).click()]);
+    const t = (await a.json()).total; row(t === clean(all[`Assets by department › ${label}`]), `The bar "${label}" opens ${t} devices.`, `bar ${label}: ${t} instead of ${all[`Assets by department › ${label}`]}`);
+  }
+  // SaaS owners
+  const saas = Object.entries(all).filter(([k]) => k.startsWith('SaaS applications by owner ›')), sum = saas.reduce((t, [, v]) => t + clean(v), 0);
+  row(sum === Number(sql('SELECT count(*) FROM webapps')) && clean(all['SaaS applications by owner › Without an owner']) === Number(sql("SELECT count(*) FROM webapps WHERE btrim(coalesce(owner, '')) = ''")), `SaaS owners: ${saas.map(([k, v]) => `${k.split('› ')[1]} ${v}`).join(', ')}; together ${sum}, as in the SaaS inventory.`);
+  for (const label of [saas[0][0].split('› ')[1], 'Without an owner']) {
+    await page.open('assets');
+    const [a] = await Promise.all([page.waitForResponse((r) => /\/api\/v1\/webapps\?/.test(r.url())), page.locator('.zqd-card', { has: page.getByRole('heading', { name: 'SaaS applications by owner' }) }).getByRole('button', { name: new RegExp(label) }).click()]);
+    const t = (await a.json()).length; row(t === clean(all[`SaaS applications by owner › ${label}`]), `The bar "${label}" opens ${t} applications.`);
+  }
+  // Security problems and USB: every row opens a list of the same length.
+  await page.open('security'); const sec = await read(page);
+  const links = await page.evaluate(() => [...document.querySelectorAll('.zqd a[href*="securityProblem="], .zqd a[href*="usbPolicy="]')].map((a) => ({ href: a.getAttribute('href'), n: Number(((a.closest('tr')?.querySelector('td.n') ?? a.closest('.zqd-facts > div')?.querySelector('dd') ?? a.closest('.zqd-kpi')?.querySelector('.zqd-v'))?.textContent ?? a.textContent).replace(/[^\d]/g, '') || -1) })).filter((x) => x.n >= 0));
+  const wrong = []; for (const l of links) { const t = (await page.get(`${l.href}&pageSize=1`)).total; if (t !== l.n) wrong.push(`${l.href}: list ${t}, card ${l.n}`); }
+  row(links.length > 12 && wrong.length === 0, `${links.length} figures about security problems and USB policies have a list of the same length.`, `lists: ${links.length} links, ${wrong.join('; ')}`);
+  const usb = (k) => clean(sec[`USB policy coverage › ${k}`]);
+  row(usb('Enabled') + usb('Switched off') + usb('Not configured') === clean((await page.get('/security-pack/usb')).coverage.devices) && usb('Proven') + usb('Failed') + usb('Received, not proven') + usb('Waiting for the policy') + usb('Report only') === usb('Enabled'), `USB: enabled ${usb('Enabled')} = proven ${usb('Proven')} + failed ${usb('Failed')} + not proven ${usb('Received, not proven')} + waiting ${usb('Waiting for the policy')} + report only ${usb('Report only')}.`);
+  // The existing Dashboard: same two bars
+  await page.open('/dashboard'); await page.waitForTimeout(500);
+  row(await page.evaluate(() => !!document.querySelector('.hero-card')), 'The customizable Dashboard opens at /dashboard.');
+  row(page.errors.length === 0, `No error in the console (${page.errors.length}).`, page.errors.join('; '));
+  lines.push(''); await page.context().close();
+}
+
 // ---- 4. Widths, themes, accessibility, screenshots ----
 lines.push('## Widths and themes', '', '| Dashboard | Width | Theme | Overflow | Accessibility (axe-core, WCAG 2.2 AA) | Result |', '|---|---|---|---|---|---|');
 for (const theme of ['light', 'dark']) for (const width of [1440, 1024, 820, 390]) {
@@ -239,7 +328,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 1024, 820, 390
 // ---- 5. Requests and times ----
 lines.push('', '## Requests and times', '', 'Median of 5 openings in Chrome on the machine that also runs the server and the database.', '', '| Page | API requests | Sent twice | First figures (ms) | All figures (ms) | Last answer drawn in (ms) | Slowest API |', '|---|---|---|---|---|---|---|');
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-for (const p of ['/', ...PAGES]) {
+for (const p of ['/dashboard', ...PAGES]) {
   const page = await session('admin');
   const first = [], allDone = [], draw = []; let calls = [], slow = {};
   // The time of every new figure on the page.
@@ -257,7 +346,7 @@ for (const p of ['/', ...PAGES]) {
   }
   const twice = calls.length - new Set(calls.map((c) => c.method + c.path)).size;
   const [name, ms] = Object.entries(slow).map(([k, v]) => [k, med(v)]).sort((a, b) => b[1] - a[1])[0];
-  lines.push(`| ${p === '/' ? 'Dashboard (existing, for comparison)' : p} | ${calls.length} | ${twice}${p === '/' ? '' : check(twice === 0, `${p}: ${twice} requests sent twice`) === 'PASS' ? '' : ' **FAIL**'} | ${med(first)} | ${med(allDone)} | ${med(draw)} | ${name}, ${Math.round(ms)} ms |`);
+  lines.push(`| ${p === '/dashboard' ? 'Dashboard (existing, for comparison)' : p} | ${calls.length} | ${twice}${p === '/dashboard' ? '' : check(twice === 0, `${p}: ${twice} requests sent twice`) === 'PASS' ? '' : ' **FAIL**'} | ${med(first)} | ${med(allDone)} | ${med(draw)} | ${name}, ${Math.round(ms)} ms |`);
   await page.context().close();
 }
 

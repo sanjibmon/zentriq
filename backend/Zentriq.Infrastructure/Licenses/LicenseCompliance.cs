@@ -96,16 +96,21 @@ public static class LicenseCompliance
 {
     /// <summary>
     /// Installations of each product: software inventory rows whose name matches one of its patterns (wildcards), not an
-    /// exclude pattern, and — when it has publisher patterns — from that publisher, on active devices.
+    /// exclude pattern, and — when it has publisher patterns — from that publisher, on active devices. The patterns are compared
+    /// with every different title once, not with every installation.
     /// </summary>
     public const string InstallsCte = """
-        inst AS (
-            SELECT p.id AS product_id, s.asset_id, max(s.version) AS version, min(s.name) AS software
-              FROM p JOIN zentriq.software_inventory s ON s.name ILIKE ANY (zentriq.sam_like(p.name_patterns))
-              JOIN zentriq.assets a ON a.id = s.asset_id AND a.status = 'active'
+        titles AS MATERIALIZED (SELECT DISTINCT s.name, s.publisher FROM zentriq.software_inventory s),
+        product_titles AS MATERIALIZED (
+            SELECT p.id AS product_id, s.name, s.publisher
+              FROM p JOIN titles s ON s.name ILIKE ANY (zentriq.sam_like(p.name_patterns))
              WHERE p.kind = 'installed' AND cardinality(p.name_patterns) > 0
                AND NOT (s.name ILIKE ANY (zentriq.sam_like(p.exclude_patterns)))
-               AND (cardinality(p.publisher_patterns) = 0 OR s.publisher ILIKE ANY (zentriq.sam_like(p.publisher_patterns)))
+               AND (cardinality(p.publisher_patterns) = 0 OR s.publisher ILIKE ANY (zentriq.sam_like(p.publisher_patterns)))),
+        inst AS (
+            SELECT t.product_id, s.asset_id, max(s.version) AS version, min(s.name) AS software
+              FROM product_titles t JOIN zentriq.software_inventory s ON s.name = t.name AND s.publisher IS NOT DISTINCT FROM t.publisher
+              JOIN zentriq.assets a ON a.id = s.asset_id AND a.status = 'active'
              GROUP BY 1, 2)
         """;
 

@@ -15,8 +15,6 @@
 .zqd-devfilter label.on { color: var(--zq-interactive); } .zqd-devfilter label.on select { border-color: var(--zq-interactive); }
 .zqd-devfilter select { width: 100%; min-width: 0; }
 .zqd-nofilter { display: inline-block; padding: 1px 7px; border: 1px solid var(--zq-border-strong); border-radius: var(--zq-radius-full); font: var(--zq-type-helper); color: var(--zq-text-muted); cursor: help; }
-.zqd-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--zq-space-3); padding: 8px 14px; background: var(--zq-surface-1); border: 1px solid var(--zq-interactive); border-radius: var(--zq-radius-card); font: var(--zq-type-table); }
-.zqd-notice > span { flex: 1 1 220px; min-width: 0; } .zqd-notice > svg { color: var(--zq-interactive); }
 .zqd-def { display: block; color: var(--zq-text-muted); font: var(--zq-type-helper); }
 .zqd-h4 { margin: 14px 0 2px; font: var(--zq-type-label); color: var(--zq-text-muted); }
 .zqd-updated { margin-left: auto; font: var(--zq-type-helper); color: var(--zq-text-muted); font-variant-numeric: tabular-nums; }

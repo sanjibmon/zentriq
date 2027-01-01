@@ -7,6 +7,7 @@ import { navState } from '../../app/access';
 import { navItem } from '../../app/nav';
 import { fmt } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import './deviceFilter.css';
 
 interface Option { value: string; label: string; devices: number }
 export interface FilterOptions { departments: Option[]; locations: Option[]; categories: Option[]; osFamilies: Option[]; os: Option[] }

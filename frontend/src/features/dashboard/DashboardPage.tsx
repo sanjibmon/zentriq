@@ -9,7 +9,7 @@ import { useConfirm } from '../../components/Confirm';
 import { Icon } from '../../components/Icon';
 import { CategoryChart, CHART_KINDS, HBars, PostureBars, TrendArea, type ChartKind, type Slice } from '../../components/charts';
 import { ReportWidget } from './ReportWidget';
-import { facetOf, kcSlice } from '../assets/facets';
+import { facetOf, kcSlices } from '../assets/facets';
 import { deviceTypeLabel } from '../assets/deviceTypes';
 import { ChangedDevices, type ChangeSummary } from '../inventory/Changes';
 import { type Management, type NetworkSummary } from '../network/types';
@@ -41,7 +41,7 @@ const FREE_COLOR: Record<string, string> = { 'Critical (< 10% free)': 'var(--cri
 const POSTURE_FACET: Record<string, string> = { 'Disk encryption': 'encryption', 'Firewall on': 'firewall', 'Secure Boot': 'secureboot', 'TPM present': 'tpm', 'Antivirus active': 'antivirus' };
 
 const slices = (rows: KC[], label: (k: string) => string = fmt.label, color?: (k: string) => string | undefined): Slice[] =>
-  rows.map((r) => kcSlice(r, label, color));
+  kcSlices(rows, label, color);
 const ordered = (rows: KC[], order: string[]) => order.map((k) => ({ key: k, count: rows.find((r) => r.key === k)?.count ?? 0 }));
 /** Actual sizes ("8 GB", "1.9 TB", "12 cores") in ascending order. */
 const bySize = (rows: KC[]) => [...rows].sort((a, b) => size(a.key) - size(b.key));

@@ -118,8 +118,8 @@ export function AssetsPage() {
   const allPicked = rows.length > 0 && rows.every((r) => picked.includes(r.id));
 
   async function collect(all: boolean) {
-    const n = all ? data.data?.total ?? 0 : picked.length;
-    if (!(await confirm({ title: `Collect inventory now from ${all ? `all ${n}` : n} asset(s)?`, confirmLabel: 'Collect now', message: 'Assets with an agent report at their next check-in; the others are collected agentlessly with your stored credentials (a scan is started).' }))) return;
+    const n = picked.length;
+    if (!(await confirm({ title: `Collect inventory now from ${all ? 'every active device' : `${n} asset(s)`}?`, confirmLabel: 'Collect now', message: (all ? 'This is not limited to the devices in the list. ' : '') + 'Assets with an agent report at their next check-in; the others are collected agentlessly with your stored credentials (a scan is started).' }))) return;
     setBusy(true); setMsg(null);
     try {
       const r = await api.post<{ message: string }>('/assets/collect', all ? { all: true } : { assetIds: picked });
