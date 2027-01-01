@@ -61,6 +61,11 @@ public sealed class DiscoveryAssets(NpgsqlDataSource ds, LicensingService licens
         var existing = decision.AssetId;
         if (existing is { } id)
         {
+            if (decision.Retired)
+            {
+                var (ok, note) = await Zentriq.Infrastructure.Inventory.InventoryStore.ReactivateAsync(licensing, conn, tx, id, "discovery", decision.Reasons, license, ct);
+                if (!ok) { await tx.RollbackAsync(ct); return new(null, false, false, note); }
+            }
             IPAddress? previousIp;
             await using (var pi = new NpgsqlCommand("SELECT primary_ip FROM zentriq.assets WHERE id = @id", conn, tx))
             {

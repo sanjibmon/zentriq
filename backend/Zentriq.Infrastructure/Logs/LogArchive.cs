@@ -52,6 +52,12 @@ public sealed class LogSettings
 
     [JsonPropertyName("auditRetentionDays")] public int AuditRetentionDays { get; set; } = 365;
     [JsonPropertyName("activityRetentionDays")] public int ActivityRetentionDays { get; set; } = 365;
+    /// <summary>
+    /// Days the inventory events are kept (devices added, retired, reactivated, merged, deleted; asset_inventory_events). At least
+    /// 366, so that India's DPDP Rules (one year for logs of processing) are met. The database applies the same limits.
+    /// </summary>
+    [JsonPropertyName("inventoryRetentionDays")] public int InventoryRetentionDays { get; set; } = 400;
+    public const int InventoryRetentionMin = 366, InventoryRetentionMax = 3650;
     /// <summary>Write entries to an archive file before they are deleted.</summary>
     [JsonPropertyName("archiveBeforeDelete")] public bool ArchiveBeforeDelete { get; set; } = true;
     [JsonPropertyName("schedule")] public LogExportSchedule Schedule { get; set; } = new();
@@ -62,6 +68,7 @@ public sealed class LogSettings
     {
         if (!RetentionChoices.Contains(AuditRetentionDays)) return "Choose how long the audit log is kept.";
         if (!RetentionChoices.Contains(ActivityRetentionDays)) return "Choose how long the activity log is kept.";
+        if (InventoryRetentionDays is < InventoryRetentionMin or > InventoryRetentionMax) return $"Keep inventory events for {InventoryRetentionMin} to {InventoryRetentionMax} days.";
         return Schedule.Validate();
     }
 

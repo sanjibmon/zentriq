@@ -29,6 +29,8 @@ public sealed record IdentityEvidence
 public sealed record IdentityCandidate
 {
     public Guid AssetId { get; init; }
+    /// <summary>A retired asset: considered only when no active one fits well.</summary>
+    public bool Retired { get; init; }
     public IReadOnlyList<Guid> AgentIds { get; init; } = [];
     /// <summary>Agents registered to this asset that checked in during the last day.</summary>
     public IReadOnlyList<Guid> LiveAgentIds { get; init; } = [];
@@ -67,7 +69,11 @@ public sealed record IdentityReviewHint(Guid OtherAssetId, string Kind, string R
 /// evidence fits several assets equally: create an asset and ask an administrator, never merge automatically).
 /// </summary>
 public sealed record IdentityDecision(string Outcome, Guid? AssetId, int Confidence, IReadOnlyList<string> Reasons,
-    IReadOnlyList<IdentityMatch> Considered, IReadOnlyList<IdentityReviewHint> Review);
+    IReadOnlyList<IdentityMatch> Considered, IReadOnlyList<IdentityReviewHint> Review)
+{
+    /// <summary>The asset is a retired one that was recognised by its hardware, its agent or its adapter.</summary>
+    public bool Retired { get; init; }
+}
 
 /// <summary>
 /// Build 181 (Phase 7): one stable identity per device. Evidence is weighed, strongest first: the endpoint agent's

@@ -476,7 +476,7 @@ function Policies({ meta, onSaved, onReload }: { meta: LcMeta; onSaved: () => vo
   const { can } = useAuth();
   const canEdit = can('settings.manage');
   const [rows, setRows] = useState<LcPolicy[]>(meta.policies);
-  const [s, setS] = useState({ currency: meta.currency, notSeenDays: String(meta.notSeenDays) });
+  const [s, setS] = useState({ currency: meta.currency, notSeenDays: String(meta.notSeenDays), reactivate: String(meta.reactivateAfterHours ?? 24) });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => setRows(meta.policies), [meta.policies]);
@@ -489,7 +489,7 @@ function Policies({ meta, onSaved, onReload }: { meta: LcMeta; onSaved: () => vo
         if (o && JSON.stringify(o) === JSON.stringify(p)) continue;
         await api.put(`/lifecycle/policies/${p.class}`, { tagPrefix: p.tagPrefix, usefulLifeMonths: p.usefulLifeMonths, depreciationMethod: p.depreciationMethod, salvagePercent: p.salvagePercent, refreshYears: p.refreshYears });
       }
-      await api.put('/lifecycle/settings', { currency: s.currency, notSeenDays: Number(s.notSeenDays) });
+      await api.put('/lifecycle/settings', { currency: s.currency, notSeenDays: Number(s.notSeenDays), reactivateAfterHours: Number(s.reactivate) });
       onSaved();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   }
@@ -519,6 +519,8 @@ function Policies({ meta, onSaved, onReload }: { meta: LcMeta; onSaved: () => vo
         <div className="form-v"><div className="grid-2 tight">
           <label>Currency<input className="in mono" value={s.currency} maxLength={3} disabled={!canEdit} onChange={(e) => setS({ ...s, currency: e.target.value.toUpperCase() })} /></label>
           <label>Mark as missing when not seen for (days, 0 = never)<input className="in" type="number" min={0} max={3650} value={s.notSeenDays} disabled={!canEdit} onChange={(e) => setS({ ...s, notSeenDays: e.target.value })} /></label>
+          <label>Retired device seen again: reactivate it when it was retired more than (hours, 0 = at once)<input className="in" type="number" min={0} max={8760} value={s.reactivate} disabled={!canEdit} onChange={(e) => setS({ ...s, reactivate: e.target.value })} />
+            <small className="muted">Before that it stays retired, because a device that was just retired is often still switched on.</small></label>
         </div></div>
         {canEdit && <div style={{ marginTop: 12 }}><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button></div>}
       </Panel>

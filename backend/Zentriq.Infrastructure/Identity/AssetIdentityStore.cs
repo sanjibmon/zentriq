@@ -13,11 +13,28 @@ public static class AssetIdentityStore
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Resolves the observation against the active assets and locks the chosen one.</summary>
+    /// <summary>
+    /// Resolves the observation against the active assets and locks the chosen one. When no active asset fits well, the retired ones
+    /// are considered, with the same rules but only for evidence that belongs to the device itself (agent, hardware UUID, serial
+    /// number, adapter): a name or an address that a new device took over never brings an old one back.
+    /// </summary>
     public static async Task<IdentityDecision> ResolveAsync(NpgsqlConnection conn, NpgsqlTransaction tx, IdentityEvidence e, Guid? preferred, CancellationToken ct)
     {
-        var candidates = await CandidatesAsync(conn, tx, e, preferred, ct);
+        // Active and retired ones in one query: read one after the other, a device that another scan reactivates in between
+        // would be in neither list, and a second record would be created.
+        var all = await CandidatesAsync(conn, tx, e, preferred, ct, withRetired: true);
+        var candidates = all.Where(c => !c.Retired).ToList();
         var decision = AssetIdentity.Resolve(e, candidates, preferred);
+        // Also when an active asset fits only by its name or address, but a retired one by its hardware.
+        var match = decision.Considered.FirstOrDefault(m => m.AssetId == decision.AssetId);
+        var hardware = e.AgentId is not null || e.UuidKey is not null || e.SerialKey is not null;
+        var weak = match is { Strong: false } && match.Score < AssetIdentity.MacWeight;
+        if (match is null ? hardware || e.MacKeys.Count > 0 : weak && hardware)
+        {
+            var retired = AssetIdentity.Resolve(e, all.Where(c => c.Retired).ToList(), preferred);
+            if (retired.AssetId is { } rid && retired.Considered.First(m => m.AssetId == rid) is { Accepted: true } m2 && (m2.Strong || (match is null && m2.Score >= AssetIdentity.MacWeight)))
+                decision = retired with { Retired = true, Review = [.. retired.Review.Where(h => h.Kind == "hardware_identity_changed")] };
+        }
         if (decision.AssetId is { } id)
         {
             await using var lk = new NpgsqlCommand("SELECT 1 FROM zentriq.assets WHERE id = @id FOR UPDATE", conn, tx);
@@ -27,8 +44,8 @@ public static class AssetIdentityStore
         return decision;
     }
 
-    /// <summary>The active assets that share any evidence with the observation (at most 50).</summary>
-    public static async Task<List<IdentityCandidate>> CandidatesAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, IdentityEvidence e, Guid? preferred, CancellationToken ct)
+    /// <summary>The active assets that share any evidence with the observation (at most 50), and the retired ones when asked for (at most 50 more).</summary>
+    public static async Task<List<IdentityCandidate>> CandidatesAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, IdentityEvidence e, Guid? preferred, CancellationToken ct, bool withRetired = false)
     {
         var macs = e.MacKeys.ToArray();
         await using var cmd = new NpgsqlCommand("""
@@ -62,12 +79,12 @@ public static class AssetIdentityStore
                    ARRAY(SELECT host(x.ip) FROM zentriq.asset_addresses x WHERE x.asset_id = a.id AND (x.source = 'inventory' OR x.mac_address IS NOT NULL)
                             AND x.last_seen_at > now() - interval '1 day'),
                    EXISTS (SELECT 1 FROM zentriq.asset_identity_reviews v WHERE v.asset_id = a.id AND v.status = 'open' AND v.kind IN ('ambiguous_match','possible_match')),
-                   a.serial_number, a.manufacturer
+                   a.serial_number, a.manufacturer, a.status = 'retired'
               FROM zentriq.assets a
               LEFT JOIN zentriq.hardware_inventory h ON h.asset_id = a.id
-             WHERE a.id IN (SELECT asset_id FROM ids) AND a.status = 'active'
-             ORDER BY a.last_seen_at DESC
-             LIMIT 50
+             WHERE a.id IN (SELECT asset_id FROM ids) AND (a.status = 'active' OR (@retired AND a.status = 'retired'))
+             ORDER BY a.status = 'active' DESC, a.last_seen_at DESC
+             LIMIT CASE WHEN @retired THEN 100 ELSE 50 END
             """, conn, tx);
         cmd.Parameters.Add(new NpgsqlParameter("agent", NpgsqlDbType.Text) { Value = (object?)e.AgentId?.ToString("D") ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("agentid", NpgsqlDbType.Uuid) { Value = (object?)e.AgentId ?? DBNull.Value });
@@ -77,6 +94,7 @@ public static class AssetIdentityStore
         cmd.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Text) { Value = (object?)e.NameKey ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("ip", NpgsqlDbType.Inet) { Value = (object?)e.Ip ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("pref", NpgsqlDbType.Uuid) { Value = (object?)preferred ?? DBNull.Value });
+        cmd.Parameters.AddWithValue("retired", withRetired);
         var list = new List<IdentityCandidate>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
@@ -102,6 +120,7 @@ public static class AssetIdentityStore
                 CurrentIps = Ips(r.GetFieldValue<string[]>(12)),
                 FreshInventoryIps = Ips(r.GetFieldValue<string[]>(13)),
                 PendingReview = r.GetBoolean(14),
+                Retired = r.GetBoolean(17),
             });
         }
         return list;

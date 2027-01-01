@@ -222,28 +222,38 @@ public static class ReconciliationStore
             case "distinct": newStatus = "distinct"; break;
             case "replacement":
                 // The older record (seen less recently) was replaced by the newer one.
-                // set_config: the name for the inventory event (InventoryActor); this statement is its own transaction.
-                await using (var rp = new NpgsqlCommand("""
-                    WITH p AS (SELECT id, last_seen_at FROM zentriq.assets WHERE id IN (@a, @b) ORDER BY last_seen_at ASC LIMIT 1),
-                         n AS (SELECT id FROM zentriq.assets WHERE id IN (@a, @b) AND id <> (SELECT id FROM p))
-                    UPDATE zentriq.assets SET replaced_by = (SELECT id FROM n), status = CASE WHEN status = 'active' THEN 'retired' ELSE status END,
-                           retired_at = COALESCE(retired_at, now()), updated_at = now(), row_version = row_version + 1
-                     WHERE id = (SELECT id FROM p) AND set_config('zentriq.actor', @actor, true) IS NOT NULL
-                    RETURNING id, replaced_by
-                    """, conn))
+                await using (var tx = await conn.BeginTransactionAsync(ct))
                 {
-                    rp.Parameters.AddWithValue("a", a);
-                    rp.Parameters.AddWithValue("b", b);
-                    rp.Parameters.AddWithValue("actor", userName);
-                    await using var r = await rp.ExecuteReaderAsync(ct);
-                    if (await r.ReadAsync(ct))
+                    await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(conn, tx, userName, ct);
+                    Guid? old = null, repl = null;
+                    await using (var rp = new NpgsqlCommand("""
+                        WITH p AS (SELECT id, last_seen_at FROM zentriq.assets WHERE id IN (@a, @b) ORDER BY last_seen_at ASC LIMIT 1),
+                             n AS (SELECT id FROM zentriq.assets WHERE id IN (@a, @b) AND id <> (SELECT id FROM p))
+                        UPDATE zentriq.assets SET replaced_by = (SELECT id FROM n), status = CASE WHEN status = 'active' THEN 'retired' ELSE status END,
+                               retired_at = COALESCE(retired_at, now()), updated_at = now(), row_version = row_version + 1
+                         WHERE id = (SELECT id FROM p)
+                        RETURNING id, replaced_by
+                        """, conn, tx))
                     {
-                        var old = r.GetGuid(0); var repl = r.GetGuid(1);
-                        await r.DisposeAsync();
-                        await AssetIdentityStore.ChangeAsync(conn, null, old, "status", "replaced", "Status", "Replaced by another device and retired", "active", repl.ToString(), "review", ct);
-                        await AssetIdentityStore.ChangeAsync(conn, null, repl, "status", "replaced", "Status", "Replaces an earlier device", old.ToString(), null, "review", ct);
-                        kept = repl;
+                        rp.Parameters.AddWithValue("a", a);
+                        rp.Parameters.AddWithValue("b", b);
+                        await using var r = await rp.ExecuteReaderAsync(ct);
+                        if (await r.ReadAsync(ct)) { old = r.GetGuid(0); repl = r.GetGuid(1); }
                     }
+                    if (old is { } o && repl is { } n2)
+                    {
+                        // The lifecycle stage follows, with its event. A merged record (duplicate) has none of its own.
+                        await using (var st = new NpgsqlCommand("SELECT status FROM zentriq.assets WHERE id = @id", conn, tx))
+                        {
+                            st.Parameters.AddWithValue("id", o);
+                            if (await st.ExecuteScalarAsync(ct) is "retired")
+                                await Zentriq.Infrastructure.Lifecycle.LifecycleStore.RetireAsync(conn, tx, o, "Replaced by another device (Asset Reconciliation)", userName, ct);
+                        }
+                        await AssetIdentityStore.ChangeAsync(conn, tx, o, "status", "replaced", "Status", "Replaced by another device and retired", "active", n2.ToString(), "review", ct);
+                        await AssetIdentityStore.ChangeAsync(conn, tx, n2, "status", "replaced", "Status", "Replaces an earlier device", o.ToString(), null, "review", ct);
+                        kept = n2;
+                    }
+                    await tx.CommitAsync(ct);
                 }
                 newStatus = "replacement";
                 break;

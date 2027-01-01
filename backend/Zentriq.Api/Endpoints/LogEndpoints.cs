@@ -15,7 +15,9 @@ namespace Zentriq.Api.Endpoints;
 /// </summary>
 public static class LogEndpoints
 {
-    public sealed record SettingsBody(int? AuditRetentionDays, int? ActivityRetentionDays, bool? ArchiveBeforeDelete, LogExportSchedule? Schedule, Guid? DestinationId, bool? ClearDestination);
+    public sealed record SettingsBody(int? AuditRetentionDays, int? ActivityRetentionDays, bool? ArchiveBeforeDelete, LogExportSchedule? Schedule, Guid? DestinationId, bool? ClearDestination, int? InventoryRetentionDays = null);
+    public sealed record HoldBody(string? Kind, string? Reason, string? Reference, Guid? DeviceId, DateTimeOffset? EventFrom, DateTimeOffset? EventTo, DateOnly? KeepUntil);
+    public sealed record ReleaseBody(string? Reason);
     public sealed record ArchiveBody(DateTimeOffset? From, DateTimeOffset? To, bool? IncludeAudit, bool? IncludeActivity);
 
     public static void MapLogEndpoints(this RouteGroupBuilder api)
@@ -44,6 +46,9 @@ public static class LogEndpoints
                 activityCutoff = LogSettings.Cutoff(s.ActivityRetentionDays, now),
                 audit = await Stats("SELECT count(*), min(occurred_at) FROM zentriq.audit_events"),
                 activity = await Stats("SELECT count(*), min(requested_at) FROM zentriq.asset_actions"),
+                // Organisation-wide, so not for users limited to part of the devices.
+                inventory = rc.Scoped ? null : await Stats("SELECT count(*), min(occurred_at) FROM zentriq.asset_inventory_events"),
+                inventoryRetention = new { min = LogSettings.InventoryRetentionMin, max = LogSettings.InventoryRetentionMax },
                 retentionChoices = LogSettings.RetentionChoices,
                 destinations = rc.Has(Permissions.SettingsManage) || rc.Has(Permissions.BackupRun)
                     ? (await backups.DestinationsAsync(false, ct)).Select(d => (object)new { id = d.Destination.Id, name = d.Destination.Name, kind = d.Destination.Kind, enabled = d.Destination.Enabled }).ToList()
@@ -58,6 +63,7 @@ public static class LogEndpoints
             var before = s.ToJson();
             if (body.AuditRetentionDays is { } a) s.AuditRetentionDays = a;
             if (body.ActivityRetentionDays is { } x) s.ActivityRetentionDays = x;
+            if (body.InventoryRetentionDays is { } inv) s.InventoryRetentionDays = inv;
             if (body.ArchiveBeforeDelete is { } abd) s.ArchiveBeforeDelete = abd;
             if (body.Schedule is { } sch) s.Schedule = sch;
             if (body.ClearDestination == true) s.DestinationId = null;
@@ -70,11 +76,76 @@ public static class LogEndpoints
             await store.SaveAsync(s, rc.UserId, ct);
             await rc.AuditAsync("logs.settings", "log retention", detail: new
             {
-                s.AuditRetentionDays, s.ActivityRetentionDays, s.ArchiveBeforeDelete, schedule = s.Schedule.Describe(), s.DestinationId,
+                s.AuditRetentionDays, s.ActivityRetentionDays, s.InventoryRetentionDays, s.ArchiveBeforeDelete, schedule = s.Schedule.Describe(), s.DestinationId,
                 previous = System.Text.Json.JsonDocument.Parse(before).RootElement,
             });
             return Results.Ok(s);
         }).RequireAuthorization(Permissions.SettingsManage);
+
+        // Legal holds and documented exceptions: inventory events that stay after the retention. They are released, never changed or deleted.
+        var holds = g.MapGroup("/holds").RequireAuthorization(Permissions.SettingsManage);
+        holds.MapGet("", async (NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        {
+            if (rc.Scoped) return HoldsRefused();
+            await using var cmd = ds.CreateCommand("""
+                SELECT COALESCE(jsonb_agg(jsonb_build_object('id', h.id, 'kind', h.kind, 'reason', h.reason, 'reference', h.reference, 'deviceId', h.device_id,
+                       'device', (SELECT COALESCE(a.hostname, host(a.primary_ip), a.serial_number) FROM zentriq.assets a WHERE a.id = h.device_id),
+                       'eventFrom', h.event_from, 'eventTo', h.event_to, 'keepUntil', h.keep_until, 'createdAt', h.created_at,
+                       'createdBy', (SELECT u.display_name FROM zentriq.users u WHERE u.id = h.created_by), 'releasedAt', h.released_at,
+                       'releasedBy', (SELECT u.display_name FROM zentriq.users u WHERE u.id = h.released_by), 'releaseReason', h.release_reason,
+                       'active', h.released_at IS NULL AND (h.keep_until IS NULL OR h.keep_until >= now()::date)) ORDER BY h.released_at IS NOT NULL, h.created_at DESC), '[]')::text
+                  FROM zentriq.inventory_event_holds h
+                """);
+            return Results.Ok(new { items = System.Text.Json.JsonDocument.Parse((string)(await cmd.ExecuteScalarAsync(ct))!).RootElement });
+        });
+        holds.MapPost("", async (HoldBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        {
+            if (rc.Scoped) return HoldsRefused();
+            if (rc.UserId is not { } user) return Results.Problem(statusCode: 403, title: "A hold needs a signed-in user.");
+            var reason = b.Reason?.Trim() ?? "";
+            if (b.Kind is not ("legal_hold" or "exception")) return Validation.Problem("kind", "Choose a legal hold or an exception.");
+            if (reason.Length is < 5 or > 1000) return Validation.Problem("reason", "Enter the reason (5 to 1,000 characters).");
+            if (b.Reference is { Length: > 200 }) return Validation.Problem("reference", "The reference can have at most 200 characters.");
+            if (b.Kind == "exception" && (b.KeepUntil is null || b.KeepUntil <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))) return Validation.Problem("keepUntil", "An exception needs an end date in the future.");
+            if (b.Kind == "legal_hold" && b.KeepUntil is not null) return Validation.Problem("keepUntil", "A legal hold has no end date. It lasts until it is released.");
+            if (b.EventFrom is { } f && b.EventTo is { } t && t <= f) return Validation.Problem("eventTo", "The end must be after the start.");
+            if (b.DeviceId is { } dev)
+            {
+                // Also a device that was deleted: its events are still there.
+                await using var known = ds.CreateCommand("SELECT EXISTS (SELECT 1 FROM zentriq.assets WHERE id = @d) OR EXISTS (SELECT 1 FROM zentriq.asset_inventory_events WHERE device_id = @d)");
+                known.Parameters.AddWithValue("d", dev);
+                if (await known.ExecuteScalarAsync(ct) is not true) return Validation.Problem("deviceId", "No device and no event has this ID.");
+            }
+            await using var cmd = ds.CreateCommand("""
+                INSERT INTO zentriq.inventory_event_holds (kind, reason, reference, device_id, event_from, event_to, keep_until, created_by)
+                VALUES (@k, @r, @ref, @d, @f, @t, @u, @by) RETURNING id
+                """);
+            cmd.Parameters.AddWithValue("k", b.Kind);
+            cmd.Parameters.AddWithValue("r", reason);
+            cmd.Parameters.Add(new NpgsqlParameter("ref", NpgsqlTypes.NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(b.Reference) ? DBNull.Value : b.Reference.Trim() });
+            cmd.Parameters.Add(new NpgsqlParameter("d", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)b.DeviceId ?? DBNull.Value });
+            cmd.Parameters.Add(new NpgsqlParameter("f", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)b.EventFrom?.ToUniversalTime() ?? DBNull.Value });
+            cmd.Parameters.Add(new NpgsqlParameter("t", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)b.EventTo?.ToUniversalTime() ?? DBNull.Value });
+            cmd.Parameters.Add(new NpgsqlParameter("u", NpgsqlTypes.NpgsqlDbType.Date) { Value = (object?)b.KeepUntil ?? DBNull.Value });
+            cmd.Parameters.AddWithValue("by", user);
+            var id = (Guid)(await cmd.ExecuteScalarAsync(ct))!;
+            await rc.AuditAsync("inventory_events.hold", b.Reference ?? b.Kind, detail: new { id, b.Kind, reason, b.Reference, b.DeviceId, b.EventFrom, b.EventTo, b.KeepUntil });
+            return Results.Created($"/api/v1/logs/holds/{id}", new { id });
+        });
+        holds.MapPost("/{id:guid}/release", async (Guid id, ReleaseBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        {
+            if (rc.Scoped) return HoldsRefused();
+            if (rc.UserId is not { } user) return Results.Problem(statusCode: 403, title: "A release needs a signed-in user.");
+            var reason = b.Reason?.Trim() ?? "";
+            if (reason.Length is < 5 or > 1000) return Validation.Problem("reason", "Enter why the hold ends (5 to 1,000 characters).");
+            await using var cmd = ds.CreateCommand("UPDATE zentriq.inventory_event_holds SET released_at = now(), released_by = @by, release_reason = @r WHERE id = @id AND released_at IS NULL RETURNING COALESCE(reference, kind)");
+            cmd.Parameters.AddWithValue("id", id);
+            cmd.Parameters.AddWithValue("by", user);
+            cmd.Parameters.AddWithValue("r", reason);
+            if (await cmd.ExecuteScalarAsync(ct) is not string target) return Results.NotFound();
+            await rc.AuditAsync("inventory_events.hold_release", target, detail: new { id, reason });
+            return Results.Ok(new { ok = true });
+        });
 
         g.MapGet("/archives", async (int? page, int? pageSize, NpgsqlDataSource ds, ZentriqPaths paths, CancellationToken ct) =>
         {
@@ -169,6 +240,8 @@ public static class LogEndpoints
             Csv(http, ds, rc, "activity", LogArchiver.ActivitySql, LogArchiver.ActivityHeader, from, to, ct))
             .WithTags("Assets").RequireModule(Modules.Inventory).RequireAuthorization(Permissions.ActivityView);
     }
+
+    private static IResult HoldsRefused() => Results.Problem(statusCode: 403, title: "Holds concern all devices. Your access is limited to part of them.");
 
     private static async Task<IResult> Csv(HttpContext http, NpgsqlDataSource ds, RequestContext rc, string which, string sql, string header,
         DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)

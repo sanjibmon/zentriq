@@ -16,6 +16,7 @@ schedule, to files they keep for as long as they need.
 |---|---|---|
 | Audit log kept for | 3, 6 months; 1, 2, 3, 5, 7, 10 years; for ever | 1 year |
 | Activity log kept for | same | 1 year |
+| Inventory events kept for | 366 to 3,650 days | 400 days |
 | Export entries before they are removed | on / off | on |
 | Scheduled export | off, every 3 months (each quarter), every 6 months (Jan–Jun, Jul–Dec), every 12 months (calendar year); audit and / or activity | off |
 | Also copy archives to | a Backup & Restore destination (folder, network share, FTP/FTPS, SFTP, Azure Blob, S3, Google Cloud Storage) | this server only |
@@ -30,6 +31,12 @@ notification. Audit entries of the last 90 days can never be removed. The audit 
 only the maintenance task, through a database function that runs as the database owner, can remove old entries, and it
 records the removal (count and the hash of the last removed entry) as a new `audit.purged` entry, so the chain can be
 checked across archives.
+
+**Inventory events** record when a device is added, retired, replaced, reactivated, merged or deleted. They contain the internal ID of the user, no names. They are deleted after their retention, without an archive,
+by the maintenance task (`inventory_events.purged` in the audit log).
+
+**Legal holds and exceptions** (*Retention & export*, permission *System settings*, not for users limited to part of the devices) keep inventory events longer, for one device or all, with a reason. A legal hold lasts
+until it is released, an exception until a date. A device under a legal hold cannot be deleted. Holds cannot be changed. They do not cover the audit log and the activity log.
 
 **Scheduled exports** cover the period that has just ended: on 1 April the quarter January–March, on 1 July the
 half-year January–June, on 1 January the previous year. A failed scheduled export is retried after six hours.

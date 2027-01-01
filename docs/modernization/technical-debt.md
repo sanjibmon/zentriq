@@ -36,10 +36,10 @@ Exceptions are updates whose migrations only changed columns or settings, for ex
 **Possible remedy, to be designed and tested:** empty the schema inside the same transaction before the restore. In a test, emptying the schema first made 60 into 62 work. Open points: keep everything in one
 transaction, so that a damaged backup cannot leave an empty database; the safety backup must have succeeded; an acceptance test that restores a backup of the previous release.
 
-## TD-2: "Retire" on the device list does not set the lifecycle stage
+## TD-2: retiring without the lifecycle stage
 
-Found 2027-01-01. `POST /assets/{id}/retire` sets the status of the device, but writes no lifecycle event, and the stage stays "in use". Asset Lifecycle and the device list then disagree.
-Snapshots count the retirement correctly. Remedy: let the address use the same code as Asset Lifecycle.
+**Solved on 2027-01-01** with Phase 3.1, milestone 1. `POST /assets/{id}/retire` and *Replacement* in Asset Reconciliation set only the status of the device; the stage stayed "in use". Both now use the code of
+Asset Lifecycle. Existing records are corrected by `V0062`. The console was not affected: it always used Asset Lifecycle.
 
 ## TD-3: finished jobs are never removed
 
@@ -47,5 +47,33 @@ Found 2027-01-01. No code was found that removes old rows from `jobs`, so the ta
 
 ## TD-4: deleting many devices is slow
 
-Found 2027-01-01. Deleting 500 of 40,000 devices took about 4.4 s, and the time for each device grows with the size of the inventory. `assets.merged_into` and `assets.replaced_by` refer to `assets`, but have
-no index, so PostgreSQL reads the whole table for every deleted device. Not caused by the inventory events. Remedy: an index on each of the two columns.
+**Solved on 2027-01-01** with Phase 3.1, milestone 1, for the three largest causes. PostgreSQL read whole tables for every deleted device, because three columns that refer to a device had no index.
+The largest one, `asset_identifiers.asset_id`, was not in the first version of this entry.
+
+Measured on PostgreSQL 16 with 40,000 devices, 120,000 identifiers and 800,000 software rows. Median of 4 rounds; tables rebuilt before each; order alternated.
+
+| Operation | No index | `merged_into`, `replaced_by` | All three |
+| --- | --- | --- | --- |
+| **Delete 500 devices** | 9,576 ms | 4,943 ms | **1,377 ms** |
+| Identifiers of 2 candidates (identity matching) | 45 ms | 55 ms | **2.5 ms** |
+| Add 5,000 devices | 706 ms | 818 ms | 727 ms |
+| Add 15,000 identifiers | 165 ms | 184 ms | 203 ms |
+| Update *last seen* of 39,000 devices | 1,241 ms | 1,341 ms | 1,291 ms |
+| Retire 500 | 58 ms | 59 ms | 61 ms |
+| Merge 500 | 72 ms | 75 ms | 72 ms |
+| Device list, first page | 2.1 ms | 2.2 ms | 2.3 ms |
+| Count by category | 20 ms | 21 ms | 22 ms |
+
+Time of the largest checks when deleting 500 devices, from `EXPLAIN ANALYZE`:
+
+| Check | No index | All three |
+| --- | --- | --- |
+| `assets.replaced_by` | 3,403 ms | below 8 ms |
+| `asset_identifiers.asset_id` | 2,920 ms | 8 ms |
+| `assets.merged_into` | 2,259 ms | 30 ms |
+| `sec_scores.asset_id` | 946 ms | 865 ms |
+| Inventory events (trigger) | 77 ms | 47 ms |
+
+- **Size:** 16 kB, 8 kB and 2.3 MB. The first two contain only the few rows with a value.
+- **Cost:** adding identifiers took 23 % longer (38 ms for 15,000). Differences below 10 % in the other rows are within the spread of the measurement.
+- **Open:** `sec_scores.asset_id` is now the largest part. 24 further columns that refer to a device have no index; they were empty in the test, so their effect is not known.

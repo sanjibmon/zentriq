@@ -11,7 +11,8 @@ namespace Zentriq.Setup;
 /// Log retention and export, run by the maintenance task with the database owner connection:
 ///   * archives requested in the console (maintenance.log_archive jobs),
 ///   * scheduled archives of the quarter, half-year or year that just ended,
-///   * removal of audit and activity entries older than their retention, archived first when chosen.
+///   * removal of audit and activity entries older than their retention, archived first when chosen,
+///   * removal of inventory events past their retention, except those under a legal hold or an exception.
 /// Archives go to Exports\LogArchives and, when a destination is chosen, are copied there as well.
 /// </summary>
 public sealed class LogMaintenance(ZentriqPaths paths, NpgsqlDataSource ds, BackupStore backups, Reporter log)
@@ -87,6 +88,32 @@ public sealed class LogMaintenance(ZentriqPaths paths, NpgsqlDataSource ds, Back
             await PurgeAsync("audit", auditCut, settings, ct);
         if (LogSettings.Cutoff(settings.ActivityRetentionDays, now) is { } activityCut)
             await PurgeAsync("activity", activityCut, settings, ct);
+        await PurgeInventoryEventsAsync(ct);
+    }
+
+    /// <summary>
+    /// Deletes inventory events past the retention (the database function checks holds and writes the audit entry) and then
+    /// rewrites the table, so that the deleted rows are no longer in its file. Something is due at most once a day.
+    /// </summary>
+    public async Task<long> PurgeInventoryEventsAsync(CancellationToken ct)
+    {
+        await using var conn = await ds.OpenConnectionAsync(ct);
+        await using (var has = new NpgsqlCommand("SELECT to_regprocedure('zentriq.purge_inventory_events()') IS NOT NULL", conn))
+            if (await has.ExecuteScalarAsync(ct) is not true) return 0;
+        long n;
+        await using (var cmd = new NpgsqlCommand("SELECT zentriq.purge_inventory_events()", conn) { CommandTimeout = 600 }) n = (long)(await cmd.ExecuteScalarAsync(ct))!;
+        if (n == 0) return 0;
+        log.Info($"Inventory events: {n} entries past the retention removed.");
+        // FULL locks the table while it is copied (seconds). When it is busy, the plain form releases the space for reuse instead.
+        try { await Run("SET lock_timeout = '5s'"); await Run("VACUUM (FULL, ANALYZE) zentriq.asset_inventory_events"); }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            log.Warn("Inventory events: the table was in use and was not rewritten; its space is released for reuse instead.");
+            await Run("RESET lock_timeout"); await Run("VACUUM (ANALYZE) zentriq.asset_inventory_events");
+        }
+        return n;
+
+        async Task Run(string sql) { await using var c = new NpgsqlCommand(sql, conn) { CommandTimeout = 600 }; await c.ExecuteNonQueryAsync(ct); }
     }
 
     private async Task PurgeAsync(string which, DateTimeOffset cutoff, LogSettings settings, CancellationToken ct)

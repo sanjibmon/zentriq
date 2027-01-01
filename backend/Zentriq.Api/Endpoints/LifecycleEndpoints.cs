@@ -34,7 +34,7 @@ public static class LifecycleEndpoints
     public sealed record ContractAssetsBody(Guid[]? Add, Guid[]? Remove);
     public sealed record PolicyBody(string TagPrefix, int UsefulLifeMonths, string DepreciationMethod, decimal SalvagePercent, decimal RefreshYears);
     public sealed record SettingsBody(string? Currency, int? NotSeenDays, bool? AutoTag, string? TagMode = null, string? TagFormat = null, string? TagOrg = null,
-        int? TagStart = null, bool? TagDiscovered = null);
+        int? TagStart = null, bool? TagDiscovered = null, int? ReactivateAfterHours = null);
     public sealed record PersonBody(string Name, string? Email, string? EmployeeId, string? Title, string? Phone, Guid? DepartmentId, Guid? LocationId,
         string? Manager, string? Status, string? Notes);
     public sealed record FieldBody(string Label, string Type, string[]? Options, bool? Required, int? Sort);
@@ -95,6 +95,7 @@ public static class LifecycleEndpoints
                                  FROM zentriq.lifecycle_policies),
                   'currency', COALESCE((SELECT value #>> '{}' FROM zentriq.system_settings WHERE key = 'lifecycle.currency'), 'INR'),
                   'notSeenDays', COALESCE((SELECT (value #>> '{}')::int FROM zentriq.system_settings WHERE key = 'lifecycle.not_seen_days'), 60),
+                  'reactivateAfterHours', zentriq.reactivate_after_hours(),
                   'autoTag', COALESCE((SELECT (value #>> '{}')::boolean FROM zentriq.system_settings WHERE key = 'lifecycle.auto_tag'), true),
                   'fields', (SELECT COALESCE(json_agg(json_build_object('id', f.id, 'key', f.key, 'label', f.label, 'type', f.type, 'options', f.options,
                                 'required', f.required, 'sort', f.sort) ORDER BY f.sort, lower(f.label)), '[]') FROM zentriq.lifecycle_fields f))::text
@@ -108,6 +109,7 @@ public static class LifecycleEndpoints
             {
                 stages = LifecycleStore.Stages.Select(s => new { id = s.Stage, label = s.Label, statuses = s.Statuses.Select(x => new { id = x, label = LifecycleStore.StatusLabel(x) }), next = LifecycleStore.Transitions[s.Stage] }),
                 policies = m.GetProperty("policies"), currency = m.GetProperty("currency").GetString(), notSeenDays = m.GetProperty("notSeenDays").GetInt32(),
+                reactivateAfterHours = m.GetProperty("reactivateAfterHours").GetInt32(),
                 autoTag = ts.Auto,
                 tags = new { mode = ts.Mode, format = ts.Format, org = ts.Org, start = ts.Start, discovered = ts.TagDiscovered,
                     example = TagFormat.Render(ts.Format, "LAP", ts.Org, "PUNE", today, ts.Start) },
@@ -925,6 +927,7 @@ public static class LifecycleEndpoints
         {
             if (b.Currency is { } c && !System.Text.RegularExpressions.Regex.IsMatch(c.Trim(), "^[A-Za-z]{3}$")) return Validation.Problem("currency", "Use a three-letter currency code (INR, USD, EUR…).");
             if (b.NotSeenDays is < 0 or > 3650) return Validation.Problem("notSeenDays", "Enter 0 (off) to 3650 days.");
+            if (b.ReactivateAfterHours is < 0 or > 8760) return Validation.Problem("reactivateAfterHours", "Enter 0 (at once) to 8,760 hours.");
             if (b.TagMode is { } mode && mode is not ("auto" or "manual")) return Validation.Problem("tagMode", "Choose automatic or manual tags.");
             if (b.TagFormat is { } fmt && TagFormat.Validate(fmt.Trim()) is { } fmtError) return Validation.Problem("tagFormat", fmtError);
             if (b.TagOrg is { } org && !System.Text.RegularExpressions.Regex.IsMatch(org.Trim(), "^[A-Za-z0-9]{0,10}$")) return Validation.Problem("tagOrg", "The organisation code is up to 10 letters and digits.");
@@ -943,6 +946,7 @@ public static class LifecycleEndpoints
             }
             if (b.Currency is { } cur) await Set("lifecycle.currency", JsonSerializer.Serialize(cur.Trim().ToUpperInvariant()));
             if (b.NotSeenDays is { } d) await Set("lifecycle.not_seen_days", d.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (b.ReactivateAfterHours is { } rah) await Set("lifecycle.reactivate_after_hours", rah.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (b.AutoTag is { } t) { await Set("lifecycle.auto_tag", t ? "true" : "false"); if (b.TagMode is null) await Set("lifecycle.tag_mode", t ? "\"auto\"" : "\"manual\""); }
             if (b.TagMode is { } tm) { await Set("lifecycle.tag_mode", JsonSerializer.Serialize(tm)); await Set("lifecycle.auto_tag", tm == "auto" ? "true" : "false"); }
             if (b.TagFormat is { } tf) await Set("lifecycle.tag_format", JsonSerializer.Serialize(tf.Trim()));

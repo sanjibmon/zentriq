@@ -9,11 +9,16 @@ import { Callout, DataTable, ErrorBox, fmt, Pager, Panel, Pill } from '../../com
 import { errorText } from '../discovery/DirectoryPanel';
 
 interface Schedule { enabled: boolean; everyMonths: 3 | 6 | 12; includeAudit: boolean; includeActivity: boolean }
-interface Settings { auditRetentionDays: number; activityRetentionDays: number; archiveBeforeDelete: boolean; schedule: Schedule; destinationId: string | null }
+interface Settings { auditRetentionDays: number; activityRetentionDays: number; inventoryRetentionDays?: number; archiveBeforeDelete: boolean; schedule: Schedule; destinationId: string | null }
 interface LogInfo {
   settings: Settings; scheduleText: string; nextScheduled: string | null; auditCutoff: string | null; activityCutoff: string | null;
   audit: { rows: number; oldest: string | null }; activity: { rows: number; oldest: string | null };
+  inventory?: { rows: number; oldest: string | null } | null; inventoryRetention?: { min: number; max: number };
   retentionChoices: number[]; destinations: { id: string; name: string; kind: string; enabled: boolean }[];
+}
+interface Hold {
+  id: string; kind: 'legal_hold' | 'exception'; reason: string; reference: string | null; deviceId: string | null; device: string | null; eventFrom: string | null; eventTo: string | null;
+  keepUntil: string | null; createdAt: string; createdBy: string | null; releasedAt: string | null; releasedBy: string | null; releaseReason: string | null; active: boolean;
 }
 interface ArchiveRow {
   id: string; trigger: 'manual' | 'schedule' | 'before-delete'; from: string; to: string; includeAudit: boolean; includeActivity: boolean;
@@ -57,7 +62,8 @@ export function LogRetention() {
     e.preventDefault();
     if (!form || !info.data) return;
     const shorter = form.auditRetentionDays !== 0 && (info.data.settings.auditRetentionDays === 0 || form.auditRetentionDays < info.data.settings.auditRetentionDays)
-      || form.activityRetentionDays !== 0 && (info.data.settings.activityRetentionDays === 0 || form.activityRetentionDays < info.data.settings.activityRetentionDays);
+      || form.activityRetentionDays !== 0 && (info.data.settings.activityRetentionDays === 0 || form.activityRetentionDays < info.data.settings.activityRetentionDays)
+      || (form.inventoryRetentionDays ?? 400) < (info.data.settings.inventoryRetentionDays ?? 400);
     if (shorter && !(await confirm({
       title: 'Keep logs for a shorter time?', danger: !form.archiveBeforeDelete, confirmLabel: 'Save',
       message: <>Entries older than the new period are removed at the next maintenance run (within a few minutes).{form.archiveBeforeDelete ? ' They are exported to an archive first.' : <b> They are not archived first.</b>}</>,
@@ -100,6 +106,11 @@ export function LogRetention() {
                   </select>
                   <small className="muted">{d.activity.rows.toLocaleString()} entries{d.activity.oldest ? `, oldest ${fmt.day(d.activity.oldest)}` : ''}{d.activityCutoff ? ` · entries before ${fmt.day(d.activityCutoff)} are removed` : ''}</small>
                 </label>
+                {d.inventoryRetention && <label>Inventory events (days)
+                  <input className="in" type="number" min={d.inventoryRetention.min} max={d.inventoryRetention.max} value={form.inventoryRetentionDays ?? 400} disabled={!manage}
+                    onChange={(e) => set({ inventoryRetentionDays: Number(e.target.value) })} />
+                  <small className="muted">Devices added, retired, reactivated, merged and deleted. Default 400, at least {d.inventoryRetention.min}. They are deleted for good, without an archive, unless a hold below keeps them.{d.inventory ? ` ${d.inventory.rows.toLocaleString()} entries${d.inventory.oldest ? `, oldest ${fmt.day(d.inventory.oldest)}` : ''}.` : ''}</small>
+                </label>}
                 <label className="row-check"><input type="checkbox" checked={form.archiveBeforeDelete} disabled={!manage} onChange={(e) => set({ archiveBeforeDelete: e.target.checked })} />
                   <span>Export entries to an archive before they are removed <span className="muted">(recommended)</span></span></label>
               </div>
@@ -155,6 +166,7 @@ export function LogRetention() {
         ]} />
         {archives.data && archives.data.total > 20 && <Pager page={page} pageSize={20} total={archives.data.total} onPage={setPage} />}
       </Panel>
+      {manage && d?.inventory && <Holds onMessage={(t) => setMsg({ tone: 'ok', text: t })} />}
       {exporting && <ExportDialog onClose={() => setExporting(false)} onQueued={(t) => { setExporting(false); setMsg({ tone: 'ok', text: t }); archives.reload(); }} />}
     </>
   );
@@ -163,6 +175,87 @@ export function LogRetention() {
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Local midnight of a yyyy-mm-dd date, as an ISO instant (the end date is inclusive, so the day after is sent). */
 const startOf = (s: string, plusDays = 0) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d + plusDays).toISOString(); };
+
+/** Legal holds and documented exceptions: inventory events that stay longer than the retention. */
+function Holds({ onMessage }: { onMessage: (msg: string) => void }) {
+  const list = useApi(() => api.get<{ items: Hold[] }>('/logs/holds'), []);
+  const [dialog, setDialog] = useState<'add' | Hold | null>(null);
+  const done = (m: string) => { setDialog(null); onMessage(m); list.reload(); };
+  return (
+    <Panel flush title="Legal holds and exceptions" sub="Inventory events under a hold are not deleted. A device under a legal hold cannot be deleted either."
+      right={<button className="btn" onClick={() => setDialog('add')}><Icon name="plus" size={14} /> Add hold</button>}>
+      <ErrorBox error={list.error} />
+      <DataTable rows={list.data?.items ?? []} empty={list.loading ? 'Loading…' : 'No holds. Events are deleted after the retention.'} columns={[
+        { key: 'k', label: 'Hold', className: 'wrap', render: (h) => <><b>{h.kind === 'legal_hold' ? 'Legal hold' : 'Exception'}</b>{h.reference ? ` · ${h.reference}` : ''}<div className="faint" style={{ fontSize: 11.5 }}>{h.reason}</div></> },
+        { key: 'd', label: 'Devices', render: (h) => (h.deviceId ? h.device ?? <span className="mono">{h.deviceId}</span> : 'All devices') },
+        { key: 'p', label: 'Events', render: (h) => (h.eventFrom || h.eventTo ? `${h.eventFrom ? fmt.day(h.eventFrom) : 'start'} – ${h.eventTo ? fmt.day(h.eventTo) : 'now'}` : 'All') },
+        { key: 'c', label: 'Since', render: (h) => <>{fmt.day(h.createdAt)}<div className="faint" style={{ fontSize: 11.5 }}>{h.createdBy ?? 'Deleted user'}</div></> },
+        { key: 's', label: 'Status', className: 'wrap', render: (h) => h.releasedAt ? <><Pill>Released</Pill> <span className="faint">{fmt.day(h.releasedAt)} · {h.releaseReason}</span></>
+          : h.active ? <><Pill tone="warn">Active</Pill>{h.keepUntil ? <span className="faint"> until {fmt.day(h.keepUntil)}</span> : null}</> : <Pill>Ended</Pill> },
+        { key: 'x', label: '', render: (h) => (h.active ? <div className="row-actions"><button className="btn sm" onClick={() => setDialog(h)}>Release</button></div> : null) },
+      ]} />
+      {dialog === 'add' && <HoldDialog onClose={() => setDialog(null)} onDone={done} />}
+      {dialog && dialog !== 'add' && <ReleaseDialog hold={dialog} onClose={() => setDialog(null)} onDone={done} />}
+    </Panel>
+  );
+}
+
+function HoldDialog({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
+  const [f, setF] = useState({ kind: 'legal_hold', reason: '', reference: '', deviceId: '', from: '', to: '', keepUntil: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      await api.post('/logs/holds', { kind: f.kind, reason: f.reason, reference: f.reference || null, deviceId: f.deviceId.trim() || null,
+        eventFrom: f.from ? startOf(f.from) : null, eventTo: f.to ? startOf(f.to, 1) : null, keepUntil: f.kind === 'exception' ? f.keepUntil || null : null });
+      onDone('The hold is active. Nobody can change it; it can only be released.');
+    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+  }
+  return (
+    <Modal title="Add a hold" onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+      <button type="submit" form="hold-form" className="btn primary" disabled={busy || f.reason.trim().length < 5}>{busy ? 'Saving…' : 'Add hold'}</button></>}>
+      <form id="hold-form" className="form-v" onSubmit={submit}>
+        {error && <Callout tone="crit" icon="alert">{error}</Callout>}
+        <label>Kind<select className="in" value={f.kind} onChange={set('kind')}>
+          <option value="legal_hold">Legal hold, until it is released</option>
+          <option value="exception">Exception from the retention, until a date</option>
+        </select></label>
+        <label>Reason (required)<textarea className="in" rows={2} maxLength={1000} value={f.reason} onChange={set('reason')} /></label>
+        <label>Case or document number<input className="in" maxLength={200} value={f.reference} onChange={set('reference')} /></label>
+        {f.kind === 'exception' && <label>Keep until<input className="in" type="date" value={f.keepUntil} onChange={set('keepUntil')} required /></label>}
+        <label>Device ID (empty: all devices)<input className="in mono" value={f.deviceId} onChange={set('deviceId')} placeholder="From the address of the device page" /></label>
+        <div className="form-grid">
+          <label>Events from<input className="in" type="date" value={f.from} max={f.to || undefined} onChange={set('from')} /></label>
+          <label>Events to (inclusive)<input className="in" type="date" value={f.to} min={f.from || undefined} onChange={set('to')} /></label>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ReleaseDialog({ hold, onClose, onDone }: { hold: Hold; onClose: () => void; onDone: (msg: string) => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try { await api.post(`/logs/holds/${hold.id}/release`, { reason }); onDone('The hold was released.'); } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+  }
+  return (
+    <Modal title="Release this hold?" onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+      <button type="submit" form="release-form" className="btn danger" disabled={busy || reason.trim().length < 5}>{busy ? 'Saving…' : 'Release'}</button></>}>
+      <form id="release-form" className="form-v" onSubmit={submit}>
+        {error && <Callout tone="crit" icon="alert">{error}</Callout>}
+        <p>Events past the retention that only this hold kept are deleted at the next maintenance run.</p>
+        <label>Reason (required)<textarea className="in" rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+      </form>
+    </Modal>
+  );
+}
 
 /** Export a period of the audit and / or activity log to an archive (made on the server). */
 function ExportDialog({ onClose, onQueued }: { onClose: () => void; onQueued: (msg: string) => void }) {

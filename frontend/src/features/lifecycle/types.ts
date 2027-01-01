@@ -36,7 +36,7 @@ export interface LcPolicy { class: string; label: string; tagPrefix: string; use
 
 export interface LcMeta {
   stages: { id: Stage; label: string; statuses: { id: string; label: string }[]; next: Stage[] }[];
-  policies: LcPolicy[]; currency: string; notSeenDays: number; autoTag: boolean;
+  policies: LcPolicy[]; currency: string; notSeenDays: number; reactivateAfterHours?: number; autoTag: boolean;
   tags: { mode: 'auto' | 'manual'; format: string; org: string; start: number; discovered: boolean; example: string };
   fields: LcField[];
   sanitizationMethods: { id: string; label: string }[]; depreciationMethods: { id: string; label: string }[];

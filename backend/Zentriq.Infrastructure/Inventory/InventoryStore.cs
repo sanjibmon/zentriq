@@ -35,6 +35,12 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         var evidence = Evidence(doc, hints);
         var decision = await MatchAsync(conn, tx, doc, hints, evidence, ct);
         var assetId = decision.AssetId;
+        // A retired device in use again: the same record, if the licence has room for it (retired devices do not count).
+        if (decision.Retired)
+        {
+            var (ok, note) = await ReactivateAsync(licensing, conn, tx, assetId!.Value, doc.Source, decision.Reasons, license, ct);
+            if (!ok) { await tx.RollbackAsync(ct); return new(null, false, note); }
+        }
         IPAddress? previousIp = null;
         if (assetId is { } existingId)
             await using (var pi = new NpgsqlCommand("SELECT primary_ip FROM zentriq.assets WHERE id = @id", conn, tx))
@@ -169,6 +175,20 @@ public sealed class InventoryStore(LicensingService licensing, Zentriq.Infrastru
         await RecordChangesAsync(conn, tx, assetId.Value, InventoryChanges.Compare(prevDoc, prevSoftware, doc), doc.Source, ct);
         await tx.CommitAsync(ct);
         return new(assetId, created, null);
+    }
+
+    /// <summary>Brings a retired asset back (or leaves it retired shortly after its retirement). False when the licence has no room.</summary>
+    public static async Task<(bool Ok, string? Note)> ReactivateAsync(LicensingService licensing, NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, string source,
+        IReadOnlyList<string> reasons, LicenseStatus license, CancellationToken ct)
+    {
+        if (await Zentriq.Infrastructure.Lifecycle.LifecycleStore.SeenAgainAsync(conn, tx, assetId, source, reasons, ct) != Zentriq.Infrastructure.Lifecycle.LifecycleStore.Return.Reactivated) return (true, null);
+        await using var cat = new NpgsqlCommand("SELECT category FROM zentriq.assets WHERE id = @id", conn, tx);
+        cat.Parameters.AddWithValue("id", assetId);
+        var category = (string)(await cat.ExecuteScalarAsync(ct))!;
+        // Counted already: the asset is active in this transaction.
+        try { await licensing.EnsureCapacityAsync(conn, tx, Workloads.FromAssetCategory(category), 0, license, ct); }
+        catch (WorkloadLimitExceededException ex) { return (false, "Retired asset not reactivated: " + ex.Message); }
+        return (true, null);
     }
 
     private static List<(string Kind, string Value)> LifecycleIds(InventoryDocument doc)

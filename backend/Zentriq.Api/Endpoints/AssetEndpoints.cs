@@ -255,13 +255,18 @@ public static class AssetEndpoints
         {
             var a = await db.Assets.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (a is null) return Results.NotFound();
-            if (a.Status == "retired") return Results.Ok(ToDto(a));
+            // Inventory status, lifecycle stage and lifecycle event in one transaction (LifecycleStore.RetireAsync). Retired twice: no change, no event.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            await InventoryActor.SetAsync((NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)tx.GetDbTransaction(), rc.UserName, ct);
-            a.Status = "retired"; a.RetiredAt = DateTimeOffset.UtcNow; a.UpdatedAt = DateTimeOffset.UtcNow; a.RowVersion++;
-            await db.SaveChangesAsync(ct);
+            bool changed;
+            try
+            {
+                changed = await Zentriq.Infrastructure.Lifecycle.LifecycleStore.RetireAsync((NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)tx.GetDbTransaction(), id,
+                    "Retired from the device inventory", rc.UserName, ct);
+            }
+            catch (Zentriq.Infrastructure.Lifecycle.LifecycleValidationException ex) { return Validation.Problem(ex.Field, ex.Message); }
             await tx.CommitAsync(ct);
-            await rc.AuditAsync("asset.retire", a.Hostname, detail: new { a.Id });
+            if (changed) await rc.AuditAsync("asset.retire", a.Hostname, detail: new { a.Id });
+            await db.Entry(a).ReloadAsync(ct);
             return Results.Ok(ToDto(a));
         }).RequireAuthorization(Permissions.AssetsManage);
 
@@ -479,7 +484,13 @@ public static class AssetEndpoints
         }
         if (names.Count == 0) return Results.NotFound();
         await using var conn = await ds.OpenConnectionAsync(ct);
-        var n = await Zentriq.Infrastructure.Inventory.DuplicateAssets.DeleteAsync(conn, ids, ct, rc.UserName);
+        int n;
+        try { n = await Zentriq.Infrastructure.Inventory.DuplicateAssets.DeleteAsync(conn, ids, ct, rc.UserName); }
+        catch (PostgresException ex) when (ex.SqlState == "ZQ002")
+        {
+            await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", "Denied", new { ids, reason = "legal hold" });
+            return Results.Problem(statusCode: 409, title: "Nothing was deleted: " + (names.Count == 1 ? "the device is" : "at least one of the devices is") + " under a legal hold (Audit Logs › Retention & export). Retire it instead, or release the hold first.");
+        }
         await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", detail: new { ids, names = names.Take(50) });
         return Results.Ok(new { deleted = n, message = $"Deleted {names.Count} device(s)." });
     }

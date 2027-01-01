@@ -45,7 +45,9 @@ It follows ISO/IEC 19770-1 (IT asset management) and the ITIL 4 IT Asset Managem
 - **Existing devices:** every device found by discovery, an agent or Active Directory starts as *In use*. Existing devices became *In use*, or *Retired* if retired, at the upgrade.
 - **New purchases:** *Add new assets* registers devices Zentriq has not seen yet, by serial number, as Planned, On order or In stock. When an agent or scan first finds a device with that serial number, the inventory is recorded on that item and it moves to *In use*.
 - **Not seen:** a device in use that Zentriq has not seen for **60 days** (setting) becomes *Missing · Not seen* (alert `lifecycle.missing`). It returns to *In use* when seen again.
-- **Retired device seen again:** a retired or disposed device that appears on the network again is recorded on the retired asset and raises `lifecycle.retired_seen` (high).
+- **Retired device seen again:** when an agent or a scan recognises a retired or disposed device by its agent, hardware UUID, serial number or network adapter, the same record goes back to *In use*, with its
+  first discovery and history, and `lifecycle.retired_seen` (high) is raised. In the first **24 hours** after the retirement (setting, 0 = at once) it stays retired, because it is often still switched on. The licence must have room.
+  A new device that only has the same name or address is a new device.
 - **Reminders** (Integrations: e-mail, Teams, Slack, webhook, ServiceNow, Jira):
   - warranty ending in 30 days and ended (`lifecycle.warranty`)
   - contract reminder date and end (`lifecycle.contract`)
