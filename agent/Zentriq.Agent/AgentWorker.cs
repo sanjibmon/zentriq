@@ -210,7 +210,8 @@ internal sealed class AgentWorker
         try { port = new Uri(state.ServerUrl!).Port; } catch (Exception) { port = 8444; }
         try
         {
-            using var udp = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
+            // Bound at once: without any network route every Send fails, and Receive on an unbound socket throws.
+            using var udp = new UdpClient(0, AddressFamily.InterNetwork) { EnableBroadcast = true };
             udp.Client.ReceiveTimeout = 3000;
             var request = Encoding.ASCII.GetBytes("ZENTRIQ-DISCOVER/1 " + Guid.NewGuid().ToString("N"));
             foreach (var target in BroadcastAddresses())

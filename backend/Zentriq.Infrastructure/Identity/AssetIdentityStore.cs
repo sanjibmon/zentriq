@@ -20,6 +20,15 @@ public static class AssetIdentityStore
     /// </summary>
     public static async Task<IdentityDecision> ResolveAsync(NpgsqlConnection conn, NpgsqlTransaction tx, IdentityEvidence e, Guid? preferred, CancellationToken ct)
     {
+        // One observation of a piece of hardware at a time: two agents (or an agent and a scan) that report a new device at the same
+        // moment would otherwise both find nothing and create it twice. Always in the same order, so that nobody waits in a circle.
+        var hardwareKeys = e.MacKeys.Select(m => "mac|" + m).Append(e.UuidKey is null ? null : "uuid|" + e.UuidKey).Append(e.SerialKey is null ? null : "serial|" + e.SerialKey).OfType<string>().ToArray();
+        if (hardwareKeys.Length > 0)
+        {
+            await using var one = new NpgsqlCommand("SELECT pg_advisory_xact_lock(h) FROM (SELECT DISTINCT hashtextextended(k, 62) AS h FROM unnest(@k) AS k ORDER BY h) x", conn, tx);
+            one.Parameters.AddWithValue("k", hardwareKeys);
+            await one.ExecuteNonQueryAsync(ct);
+        }
         // Active and retired ones in one query: read one after the other, a device that another scan reactivates in between
         // would be in neither list, and a second record would be created.
         var all = await CandidatesAsync(conn, tx, e, preferred, ct, withRetired: true);
