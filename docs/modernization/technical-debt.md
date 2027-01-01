@@ -85,8 +85,22 @@ Not urgent, no wrong results. Details: [assessment, section 7](phase3.1-mileston
 
 ## TD-6: proof of disposal and custody is not protected
 
-Found 2027-01-02, older than Phase 3.1. Deleting a disposed device deletes its certificate and history, and the account of the application can change history entries. Details: [assessment, section 2](phase3.1-milestone1-assessment.md).
+**Solved on 2027-01-02** with `V0063`. The lifecycle history can only be added to, outlives the device and keeps its origin in a merge. Disposed devices cannot be deleted, and earlier disposal details stay in the history.
 
-## TD-7: legal holds protect only inventory events
+## TD-7: broader legal holds
 
-Found 2027-01-02. The clean-up of the audit log and of all other logs ignores holds. Details: [assessment, section 6](phase3.1-milestone1-assessment.md).
+Found 2027-01-02. Legal holds protect inventory events, daily snapshots and the devices themselves, and no deletion by age exists for the lifecycle history. The clean-up of the audit log, the activity log, recordings and all other logs
+still ignores holds. Until solved: set the retention of audit and activity log to *for ever* for a legal case and export the period. Design: [assessment, section 6](phase3.1-milestone1-assessment.md).
+
+## TD-8: duplicates of retired devices from older versions
+
+Versions before Phase 3.1 gave a retired device that came back a second record. [`phase3.1-duplicate-check.sql`](phase3.1-duplicate-check.sql) lists them, read only. A person decides about each pair. Process and risks:
+[assessment, section 4](phase3.1-milestone1-assessment.md). Nothing is merged or deleted automatically.
+
+## TD-9: identity of deleted devices
+
+A deleted device that reports again is new. Proposal for a later phase: a small deletion note with keyed fingerprints, and a person who confirms the link. [Assessment, section 3](phase3.1-milestone1-assessment.md).
+
+## TD-10: retention of the lifecycle history
+
+Proposed, not approved and not active: [assessment, section 2](phase3.1-milestone1-assessment.md). Since `V0063` the history of deleted devices stays as well, with the names in it, so the decision has become more important. Needed before May 2027.

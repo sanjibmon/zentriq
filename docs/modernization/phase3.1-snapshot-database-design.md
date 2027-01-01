@@ -1,9 +1,14 @@
 # Daily asset snapshots: database design
 
-Version 5, 2027-01-01. Implemented on the branch `feature/phase-3.1-daily-asset-snapshot`: `V0062__asset_daily_snapshots.sql` and its tests. **Not merged. Waiting for
-review before milestone 2.** `V0062` has never run on a real database, so it was changed in place. There is no `V0063`.
+Version 6, 2027-01-02. Approved and implemented on the branch `feature/phase-3.1-daily-asset-snapshot`. Not merged.
 
-Nothing calculates snapshots yet. The inventory events, however, are recorded from the moment `V0062` is installed.
+| Migration | Content |
+| --- | --- |
+| `V0062` | The tables, events and rules of this document |
+| `V0063` | Return of retired devices, protected lifecycle history and disposal evidence. [Closure report](phase3.1-milestone1-closure.md) |
+| `V0064` | Time zone, open dates, retention with holds. [Engine](phase3.1-snapshot-engine.md) |
+
+Operation, figures and API: [Daily asset snapshots](../asset-snapshots.md). Where this document and those differ, those are right.
 
 ## 1. Decisions
 
@@ -283,8 +288,8 @@ The identity resolver (build 181) decides, with its existing rules. First it loo
 
 - The device keeps its record, its first discovery and its history. The stage becomes *In use*, the history gets the entry *Seen again after retirement*, the event log gets `reactivated`, and the
   existing alert is raised.
-- **Waiting time:** in the first 24 hours after the retirement the device stays retired, because it is often still switched on. Otherwise the next report of its agent would undo the retirement.
-  This is noted once. The setting is in *Asset Lifecycle › Settings*; 0 means at once.
+- **Waiting time (changed in `V0063`):** a retired device that goes on reporting stays retired for good. Only when nothing was heard from it for at least 24 hours after the retirement does the next inventory of its agent bring it back.
+  Time in which Zentriq itself was not running does not count. A scan alone does not bring it back, and a disposed device comes back only through a person.
 - The licence must have room, as for a new device. If not, the device stays retired and the scan or the agent gets the message.
 - Two observations at the same time reactivate it once.
 
@@ -334,24 +339,7 @@ State figures count active devices at `taken_at`. Null means not measured.
 - Devices that were retired without their lifecycle stage get the stage *Retired* and an entry in their history. It carries the date of the update and says that it is a correction.
 - PostgreSQL 14 to 18. Nothing needs a newer version than 14.
 - No past events or snapshots are created.
-- An older Zentriq refuses a newer database, and an older backup cannot be restored over it ([TD-1](technical-debt.md)). The way back is this script, run by the schema owner with the
-  services stopped. **It deletes all recorded events and snapshots.** A test runs it and compares the database with the state before.
-  The corrected lifecycle stages stay; they are right for the older version as well. The older program works without the objects.
-
-```sql
-BEGIN;
-DROP TRIGGER tr_assets_inventory_event ON zentriq.assets;
-DROP TRIGGER tr_assets_inventory_event_status ON zentriq.assets;
-DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs, zentriq.asset_inventory_events, zentriq.inventory_event_holds;
-DROP INDEX zentriq.ix_assets_merged_into, zentriq.ix_assets_replaced_by, zentriq.ix_asset_identifiers_asset;
-DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_inventory_event(),
-zentriq.asset_inventory_movements(timestamptz, timestamptz), zentriq.asset_inventory_events_since(),
-zentriq.inventory_event_retention_days(), zentriq.inventory_event_hold_guard(), zentriq.inventory_event_held(uuid, timestamptz), zentriq.asset_inventory_event_guard(),
-zentriq.purge_inventory_events(), zentriq.reactivate_after_hours(),
-zentriq.request_asset_snapshot_recovery(date, uuid, text), zentriq.purge_asset_snapshots(), zentriq.asset_snapshot_retention_days();
-DELETE FROM zentriq.schema_migrations WHERE version = 62;
-COMMIT;
-```
+- An older Zentriq refuses a newer database, and an older backup cannot be restored over it ([TD-1](technical-debt.md)). The way back is a script for all three migrations: [Engine, section 6](phase3.1-snapshot-engine.md).
 
 **Cost of the triggers**, PostgreSQL 16, median of 4 runs:
 
@@ -398,6 +386,6 @@ Backup and restore into an empty database and over the same version keep all eve
 
 | Milestone | Content |
 | --- | --- |
-| 1 | `V0062`, actor names in the existing ways to change devices, tests. **Done, in review** |
-| 2 | Time zone setting, job, calculation, missed dates, clean-up, measurement with 20,000 devices |
-| 3 | Read-only API, recovery API, chart with recovered and transition dates |
+| 1 | `V0062`, `V0063`, actor names in the existing ways to change devices, tests. **Done** |
+| 2 | `V0064`, time zone, job, calculation, missed dates, recovery, clean-up, internal API. **Done, in review** |
+| 3 | Figures for the console with the permissions of the dashboards, chart with recovered and transition dates |

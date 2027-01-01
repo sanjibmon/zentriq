@@ -36,7 +36,7 @@ checked across archives.
 by the maintenance task (`inventory_events.purged` in the audit log).
 
 **Legal holds and exceptions** (*Retention & export*, permission *System settings*, not for users limited to part of the devices) keep inventory events longer, for one device or all, with a reason. A legal hold lasts
-until it is released, an exception until a date. A device under a legal hold cannot be deleted. Holds cannot be changed. They do not cover the audit log and the activity log.
+until it is released, an exception until a date. A device under a legal hold cannot be deleted. Holds cannot be changed. They do not cover the audit log and the activity log. A hold or an exception on all devices also keeps the [daily asset snapshots](asset-snapshots.md) of its period.
 
 **Users limited to part of the devices** see only their own entries of the audit log, also in exports and reports. Log archives and the retention settings are closed to them, because both concern all users and devices.
 
