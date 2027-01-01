@@ -44,3 +44,8 @@ Snapshots count the retirement correctly. Remedy: let the address use the same c
 ## TD-3: finished jobs are never removed
 
 Found 2027-01-01. No code was found that removes old rows from `jobs`, so the table grows. Remedy: a retention for finished jobs.
+
+## TD-4: deleting many devices is slow
+
+Found 2027-01-01. Deleting 500 of 40,000 devices took about 4.4 s, and the time for each device grows with the size of the inventory. `assets.merged_into` and `assets.replaced_by` refer to `assets`, but have
+no index, so PostgreSQL reads the whole table for every deleted device. Not caused by the inventory events. Remedy: an index on each of the two columns.

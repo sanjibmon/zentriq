@@ -2,13 +2,16 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Zentriq.Infrastructure.Data;
 using Zentriq.Infrastructure.Database;
+using Zentriq.Infrastructure.Identity;
+using Zentriq.Infrastructure.Inventory;
+using Zentriq.Infrastructure.Lifecycle;
 
 namespace Zentriq.Tests;
 
-/// <summary>Daily asset snapshots, milestone 1 (migration V0062): states, limits, totals, history, retention and who may read them.</summary>
+/// <summary>Daily asset snapshots, milestone 1 (migration V0062): inventory events, states, limits, totals, history, retention and who may read them.</summary>
 public sealed class AssetSnapshotDbTests : IAsyncLifetime
 {
-    private const string Guard = "ZQ001", Denied = "42501", Check = "23514", Duplicate = "23505";
+    private const string Guard = "ZQ001", Denied = "42501", Check = "23514", Duplicate = "23505", NoDate = "23503";
     private readonly TestDatabase _db = new();
     public Task InitializeAsync() => _db.InitializeAsync();
     public Task DisposeAsync() => _db.DisposeAsync();
@@ -42,16 +45,20 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
 
     private static string Start(string day, string zone) =>
         $"INSERT INTO zentriq.asset_snapshot_runs (day, status, time_zone, period_start, period_end, deadline_at) VALUES ('{day}', 'running', '{zone}', now(), now(), now());";
-    private static string Row(string day, int devices = 5, string dep = "NULL, NULL", string loc = "NULL, NULL", string os = "windows", string vuln = "2, 1", string score = "3, 210") => $"""
+    private static string Row(string day, int devices = 5, string dep = "NULL, NULL", string loc = "NULL, NULL", string os = "windows", string vuln = "2, 1", string score = "3, 210", string moves = "NULL, NULL, NULL, NULL, NULL, NULL") => $"""
         INSERT INTO zentriq.asset_daily_snapshots (day, department_id, department_name, location_id, location_name, category, os_family, devices, not_deployed, missing, with_agent,
-            inventoried, seen_7d, first_seen, retired, patch_capable, patch_scanned, patch_compliant, vuln_assessable, vuln_open_findings, vuln_critical_devices, score_devices, score_sum,
-            encryption_on, encryption_off, encryption_unknown)
-        VALUES ('{day}', {dep}, {loc}, 'endpoint', '{os}', {devices}, 1, 0, 4, 4, 4, 1, 7, 4, 0, NULL, 4, {vuln}, {score}, 2, 1, 1);
+            inventoried, seen_7d, patch_capable, patch_scanned, patch_compliant, vuln_assessable, vuln_open_findings, vuln_critical_devices, score_devices, score_sum,
+            encryption_on, encryption_off, encryption_unknown, retired_population, added, returned, newly_retired, removed_merged, removed_deleted, removed_other)
+        VALUES ('{day}', {dep}, {loc}, 'endpoint', '{os}', {devices}, 1, 0, 4, 4, 4, 4, 0, NULL, 4, {vuln}, {score}, 2, 1, 1, 7, {moves});
         """;
     private static string Complete(string day, int rows, int devices, string vuln = "now()", string score = "now()") =>
         $"UPDATE zentriq.asset_snapshot_runs SET status = 'completed', row_count = {rows}, devices = {devices}, duration_ms = 10, vuln_checked_at = {vuln}, score_checked_at = {score} WHERE day = '{day}';";
     private static string Missed(string day, string zone = "UTC") =>
         $"INSERT INTO zentriq.asset_snapshot_runs (day, status, time_zone, period_start, period_end, deadline_at) VALUES ('{day}', 'missed', '{zone}', now(), now(), now());";
+    /// <summary>As the owner, without the guards: to build a past that cannot be waited for.</summary>
+    private static Task Unguarded(NpgsqlConnection owner, string sql) => TestDatabase.Exec(owner,
+        "ALTER TABLE zentriq.asset_snapshot_runs DISABLE TRIGGER USER; ALTER TABLE zentriq.asset_daily_snapshots DISABLE TRIGGER USER;" + sql
+        + "; SET CONSTRAINTS ALL IMMEDIATE; ALTER TABLE zentriq.asset_snapshot_runs ENABLE TRIGGER USER; ALTER TABLE zentriq.asset_daily_snapshots ENABLE TRIGGER USER;");
     private static string Past(int days) => DateTime.UtcNow.Date.AddDays(-days).ToString("yyyy-MM-dd");
 
     [DbFact]
@@ -68,7 +75,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         await TestDatabase.Exec(c, "UPDATE zentriq.asset_snapshot_runs SET status = 'running'");
         Assert.Equal("2 connection lost", await One(c, "SELECT attempts || ' ' || last_error FROM zentriq.asset_snapshot_runs"));
         await TestDatabase.Exec(c, Row(day) + Row(day, os: "linux") + Complete(day, 2, 10));
-        Assert.Equal(true, await One(c, "SELECT status = 'completed' AND taken_at IS NOT NULL AND finished_at IS NOT NULL AND capture_kind = 'scheduled' FROM zentriq.asset_snapshot_runs"));
+        Assert.Equal(true, await One(c, "SELECT status = 'completed' AND taken_at IS NOT NULL AND finished_at IS NOT NULL AND classification = 'ORIGINAL' AND NOT EXISTS (SELECT 1 FROM zentriq.asset_daily_snapshots WHERE classification <> 'ORIGINAL') FROM zentriq.asset_snapshot_runs"));
 
         await Refused(Duplicate, c, Start(day, zone));
         foreach (var sql in new[] { "UPDATE zentriq.asset_snapshot_runs SET status = 'running'", "UPDATE zentriq.asset_snapshot_runs SET devices = 11", "DELETE FROM zentriq.asset_snapshot_runs",
@@ -89,7 +96,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         await using var c = await Open(_db.AppConnection);
         var (day, zone) = Due();
         await TestDatabase.Exec(c, Start(day, zone));
-        await Refused(Guard, c, Row(day));                                                     // rows without their completion
+        await Refused(NoDate, c, Row(day));                                                    // rows without their completion
         await Refused(Guard, c, Row(day) + Complete(day, 2, 5));                               // wrong number of rows
         await Refused(Guard, c, Row(day) + Complete(day, 1, 6));                               // wrong number of devices
         await Refused(Guard, c, Row(day) + Complete(day, 1, 5, vuln: "NULL"));                 // never evaluated, but with figures
@@ -129,14 +136,16 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         await Migrate();
         await using var c = await Open(_db.AppConnection);
         var (day, zone) = Due();
-        string late = Past(5), today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        string late = Past(7), tooLate = Past(9), today = DateTime.UtcNow.ToString("yyyy-MM-dd");
         await Refused(Guard, c, Start(late, "UTC"));          // too late
         await Refused(Guard, c, Start(today, "UTC"));         // not over yet
         await Refused(Guard, c, Missed(day, zone));           // can still be recorded
         await Refused("22023", c, Start(day, "Mars/Base"));   // unknown time zone
         await Refused(Guard, c, $"SELECT zentriq.request_asset_snapshot_recovery('{late}', NULL, 'Admin', 'Never was due')");
 
-        await TestDatabase.Exec(c, Missed(late));
+        await TestDatabase.Exec(c, Missed(tooLate) + Missed(late));
+        await Refused(Guard, c, $"SELECT zentriq.request_asset_snapshot_recovery('{tooLate}', NULL, 'Admin', 'More than a week ago')");
+        await using (var owner = await Open(_db.OwnerConnection)) await Unguarded(owner, $"DELETE FROM zentriq.asset_snapshot_runs WHERE day = '{tooLate}'");
         await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET status = 'running'");
         await Refused(Check, c, $"SELECT zentriq.request_asset_snapshot_recovery('{late}', NULL, 'Admin', '  no ')");   // a reason is needed
         await Refused(Check, c, $"SELECT zentriq.request_asset_snapshot_recovery('{late}', NULL, NULL, 'Server was off')");
@@ -144,11 +153,18 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         Assert.Equal("missed", await One(c, "SELECT status FROM zentriq.asset_snapshot_runs"));   // a request records nothing
         await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET status = 'completed', row_count = 0, devices = 0");
 
+        // A request is good for 24 hours: a later state must not end up under this date because of an old request.
+        await using (var owner = await Open(_db.OwnerConnection)) await Unguarded(owner, "UPDATE zentriq.asset_snapshot_runs SET recovery_requested_at = now() - interval '25 hours'");
+        await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET status = 'running'");
+        await TestDatabase.Exec(c, $"SELECT zentriq.request_asset_snapshot_recovery('{late}', '{Guid.NewGuid()}', 'Admin', 'Server was off')");
+
         await TestDatabase.Exec(c, "UPDATE zentriq.asset_snapshot_runs SET status = 'running'");
         await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET recovery_reason = 'Another reason'");
-        await TestDatabase.Exec(c, Row(late) + Complete(late, 1, 5));
+        // The caller cannot pass it off as an original, neither in the run nor in a row.
+        await TestDatabase.Exec(c, Row(late).Replace("(day, ", "(classification, day, ").Replace($"VALUES ('{late}'", $"VALUES ('ORIGINAL', '{late}'")
+            + Complete(late, 1, 5).Replace("SET status", "SET classification = 'ORIGINAL', status"));
         // It stays recognisable: who, why, when it was missed, and that the state is from after the limit.
-        Assert.Equal(true, await One(c, "SELECT capture_kind = 'recovery' AND taken_at > deadline_at AND missed_at IS NOT NULL AND recovery_requested_name = 'Admin' AND recovery_reason = 'Server was off' FROM zentriq.asset_snapshot_runs"));
+        Assert.Equal(true, await One(c, "SELECT classification = 'RECOVERED' AND (SELECT min(classification) = 'RECOVERED' AND max(classification) = 'RECOVERED' FROM zentriq.asset_daily_snapshots) AND taken_at > deadline_at AND missed_at IS NOT NULL AND recovery_requested_name = 'Admin' AND recovery_reason = 'Server was off' FROM zentriq.asset_snapshot_runs"));
         await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET status = 'running'");
     }
 
@@ -170,11 +186,13 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
     {
         await Migrate();
         await using var c = await Open(_db.AppConnection);
-        foreach (var d in new[] { 1099, 1102, 1500 })
-        {
-            await TestDatabase.Exec(c, Missed(Past(d)) + $"SELECT zentriq.request_asset_snapshot_recovery('{Past(d)}', NULL, 'Admin', 'Test of retention');");
-            await TestDatabase.Exec(c, $"UPDATE zentriq.asset_snapshot_runs SET status = 'running' WHERE day = '{Past(d)}';" + Row(Past(d)) + Complete(Past(d), 1, 5));
-        }
+        await using (var owner = await Open(_db.OwnerConnection))
+            foreach (var d in new[] { 1099, 1102, 1500 })   // completed in time, back then
+                await Unguarded(owner, $"""
+                    INSERT INTO zentriq.asset_snapshot_runs (day, status, classification, time_zone, period_start, period_end, deadline_at, taken_at, finished_at, devices, row_count)
+                    SELECT d, 'completed', 'ORIGINAL', 'UTC', d, d + 1, d + interval '36 hours', d + 1, d + 1, 5, 1 FROM (VALUES ('{Past(d)}'::date)) v(d);
+                    """ + Row(Past(d)).Replace("(day, ", "(classification, day, ").Replace($"VALUES ('{Past(d)}'", $"VALUES ('ORIGINAL', '{Past(d)}'"));
+        await TestDatabase.Exec(c, "INSERT INTO zentriq.assets (hostname, category, source) VALUES ('PC1', 'endpoint', 'manual')");
         await TestDatabase.Exec(c, Missed(Past(80)) + Missed(Past(100)));
         Assert.Equal(1100, await One(c, "SELECT zentriq.asset_snapshot_retention_days()"));
         Assert.Equal(2, await One(c, "SELECT zentriq.purge_asset_snapshots()"));
@@ -187,6 +205,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         Assert.Equal(90, await One(c, "SELECT zentriq.asset_snapshot_retention_days()"));
         Assert.Equal(2, await One(c, "SELECT zentriq.purge_asset_snapshots()"));
         Assert.Equal(1L, await One(c, $"SELECT count(*) FROM zentriq.asset_snapshot_runs WHERE day = '{Past(80)}'"));
+        Assert.Equal(1L, await One(c, "SELECT count(*) FROM zentriq.asset_inventory_events"));
     }
 
     [DbFact]
@@ -208,7 +227,8 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         Assert.Equal(1L, await One(scoped, "SELECT count(*) FROM zentriq.assets"));   // the connection works, and sees its own device
         foreach (var sql in new[]
                  {
-                     "SELECT count(*) FROM zentriq.asset_snapshot_runs", "SELECT count(*) FROM zentriq.asset_daily_snapshots", Missed(Past(5)), Row(day),
+                     "SELECT count(*) FROM zentriq.asset_snapshot_runs", "SELECT count(*) FROM zentriq.asset_daily_snapshots", "SELECT count(*) FROM zentriq.asset_inventory_events",
+                     "SELECT * FROM zentriq.asset_inventory_movements(now() - interval '1 day', now())", Missed(Past(5)), Row(day),
                      "UPDATE zentriq.asset_snapshot_runs SET last_error = 'x'", "UPDATE zentriq.asset_daily_snapshots SET devices = 0",
                      "DELETE FROM zentriq.asset_snapshot_runs", "DELETE FROM zentriq.asset_daily_snapshots", "TRUNCATE zentriq.asset_daily_snapshots",
                      "SELECT zentriq.purge_asset_snapshots()", $"SELECT zentriq.request_asset_snapshot_recovery('{day}', NULL, 'P', 'Let me see it')",
@@ -217,33 +237,311 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
 
         // The second barrier on its own: even with the rights back, row-level security shows and accepts nothing.
         await using var owner = await Open(_db.OwnerConnection);
-        await TestDatabase.Exec(owner, $"GRANT SELECT, INSERT, UPDATE, DELETE ON zentriq.asset_snapshot_runs, zentriq.asset_daily_snapshots TO {_db.App}_scoped");
-        Assert.Equal(0L, await One(scoped, "SELECT (SELECT count(*) FROM zentriq.asset_snapshot_runs) + (SELECT count(*) FROM zentriq.asset_daily_snapshots)"));
+        await TestDatabase.Exec(owner, $"GRANT SELECT, INSERT, UPDATE, DELETE ON zentriq.asset_snapshot_runs, zentriq.asset_daily_snapshots, zentriq.asset_inventory_events TO {_db.App}_scoped");
+        Assert.Equal(0L, await One(scoped, "SELECT (SELECT count(*) FROM zentriq.asset_snapshot_runs) + (SELECT count(*) FROM zentriq.asset_daily_snapshots) + (SELECT count(*) FROM zentriq.asset_inventory_events)"));
         await Refused(Denied, scoped, Missed(Past(5)));
         // The next migrator run closes it again. Unrestricted users and the worker are not affected.
         await Migrate();
         await Refused(Denied, scoped, "SELECT count(*) FROM zentriq.asset_daily_snapshots");
+        await Refused(Denied, scoped, "SELECT count(*) FROM zentriq.asset_inventory_events");
         Assert.Equal(1L, await One(c, "SELECT count(*) FROM zentriq.asset_daily_snapshots"));
-        Assert.Equal(true, await One(c, "SELECT bool_and(relrowsecurity) FROM pg_class WHERE oid IN ('zentriq.asset_snapshot_runs'::regclass, 'zentriq.asset_daily_snapshots'::regclass)"));
+        Assert.Equal(true, await One(c, "SELECT bool_and(relrowsecurity) FROM pg_class WHERE oid IN ('zentriq.asset_snapshot_runs'::regclass, 'zentriq.asset_daily_snapshots'::regclass, 'zentriq.asset_inventory_events'::regclass)"));
+    }
+
+    // ---- Inventory events ---------------------------------------------------------------------------------------------------
+    private static async Task<Guid> Device(NpgsqlConnection c, string name, string extra = "NULL") =>
+        (Guid)(await One(c, $"INSERT INTO zentriq.assets (hostname, category, source, os_family, department_id) VALUES ('{name}', 'endpoint', 'manual', 'windows', {extra}) RETURNING id"))!;
+    private static async Task<string> Events(NpgsqlConnection c, Guid id) =>
+        (string)(await One(c, $"SELECT COALESCE(string_agg(event_type || ':' || COALESCE(actor, '-'), ' ' ORDER BY id), '') FROM zentriq.asset_inventory_events WHERE device_id = '{id}'"))!;
+    private static async Task<DateTime> Now(NpgsqlConnection c) => (DateTime)(await One(c, "SELECT clock_timestamp()"))!;
+    /// <summary>added, returned, newly retired, merged, deleted, other since a moment.</summary>
+    private static async Task<string> Moves(NpgsqlConnection c, DateTime from) => (string)(await One(c, $"""
+        SELECT concat_ws(' ', COALESCE(sum(added), 0), COALESCE(sum(returned), 0), COALESCE(sum(newly_retired), 0), COALESCE(sum(removed_merged), 0), COALESCE(sum(removed_deleted), 0), COALESCE(sum(removed_other), 0))
+          FROM zentriq.asset_inventory_movements('{from:O}', clock_timestamp())
+        """))!;
+    private static async Task Stage(NpgsqlConnection c, Guid id, StageChange change, string actor = "anna@example.test")
+    {
+        await using var tx = await c.BeginTransactionAsync();
+        await LifecycleStore.ChangeAsync(c, tx, id, change, actor, default);
+        await tx.CommitAsync();
+    }
+    /// <summary>The same statement as POST /assets/{id}/retire.</summary>
+    private static string Retire(Guid id) => $"UPDATE zentriq.assets SET status = 'retired', retired_at = now(), updated_at = now(), row_version = row_version + 1 WHERE id = '{id}'";
+
+    /// <summary>Every way a device leaves or comes back, through the real code: one event each, the right kind, and counted once.</summary>
+    [DbFact]
+    public async Task Every_way_out_is_recorded_once_and_counted_once()
+    {
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        var dep = (Guid)(await One(c, "INSERT INTO zentriq.departments (name) VALUES ('Finance') RETURNING id"))!;
+        var d = new Dictionary<string, Guid>();
+        foreach (var n in new[] { "stage", "disposed", "list", "old", "new", "dup", "keep", "chain1", "chain2", "chain3", "gone", "bulk1", "bulk2", "retdel", "back", "early", "other", "stays" })
+            d[n] = await Device(c, n, $"'{dep}'");
+        await TestDatabase.Exec(c, Retire(d["early"]));
+        Assert.Equal("created:- retired:-", await Events(c, d["early"]));
+        var start = await Now(c);
+        var before = (long)(await One(c, "SELECT count(*) FROM zentriq.assets WHERE status = 'active'"))!;
+
+        await Stage(c, d["stage"], new StageChange("retired", null, "Too old"));
+        await Stage(c, d["disposed"], new StageChange("retired", null, "Broken"));
+        await Stage(c, d["disposed"], new StageChange("disposed", null, null, DisposedOn: new DateOnly(2026, 1, 2), SanitizationMethod: "not_required"));   // already gone: no second event
+        await TestDatabase.Exec(c, Retire(d["list"]));
+        // Replacement, decided in Asset Reconciliation: the older device is retired.
+        await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET last_seen_at = now() - interval '30 days' WHERE id = '{d["old"]}'");
+        await AssetIdentityStore.AddReviewAsync(c, null, "duplicate_candidate", d["old"], d["new"], "test", null, "test", default);
+        var review = (long)(await One(c, "SELECT max(id) FROM zentriq.asset_identity_reviews"))!;
+        Assert.True((await ReconciliationStore.DecideAsync(c, review, "replacement", null, null, "anna@example.test", null, default)).Ok);
+        await DuplicateAssets.MergeAsync(c, d["keep"], [d["dup"]], default, "system:duplicates");
+        await DuplicateAssets.MergeAsync(c, d["chain2"], [d["chain1"]], default, "anna@example.test");
+        await DuplicateAssets.MergeAsync(c, d["chain3"], [d["chain2"]], default, "anna@example.test");
+        await DuplicateAssets.DeleteAsync(c, [d["gone"]], default, "anna@example.test");
+        Assert.Equal(2, await DuplicateAssets.DeleteAsync(c, [d["bulk1"], d["bulk2"]], default, "anna@example.test"));
+        await Stage(c, d["retdel"], new StageChange("retired", null, "Too old"));
+        await DuplicateAssets.DeleteAsync(c, [d["retdel"]], default, "anna@example.test");
+        await Stage(c, d["back"], new StageChange("retired", null, "By mistake"));
+        await Stage(c, d["back"], new StageChange("in_stock", null, null));
+        await DuplicateAssets.DeleteAsync(c, [d["early"]], default, "anna@example.test");
+        await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET status = 'excluded' WHERE id = '{d["other"]}'");
+        var late = await Device(c, "late");
+        var shortLived = await Device(c, "short");
+        await DuplicateAssets.DeleteAsync(c, [shortLived], default);
+
+        const string anna = "anna@example.test";
+        foreach (var (n, expected) in new[]
+                 {
+                     ("stage", $"retired:{anna}"), ("disposed", $"retired:{anna}"), ("list", "retired:-"), ("old", $"replaced:{anna}"), ("new", ""), ("dup", "merged:system:duplicates"), ("keep", ""),
+                     ("chain1", $"merged:{anna}"), ("chain2", $"merged:{anna}"), ("chain3", ""), ("gone", $"deleted:{anna}"), ("bulk1", $"deleted:{anna}"), ("bulk2", $"deleted:{anna}"),
+                     ("retdel", $"retired:{anna} deleted:{anna}"), ("back", $"retired:{anna} returned:{anna}"), ("early", $"retired:- deleted:{anna}"), ("other", "excluded:-"), ("stays", ""),
+                 })
+            Assert.Equal(n + "=" + $"created:- {expected}".TrimEnd(), n + "=" + await Events(c, d[n]));
+        // Retired: stage, disposed, list, old, retdel. Merged: dup, chain1, chain2. Deleted: gone, bulk1, bulk2. The rest is no movement.
+        Assert.Equal("1 0 5 3 3 1", await Moves(c, start));
+        var after = (long)(await One(c, "SELECT count(*) FROM zentriq.assets WHERE status = 'active'"))!;
+        Assert.Equal(after, before + 1 + 0 - 5 - 3 - 3 - 1);
+        Assert.Equal($"{d["new"]} {d["keep"]}", await One(c, $"SELECT (SELECT related_id FROM zentriq.asset_inventory_events WHERE device_id = '{d["old"]}' AND event_type = 'replaced') || ' ' || (SELECT related_id FROM zentriq.asset_inventory_events WHERE device_id = '{d["dup"]}' AND event_type = 'merged')"));
+
+        // Deleting the kept record takes the two merged ones with it: three records, one device.
+        start = await Now(c);
+        Assert.Equal(3, await DuplicateAssets.DeleteAsync(c, [d["chain3"]], default));
+        Assert.Equal("0 0 0 0 1 0", await Moves(c, start));
+        // A device that is already retired and is linked to its replacement later: recorded, not retired a second time.
+        start = await Now(c);
+        await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET replaced_by = '{late}' WHERE id = '{d["list"]}'");
+        Assert.Equal("created:- retired:- replaced:-", await Events(c, d["list"]));
+        Assert.Equal("0 0 0 0 0 0", await Moves(c, start));
+        // The replacement is deleted: the link goes, and that is no event of the old device.
+        await DuplicateAssets.DeleteAsync(c, [late], default);
+        Assert.Equal("created:- retired:- replaced:-", await Events(c, d["list"]));
+        // Population and movements are different figures: 4 records are retired, one of them was linked, none was retired now.
+        Assert.Equal(4L, await One(c, "SELECT count(*) FROM zentriq.assets WHERE status = 'retired'"));
+        // Names and department survive the department and the device.
+        await TestDatabase.Exec(c, $"DELETE FROM zentriq.departments WHERE id = '{dep}'");
+        Assert.Equal("Finance endpoint windows manual", await One(c, $"SELECT concat_ws(' ', department_name, category, os_family, asset_source) FROM zentriq.asset_inventory_events WHERE device_id = '{d["gone"]}' AND event_type = 'deleted'"));
+    }
+
+    [DbFact]
+    public async Task Ordinary_changes_make_no_events_and_a_rollback_takes_its_events_with_it()
+    {
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        var id = await Device(c, "PC1");
+        foreach (var sql in new[] { "hostname = 'PC2'", "status = status", "status = 'active'", "last_seen_at = now() + interval '1 hour'", "replaced_by = NULL", "merged_into = NULL", "category = 'server'" })
+            await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET {sql} WHERE id = '{id}'");
+        await TestDatabase.Exec(c, $"INSERT INTO zentriq.assets (id, hostname, category, source) VALUES ('{id}', 'PC1', 'endpoint', 'manual') ON CONFLICT DO NOTHING");
+        Assert.Equal("created:-", await Events(c, id));
+
+        await TestDatabase.Exec(c, $"BEGIN; {Retire(id)}; INSERT INTO zentriq.assets (hostname, category, source) VALUES ('PC9', 'endpoint', 'manual'); DELETE FROM zentriq.assets WHERE id = '{id}'; ROLLBACK");
+        Assert.Equal("created:-", await Events(c, id));
+        await TestDatabase.Exec(c, $"BEGIN; SELECT set_config('zentriq.actor', 'anna@example.test', true); SAVEPOINT s; {Retire(id)}; ROLLBACK TO s; DELETE FROM zentriq.assets WHERE id = '{id}'; COMMIT");
+        Assert.Equal("created:- deleted:anna@example.test", await Events(c, id));
+        // The name belongs to its transaction. The next one on the same connection starts without.
+        Assert.Equal("created:-", await Events(c, await Device(c, "PC3")));
+        // A refused statement leaves neither device nor event.
+        await Refused(Check, c, "INSERT INTO zentriq.assets (hostname, category, source) VALUES ('ok', 'endpoint', 'manual'), ('bad', 'nonsense', 'manual')");
+        Assert.Equal(3L, await One(c, "SELECT count(*) FROM zentriq.asset_inventory_events"));
+        // And the other way round: if the event cannot be written, the device is not changed.
+        await using var owner = await Open(_db.OwnerConnection);
+        await TestDatabase.Exec(owner, "ALTER TABLE zentriq.asset_inventory_events ADD CONSTRAINT test_refuse CHECK (category <> 'iot')");
+        await Refused(Check, c, "INSERT INTO zentriq.assets (hostname, category, source) VALUES ('camera', 'iot', 'manual')");
+        Assert.Equal(0L, await One(c, "SELECT count(*) FROM zentriq.assets WHERE hostname = 'camera'"));
+    }
+
+    [DbFact]
+    public async Task Concurrent_and_bulk_changes_keep_the_balance()
+    {
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        // Two administrators retire the same device: the second waits, finds it retired and changes nothing.
+        var id = await Device(c, "PC1");
+        await using (var b = await Open(_db.AppConnection))
+        {
+            await TestDatabase.Exec(c, "BEGIN; " + Retire(id) + " AND status = 'active'");
+            var second = TestDatabase.Exec(b, Retire(id) + " AND status = 'active'");
+            await Task.Delay(300);
+            Assert.False(second.IsCompleted);
+            await TestDatabase.Exec(c, "COMMIT");
+            await second;
+        }
+        Assert.Equal("created:- retired:-", await Events(c, id));
+
+        await TestDatabase.Exec(c, "INSERT INTO zentriq.assets (hostname, category, source) SELECT 'B' || i, 'endpoint', 'discovery' FROM generate_series(1, 300) i");
+        Assert.Equal(300L, await One(c, "SELECT count(*) FROM zentriq.asset_inventory_events WHERE asset_source = 'discovery'"));
+        var start = await Now(c);
+        var before = (long)(await One(c, "SELECT count(*) FROM zentriq.assets WHERE status = 'active'"))!;
+        // 1,000 random changes from four connections, some of them rolled back.
+        await Task.WhenAll(Enumerable.Range(1, 4).Select(async w =>
+        {
+            await using var x = await Open(_db.AppConnection);
+            var rnd = new Random(w);
+            const string any = "(SELECT id FROM zentriq.assets WHERE status {0} ORDER BY random() LIMIT 1 FOR UPDATE SKIP LOCKED)";
+            for (var i = 0; i < 250; i++)
+            {
+                var sql = rnd.Next(5) switch
+                {
+                    0 => $"INSERT INTO zentriq.assets (hostname, category, source, status) VALUES ('W{w}-{i}', 'endpoint', 'manual', '{(rnd.Next(4) == 0 ? "retired" : "active")}')",
+                    1 => "UPDATE zentriq.assets SET status = 'retired' WHERE id = " + string.Format(any, "= 'active'"),
+                    2 => "UPDATE zentriq.assets SET status = 'active' WHERE id = " + string.Format(any, "= 'retired'"),
+                    3 => "UPDATE zentriq.assets SET status = 'excluded' WHERE id = " + string.Format(any, "= 'active'"),
+                    _ => "DELETE FROM zentriq.assets WHERE id = " + string.Format(any, "<> 'duplicate'"),
+                };
+                await TestDatabase.Exec(x, rnd.Next(8) == 0 ? $"BEGIN; {sql}; ROLLBACK" : sql);
+            }
+        }));
+        var m = (await Moves(c, start)).Split(' ').Select(long.Parse).ToArray();
+        Assert.True(m[0] > 0 && m[2] > 0 && m[4] > 0 && m[5] > 0);
+        Assert.Equal((long)(await One(c, "SELECT count(*) FROM zentriq.assets WHERE status = 'active'"))!, before + m[0] + m[1] - m[2] - m[3] - m[4] - m[5]);
+        // No gap and no double: each event starts with the status the one before ended with, and the last one is the status now.
+        Assert.Equal(0L, await One(c, """
+            SELECT count(*) FROM (SELECT e.*, lag(to_status) OVER w AS prev, lag(occurred_at) OVER w AS prev_at, lead(id) OVER w AS next
+                                    FROM zentriq.asset_inventory_events e WINDOW w AS (PARTITION BY device_id ORDER BY id)) e
+              LEFT JOIN zentriq.assets a ON a.id = e.device_id
+             WHERE e.from_status IS DISTINCT FROM e.prev OR e.occurred_at < e.prev_at OR (e.next IS NULL AND e.to_status IS DISTINCT FROM a.status)
+            """));
+    }
+
+    [DbFact]
+    public async Task Events_cannot_be_forged_changed_or_deleted()
+    {
+        await Migrate();
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        var loc = await One(c, "INSERT INTO zentriq.locations (name) VALUES ('Pune') RETURNING id");
+        var user = (Guid)(await One(c, $"""
+            INSERT INTO zentriq.roles (id, name, description, built_in, scope_location_ids) VALUES ('pune', 'Pune', '', false, ARRAY['{loc}']::uuid[]);
+            INSERT INTO zentriq.users (email, display_name, password_hash) VALUES ('p@example.test', 'P', 'x') RETURNING id
+            """))!;
+        await TestDatabase.Exec(c, $"INSERT INTO zentriq.user_roles (user_id, role_id) VALUES ('{user}', 'pune')");
+        var id = await Device(c, "PC1");
+        await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET location_id = '{loc}' WHERE id = '{id}'");
+        await using var scoped = await Open(ScopedDataSources.ConnectionStringFor(_db.AppConnection, user));
+        foreach (var x in new[] { c, scoped })
+        {
+            foreach (var sql in new[]
+                     {
+                         $"INSERT INTO zentriq.asset_inventory_events (event_type, device_id, to_status, category, os_family) VALUES ('created', '{id}', 'active', 'endpoint', 'windows')",
+                         $"INSERT INTO zentriq.asset_inventory_events (id, event_type, device_id, to_status, category, os_family) VALUES (900000, 'created', '{id}', 'active', 'endpoint', 'windows')",
+                         "UPDATE zentriq.asset_inventory_events SET actor = 'x'", "DELETE FROM zentriq.asset_inventory_events", "TRUNCATE zentriq.asset_inventory_events",
+                         "SELECT nextval('zentriq.asset_inventory_events_id_seq')", "ALTER TABLE zentriq.assets DISABLE TRIGGER tr_assets_inventory_event", "SET session_replication_role = replica",
+                     })
+                await Refused(Denied, x, sql);
+        }
+        // The function runs with the rights of the owner: it must not serve another table.
+        await TestDatabase.Exec(c, "CREATE TEMP TABLE fake AS SELECT * FROM zentriq.assets WITH NO DATA");
+        await TestDatabase.Exec(c, "CREATE TRIGGER t AFTER INSERT ON fake FOR EACH ROW EXECUTE FUNCTION zentriq.asset_inventory_event()");
+        await Refused(Denied, c, $"INSERT INTO fake (id, category, status) VALUES ('{id}', 'endpoint', 'active')");
+        await Refused(Denied, scoped, "CREATE TEMP TABLE fake2 (id uuid)");
+        // Not even the owner, without taking the protection away first.
+        await using var owner = await Open(_db.OwnerConnection);
+        foreach (var sql in new[] { "UPDATE zentriq.asset_inventory_events SET actor = 'x'", "DELETE FROM zentriq.asset_inventory_events", "TRUNCATE zentriq.asset_inventory_events" }) await Refused(Denied, owner, sql);
+
+        // A limited user retires a device as before. It is recorded with the name, and the user still cannot read the log.
+        await TestDatabase.Exec(scoped, Retire(id));
+        await Refused(Denied, scoped, "SELECT count(*) FROM zentriq.asset_inventory_events");
+        Assert.Equal("created:- retired:p@example.test", await Events(c, id));
+        Assert.Equal("Pune", await One(c, "SELECT location_name FROM zentriq.asset_inventory_events ORDER BY id DESC LIMIT 1"));
+    }
+
+    [DbFact]
+    public async Task Movements_of_a_snapshot_come_from_the_events_or_are_unknown()
+    {
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        await using var owner = await Open(_db.OwnerConnection);
+        var (day, zone) = Due();
+        // The log started after this date: no figure, and no 0 either.
+        await TestDatabase.Exec(c, Start(day, zone));
+        await Refused(Guard, c, Row(day, moves: "0, 0, 0, 0, 0, 0") + Complete(day, 1, 5));
+        await Unguarded(owner, "DELETE FROM zentriq.asset_snapshot_runs");
+
+        // The log covers the date: one device added, one retired in it. One more on either side does not count.
+        await TestDatabase.Exec(owner, $"""
+            UPDATE zentriq.schema_migrations SET applied_at = now() - interval '5 days' WHERE version = 62;
+            INSERT INTO zentriq.asset_inventory_events (occurred_at, event_type, device_id, from_status, to_status, category, os_family)
+            SELECT '{day}'::timestamp AT TIME ZONE '{zone}' + t::interval, k, gen_random_uuid(), f, s, 'endpoint', 'windows'
+              FROM (VALUES ('0', 'created', NULL, 'active'), ('12 hours', 'retired', 'active', 'retired'), ('-1 second', 'retired', 'active', 'retired'), ('24 hours', 'deleted', 'active', NULL)) v(t, k, f, s);
+            """);
+        await TestDatabase.Exec(c, Start(day, zone));
+        await Refused(Guard, c, Row(day) + Complete(day, 1, 5));
+        await Refused(Guard, c, Row(day, moves: "1, 0, 2, 0, 0, 0") + Complete(day, 1, 5));
+        await Refused(Check, c, Row(day, moves: "1, 0, 1, 0, 0, NULL") + Complete(day, 1, 5));
+        await TestDatabase.Exec(c, Row(day, moves: "1, 0, 1, 0, 0, 0") + Complete(day, 1, 5));
+        Assert.Equal("7 1", await One(c, "SELECT retired_population || ' ' || newly_retired FROM zentriq.asset_daily_snapshots"));
+    }
+
+    [DbFact]
+    public async Task A_change_of_the_time_zone_leaves_no_gap_and_changes_no_recorded_date()
+    {
+        await Migrate();
+        await using var c = await Open(_db.AppConnection);
+        foreach (var zone in new[] { "IST", "ist", "+05:30", "localtime", "posix/Asia/Kolkata", "asia/kolkata", "Asia/Nowhere" }) await Refused("22023", c, Missed("2026-01-10", zone));
+        async Task<string> Hours(string day) => (string)(await One(c, $"SELECT (extract(epoch FROM period_end - period_start) / 3600)::numeric(5,1) || ' ' || is_transition FROM zentriq.asset_snapshot_runs WHERE day = '{day}'"))!;
+
+        await TestDatabase.Exec(c, Missed("2026-01-10", "Asia/Kolkata"));
+        var old = await One(c, "SELECT r::text FROM zentriq.asset_snapshot_runs r");
+        await TestDatabase.Exec(c, "SET TIME ZONE 'Pacific/Auckland'");   // the session does not matter
+        await TestDatabase.Exec(c, Missed("2026-01-11", "America/New_York") + Missed("2026-01-12", "America/New_York") + Missed("2026-01-13", "Pacific/Fiji"));
+        await TestDatabase.Exec(c, "RESET TIME ZONE");
+        Assert.Equal("24.0 false", await Hours("2026-01-10"));
+        Assert.Equal("34.5 true", await Hours("2026-01-11"));
+        Assert.Equal("24.0 false", await Hours("2026-01-12"));
+        Assert.Equal("7.0 true", await Hours("2026-01-13"));
+        Assert.Equal(0L, await One(c, "SELECT count(*) FROM (SELECT period_start, lag(period_end) OVER (ORDER BY day) AS e FROM zentriq.asset_snapshot_runs) x WHERE period_start <> e"));
+        Assert.Equal(old, await One(c, "SELECT r::text FROM zentriq.asset_snapshot_runs r WHERE day = '2026-01-10'"));
+        await Refused(Guard, c, "UPDATE zentriq.asset_snapshot_runs SET time_zone = 'UTC' WHERE day = '2026-01-10'");
+        await Refused(Guard, c, Missed("2026-01-09", "UTC"));   // would overlap the recorded day after it
+
+        // 24 hours apart or more, in both directions: one date would be empty or hold two.
+        await TestDatabase.Exec(c, Missed("2026-02-10", "Pacific/Kiritimati") + Missed("2026-02-20", "Pacific/Pago_Pago"));
+        await Refused(Guard, c, Missed("2026-02-11", "Pacific/Honolulu"));
+        await Refused(Guard, c, Missed("2026-02-21", "Pacific/Kiritimati"));
+        // Summer time: 23 and 25 hours are normal dates.
+        await TestDatabase.Exec(c, Missed("2026-03-07", "America/New_York") + Missed("2026-03-08", "America/New_York") + Missed("2025-11-02", "America/New_York"));
+        Assert.Equal("23.0 false", await Hours("2026-03-08"));
+        Assert.Equal("25.0 false", await Hours("2025-11-02"));
     }
 
     private const string Fingerprint = """
         SELECT md5(string_agg(x, E'\n' ORDER BY x)) FROM (
             SELECT 'c ' || c.table_name || '.' || c.column_name || ' ' || c.data_type || ' ' || c.is_nullable || ' ' || COALESCE(c.column_default, '') FROM information_schema.columns c
-             WHERE c.table_schema = 'zentriq' AND c.table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots')
-            UNION ALL SELECT 'i ' || indexdef FROM pg_indexes WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots')
+             WHERE c.table_schema = 'zentriq' AND c.table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events')
+            UNION ALL SELECT 'i ' || indexdef FROM pg_indexes WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events')
             UNION ALL SELECT 'k ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint
-             WHERE connamespace = 'zentriq'::regnamespace AND conrelid NOT IN (COALESCE(to_regclass('zentriq.asset_snapshot_runs'), 0), COALESCE(to_regclass('zentriq.asset_daily_snapshots'), 0))
+             WHERE connamespace = 'zentriq'::regnamespace AND conrelid NOT IN (COALESCE(to_regclass('zentriq.asset_snapshot_runs'), 0), COALESCE(to_regclass('zentriq.asset_daily_snapshots'), 0), COALESCE(to_regclass('zentriq.asset_inventory_events'), 0))
             UNION ALL SELECT 'p ' || tablename || ' ' || policyname || ' ' || roles::text || ' ' || cmd || ' ' || COALESCE(qual, '') || ' ' || COALESCE(with_check, '') FROM pg_policies
-             WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots')
+             WHERE schemaname = 'zentriq' AND tablename NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events')
             UNION ALL SELECT 'g ' || table_name || ' ' || grantee || ' ' || privilege_type FROM information_schema.role_table_grants
-             WHERE table_schema = 'zentriq' AND table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots')
-            UNION ALL SELECT 'f ' || p.proname || ' ' || md5(p.prosrc) FROM pg_proc p WHERE pronamespace = 'zentriq'::regnamespace AND proname !~ 'snapshot'
+             WHERE table_schema = 'zentriq' AND table_name NOT IN ('asset_snapshot_runs', 'asset_daily_snapshots', 'asset_inventory_events')
+            UNION ALL SELECT 'f ' || p.proname || ' ' || md5(p.prosrc) FROM pg_proc p WHERE pronamespace = 'zentriq'::regnamespace AND proname !~ 'snapshot|asset_inventory'
+            UNION ALL SELECT 't ' || pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal AND tgname !~ 'asset_(daily|snapshot)|assets?_inventory'
         ) t(x)
         """;
     private const string Remove = """
-        DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs;
-        DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_daily_snapshot_complete(),
+        DROP TRIGGER tr_assets_inventory_event ON zentriq.assets;
+        DROP TRIGGER tr_assets_inventory_event_status ON zentriq.assets;
+        DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs, zentriq.asset_inventory_events;
+        DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_inventory_event(),
+            zentriq.asset_inventory_movements(timestamptz, timestamptz), zentriq.asset_inventory_events_since(),
             zentriq.request_asset_snapshot_recovery(date, uuid, text, text), zentriq.purge_asset_snapshots(), zentriq.asset_snapshot_retention_days();
         """;
 
@@ -259,12 +557,12 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
 
         Assert.Equal(1, await Migrate());
         Assert.Equal(before, await One(owner, Fingerprint));
-        Assert.Equal("1 1 0", await One(owner, "SELECT (SELECT count(*) FROM zentriq.kpi_snapshots) || ' ' || (SELECT count(*) FROM zentriq.assets) || ' ' || (SELECT count(*) FROM zentriq.asset_snapshot_runs)"));
+        Assert.Equal("1 1 0", await One(owner, "SELECT (SELECT count(*) FROM zentriq.kpi_snapshots) || ' ' || (SELECT count(*) FROM zentriq.assets) || ' ' || (SELECT count(*) FROM zentriq.asset_snapshot_runs) + (SELECT count(*) FROM zentriq.asset_inventory_events)"));   // nothing is made up for the past
         Assert.Equal(0, await Migrate());
         Assert.Equal(before, await One(owner, Fingerprint));
 
         await TestDatabase.Exec(owner, Remove);
         Assert.Equal(before, await One(owner, Fingerprint));
-        Assert.Equal(0L, await One(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'zentriq'::regnamespace AND relname ~ 'asset_(daily|snapshot)'"));
+        Assert.Equal(0L, await One(owner, "SELECT count(*) FROM pg_class WHERE relnamespace = 'zentriq'::regnamespace AND relname ~ 'asset_(daily|snapshot|inventory_event)'"));
     }
 }

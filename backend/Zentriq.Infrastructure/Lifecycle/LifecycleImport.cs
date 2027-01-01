@@ -470,6 +470,7 @@ public static class LifecycleImport
         if (newStatus == "loaned" && loanEnds is null) throw new RowException("Enter the date the loan ends (Loan ends).");
         var newId = Guid.NewGuid();
         var type = deviceType ?? "laptop";
+        await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(x.Conn, x.Tx, x.Actor, x.Ct);
         await using (var ins = new NpgsqlCommand("""
             INSERT INTO zentriq.assets (id, hostname, serial_number, manufacturer, model, category, device_type, device_type_manual, source, department_id, location_id)
             VALUES (@id, @h, @sn, @mf, @md, @cat, @t, true, 'lifecycle', @dep, @loc)

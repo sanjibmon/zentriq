@@ -216,23 +216,25 @@ public static class ReconciliationStore
                 var keep = keepId ?? a;
                 if (keep != a && keep != b) return new(false, "Keep one of the two records.");
                 var drop = keep == a ? b : a;
-                await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, keep, [drop], ct);
+                await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, keep, [drop], ct, userName);
                 newStatus = "merged"; kept = keep;
                 break;
             case "distinct": newStatus = "distinct"; break;
             case "replacement":
                 // The older record (seen less recently) was replaced by the newer one.
+                // set_config: the name for the inventory event (InventoryActor); this statement is its own transaction.
                 await using (var rp = new NpgsqlCommand("""
                     WITH p AS (SELECT id, last_seen_at FROM zentriq.assets WHERE id IN (@a, @b) ORDER BY last_seen_at ASC LIMIT 1),
                          n AS (SELECT id FROM zentriq.assets WHERE id IN (@a, @b) AND id <> (SELECT id FROM p))
                     UPDATE zentriq.assets SET replaced_by = (SELECT id FROM n), status = CASE WHEN status = 'active' THEN 'retired' ELSE status END,
                            retired_at = COALESCE(retired_at, now()), updated_at = now(), row_version = row_version + 1
-                     WHERE id = (SELECT id FROM p)
+                     WHERE id = (SELECT id FROM p) AND set_config('zentriq.actor', @actor, true) IS NOT NULL
                     RETURNING id, replaced_by
                     """, conn))
                 {
                     rp.Parameters.AddWithValue("a", a);
                     rp.Parameters.AddWithValue("b", b);
+                    rp.Parameters.AddWithValue("actor", userName);
                     await using var r = await rp.ExecuteReaderAsync(ct);
                     if (await r.ReadAsync(ct))
                     {

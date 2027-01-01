@@ -149,7 +149,7 @@ public static class DuplicateAssets
     /// address and name, missing details (serial, adapter, department, owner, model) and the history (identifiers, agent,
     /// remote support link, actions, changes) of the others.
     /// </summary>
-    public static async Task<int> MergeAsync(NpgsqlConnection conn, Guid keep, IReadOnlyCollection<Guid> duplicates, CancellationToken ct)
+    public static async Task<int> MergeAsync(NpgsqlConnection conn, Guid keep, IReadOnlyCollection<Guid> duplicates, CancellationToken ct, string? actor = null)
     {
         var dups = duplicates.Where(d => d != keep).Distinct().ToArray();
         if (dups.Length == 0) return 0;
@@ -159,6 +159,7 @@ public static class DuplicateAssets
             check.Parameters.AddWithValue("k", keep);
             if ((long)(await check.ExecuteScalarAsync(ct))! == 0) throw new InvalidOperationException("The device to keep is not active.");
         }
+        await InventoryActor.SetAsync(conn, tx, actor, ct);
         await using var cmd = new NpgsqlCommand("""
             WITH d AS (SELECT * FROM zentriq.assets WHERE id = ANY(@d) AND status = 'active'),
                  newest AS (SELECT * FROM d ORDER BY last_seen_at DESC LIMIT 1)
@@ -253,10 +254,11 @@ public static class DuplicateAssets
     }
 
     /// <summary>Permanently deletes assets (and records merged into them) with their inventory, findings and history.</summary>
-    public static async Task<int> DeleteAsync(NpgsqlConnection conn, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    public static async Task<int> DeleteAsync(NpgsqlConnection conn, IReadOnlyCollection<Guid> ids, CancellationToken ct, string? actor = null)
     {
         if (ids.Count == 0) return 0;
         await using var tx = await conn.BeginTransactionAsync(ct);
+        await InventoryActor.SetAsync(conn, tx, actor, ct);
         await using var cmd = new NpgsqlCommand("""
             WITH RECURSIVE gone AS (
                 SELECT id FROM zentriq.assets WHERE id = ANY(@ids)

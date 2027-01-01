@@ -389,6 +389,7 @@ public static class LifecycleEndpoints
                 if (await exist.ExecuteScalarAsync(ct) is string known) return Validation.Problem("items", $"Already in the inventory: {known}. Open the device and change its lifecycle stage instead.");
             }
             var tagSettings = await TagSettings.LoadAsync(conn, tx, ct);
+            await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(conn, tx, rc.UserName, ct);
             var created = new List<object>();
             foreach (var i in items)
             {

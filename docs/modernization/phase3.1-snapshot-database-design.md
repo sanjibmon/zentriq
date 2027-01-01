@@ -1,10 +1,9 @@
 # Daily asset snapshots: database design
 
-Version 3, 2027-01-01. **Waiting for approval.**
+Version 4, 2027-01-01. Implemented on the branch `feature/phase-3.1-daily-asset-snapshot`: `V0062__asset_daily_snapshots.sql` and its tests. **Not merged. Waiting for
+review before milestone 2.** `V0062` has never run on a real database, so it was changed in place. There is no `V0063`.
 
-- Version 2 is implemented on the branch `feature/phase-3.1-daily-asset-snapshot` in `V0062__asset_daily_snapshots.sql` and tested. It is not merged.
-- This version adds the decisions of 2027-01-01 (evening) on recovery, time zone and retired devices. **They are not implemented yet.** `V0062` has never run on a real
-  database, so it will be changed in place. There is no `V0063`.
+Nothing calculates snapshots yet. The inventory events, however, are recorded from the moment `V0062` is installed.
 
 ## 1. Decisions
 
@@ -15,36 +14,53 @@ Version 3, 2027-01-01. **Waiting for approval.**
 | Classification | `ORIGINAL` or `RECOVERED`, set by the database |
 | Completed dates | Never changed or overwritten. Removed only by the retention: 1,100 days, at least 90 |
 | Time zone | One explicit setting. Recorded dates are never calculated again |
-| Retired and removed | Two separate figures, counted from events |
+| Retired and removed | Two separate figures, counted from events. A replaced device is retired |
+| Inventory events | Written by two triggers on `assets`. Kept permanently, never changed |
 | Names | Department and location names as they were on the date |
 | Operating system | System family only |
 | Limited users | No access to history, in the API and in the database |
 | `kpi_snapshots`, restore process | Not changed |
 
-## 2. Schema: changes to version 2
+## 2. Schema
 
-**`asset_snapshot_runs`**
+**`asset_inventory_events`**: one row each time a device enters or leaves the active inventory. Section 5.
 
-| Column | Change |
+**`asset_snapshot_runs`**: one row for each reporting date.
+
+| Columns | Content |
 | --- | --- |
-| `capture_kind` | Removed |
-| `classification` | New: null until completed, then `ORIGINAL` or `RECOVERED`. The guard sets it from the recovery request; a value sent by a program is replaced |
-| `is_transition` | New: the date is longer or shorter than a normal one, because the time zone was changed |
-| `events_from` | New: since when the event log exists. Later than `period_start`: the movements of the date are unknown |
-| `period_start` | Is the `period_end` of the day before, when that day has a row. Otherwise midnight |
+| `day` (key), `status` | `running`, `completed`, `failed`, `missed` |
+| `classification` | Null until completed, then `ORIGINAL` or `RECOVERED`. Set by the database |
+| `time_zone`, `period_start`, `period_end`, `deadline_at`, `is_transition` | Limits of the date. Calculated by the database |
+| `events_from` | Since when inventory events exist. Later than `period_start`: the movements of the date are unknown |
+| `attempts`, `started_at`, `finished_at`, `duration_ms`, `last_error`, `missed_at` | Execution |
+| `taken_at` | When the state of the devices was read |
+| `devices`, `row_count` | Control totals |
+| `definition`, `baseline_id`, `vuln_checked_at`, `score_checked_at` | How and from what the figures were calculated |
+| `recovery_requested_at`, `_by`, `_name`, `recovery_reason` | Recovery request |
 
-**`asset_daily_snapshots`**
+**`asset_daily_snapshots`**: one row for each date, department, location, category and system family.
 
-| Column | Change |
+| Columns | Content |
 | --- | --- |
-| `classification` | New, `NOT NULL`. Every row carries it, so a query on this table alone cannot mistake a recovered date for an original one |
-| `first_seen`, `retired` | Replaced by the next line |
-| `added`, `returned`, `retired`, `removed_merged`, `removed_deleted`, `removed_other` | New: movements of the date. All null when the log did not cover the whole date |
+| `day`, `classification` | Together the link to the run. Every row carries the classification, so no query can take a recovered date for an original one |
+| `department_id`, `department_name`, `location_id`, `location_name`, `category`, `os_family` | As on the date. No foreign keys |
+| State figures | Section 6 |
+| `retired_population` | State: all records with the status *retired* |
+| `added`, `returned`, `newly_retired`, `removed_merged`, `removed_deleted`, `removed_other` | Movements within the date. All six, or all null |
 
-The foreign key becomes `(day, classification) REFERENCES asset_snapshot_runs (day, classification) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED`. An unfinished run has no
-classification, so rows without a completed run cannot be saved. It replaces the separate trigger for this.
+An unfinished run has no classification, so rows without a completed run cannot be saved.
 
-**`asset_inventory_events`**: new, see section 5.
+**Functions**
+
+| Function | Purpose |
+| --- | --- |
+| `asset_inventory_event()` | Trigger function that writes events |
+| `asset_inventory_events_since()` | Start of the log: when `V0062` was installed |
+| `asset_inventory_movements(from, to)` | The movements of a period. The only calculation of them |
+| `request_asset_snapshot_recovery(...)` | Recovery request |
+| `asset_snapshot_retention_days()`, `purge_asset_snapshots()` | Retention of snapshots. Events are not touched |
+| `apply_snapshot_policies(role)` | Access rules, set again at every update |
 
 ## 3. Recovery
 
@@ -80,14 +96,14 @@ The API always returns `classification`, `takenAt` and `recoveryReason` with a d
   counts, also when the server's time zone changes. When the server's zone has no IANA name, the worker writes `UTC` and raises a notification.
 - **Accepted** are only names in PostgreSQL's `pg_timezone_names`. Short forms are refused: PostgreSQL reads `IST` as the time of Israel.
 - **One source.** The limits of a date are calculated from the date and the zone and stored in the run. The worker gives both to every calculation. `current_date`, the session
-  time zone and the local time of Windows are not used. In version 2 the retention still uses `current_date`; this will be corrected.
+  time zone and the local time of Windows are not used.
 - **Changing it** (later in *System Settings*, permission *System settings*, audited) needs no update or restart.
 
 **When snapshots already exist**
 
 1. Recorded dates keep their zone and limits. Nothing is calculated again.
 2. The date that is running at the time of the change is the first one in the new zone. It starts where the day before ended, so no event is lost or counted twice.
-3. That date is therefore shorter or longer than usual and marked `is_transition`. Example: from India to New York it has 34.5 hours, from India to Fiji (UTC+12) 17.5 hours. Charts
+3. That date is therefore shorter or longer than usual and marked `is_transition`. Example: from India to New York it has 34.5 hours in winter, from India to Fiji (UTC+12) 17.5 hours. Charts
    mark it, because "added" and "retired" cover another length of time.
 4. The change is refused while a date that has ended is not yet recorded or missed, and when the two zones are 24 hours or more apart. One date would then not exist.
 
@@ -116,89 +132,120 @@ Further findings:
 
 **Conclusion:** the present records cannot give a complete or reliable count, and a deleted device's department is lost. Only the status change itself is common to all ways.
 
-### Proposal: one small event log, written by the database
+### The event log
+
+Checked first: `assets` had two triggers (`tr_assets_lifecycle_insert`, `tr_assets_lifecycle_seen`, `V0023`). They write to `asset_lifecycle` and `asset_lifecycle_events` and never change
+`assets`, so they cannot cause a second event. The log records the **inventory status**. The stages of Asset Lifecycle (in stock, in maintenance, missing, disposed ...) stay in
+`asset_lifecycle_events` as before.
 
 ```sql
 CREATE TABLE asset_inventory_events (
-    id              bigserial PRIMARY KEY,
-    occurred_at     timestamptz NOT NULL DEFAULT now(),
-    device_id       uuid NOT NULL,            -- no foreign key: the event must outlive the device
-    from_status     text,                     -- null: the record was created
-    to_status       text,                     -- null: the record was deleted
-    related_id      uuid,                     -- merged into, or replaced by, this device
-    replaced        boolean NOT NULL DEFAULT false,
-    department_id   uuid, department_name text,
-    location_id     uuid, location_name   text,
-    category        text NOT NULL,
-    os_family       text NOT NULL,
-    CHECK (from_status IS NOT NULL OR to_status IS NOT NULL),
-    CHECK (from_status IS DISTINCT FROM to_status)
+    id              bigserial   PRIMARY KEY,
+    occurred_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
+    event_type      text        NOT NULL CHECK (event_type IN ('created','retired','replaced','returned','merged','excluded','deleted')),
+    device_id       uuid        NOT NULL,       -- assets.id. No foreign key: the event outlives the device
+    from_status     text,                       -- assets.status before; null: there was no record
+    to_status       text,                       -- assets.status after; null: the record is gone
+    related_id      uuid,                       -- merged: the record that was kept; replaced: the device that replaced it
+    -- As they were at that moment. Names, because departments and locations can be renamed or deleted.
+    department_id   uuid,
+    department_name text,
+    location_id     uuid,
+    location_name   text,
+    category        text        NOT NULL,
+    os_family       text        NOT NULL,
+    asset_source    text,                       -- assets.source: agent, discovery, manual, lifecycle ...
+    actor           text,                       -- who did it, as far as the program says so; null: automatic or unknown
+    application     text,                       -- application_name of the connection
+    CHECK ((event_type = 'created') = (from_status IS NULL)),
+    CHECK ((event_type = 'deleted') = (to_status IS NULL)),
+    -- A device that had already been retired can still be linked to its replacement; nothing else repeats a status.
+    CHECK (event_type = 'replaced' OR from_status IS DISTINCT FROM to_status)
 );
-CREATE INDEX ix_asset_inventory_events_time ON asset_inventory_events (occurred_at, device_id, id);
-
-CREATE FUNCTION asset_inventory_event() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = zentriq, pg_temp AS $$
-DECLARE a assets%ROWTYPE;
-BEGIN
-    IF TG_OP = 'DELETE' THEN a := OLD; ELSE a := NEW; END IF;
-    INSERT INTO asset_inventory_events (device_id, from_status, to_status, related_id, replaced, department_id, department_name, location_id, location_name, category, os_family)
-    VALUES (a.id, CASE WHEN TG_OP <> 'INSERT' THEN OLD.status END, CASE WHEN TG_OP <> 'DELETE' THEN NEW.status END,
-            CASE WHEN TG_OP = 'UPDATE' THEN COALESCE(CASE WHEN NEW.status = 'duplicate' THEN NEW.merged_into END, CASE WHEN NEW.replaced_by IS DISTINCT FROM OLD.replaced_by THEN NEW.replaced_by END) END,
-            TG_OP = 'UPDATE' AND NEW.status = 'retired' AND NEW.replaced_by IS DISTINCT FROM OLD.replaced_by,
-            a.department_id, (SELECT name FROM departments WHERE id = a.department_id), a.location_id, (SELECT name FROM locations WHERE id = a.location_id), a.category, COALESCE(a.os_family, 'unknown'));
-    RETURN NULL;
-END $$;
-CREATE TRIGGER tr_assets_inventory_event_row AFTER INSERT OR DELETE ON assets FOR EACH ROW EXECUTE FUNCTION asset_inventory_event();
-CREATE TRIGGER tr_assets_inventory_event_status AFTER UPDATE OF status ON assets FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION asset_inventory_event();
 ```
 
-- A trigger on `assets` catches every way, also future ones, in the same transaction. **No existing program code changes.**
-- It stores no device names. Department and location names are stored as they were.
-- Programs cannot add, change or delete events. Limited users cannot read them, but their own actions are recorded.
-- Who did it and why stays in the audit log.
+**Event types**
+
+| Event | Status before → after | Cause | `related_id` |
+| --- | --- | --- | --- |
+| `created` | none → active (or retired, for an import) | Discovery, agent, by hand, purchase, import | |
+| `retired` | active → retired | Asset Lifecycle (retired or disposed), *Retire* on the device list | |
+| `replaced` | active → retired | *Replacement* in Asset Reconciliation | The new device |
+| `replaced` | retired → retired | A device that had already been retired is linked to its replacement. Recorded, but no movement | The new device |
+| `returned` | retired → active | Back to stock | |
+| `merged` | active → duplicate | Merge by hand, in reconciliation or automatic | The kept record |
+| `excluded` | active → excluded | No code does this today | |
+| `deleted` | any → none | Deletion, one event for each record, also for merged records deleted with it | |
+
+**Examples** (names shortened)
+
+| event_type | from → to | related_id | department | actor |
+| --- | --- | --- | --- | --- |
+| created | – → active | | Finance | |
+| retired | active → retired | | Finance | anna@… |
+| replaced | active → retired | new device | Finance | anna@… |
+| returned | retired → active | | Finance | anna@… |
+| merged | active → duplicate | kept record | Finance | system:duplicates |
+| deleted | active → – | | Finance | anna@… |
+
+### The triggers
+
+```sql
+CREATE TRIGGER tr_assets_inventory_event AFTER INSERT OR DELETE ON assets
+    FOR EACH ROW EXECUTE FUNCTION asset_inventory_event();
+CREATE TRIGGER tr_assets_inventory_event_status AFTER UPDATE OF status, replaced_by ON assets
+    FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status OR (NEW.replaced_by IS NOT NULL AND NEW.replaced_by IS DISTINCT FROM OLD.replaced_by))
+    EXECUTE FUNCTION asset_inventory_event();
+```
+
+| Operation on `assets` | Result |
+| --- | --- |
+| `INSERT` | One `created` event for each row. None for `ON CONFLICT DO NOTHING` |
+| `UPDATE` of `status` or `replaced_by`, when the value really changes | One event |
+| Any other `UPDATE`, such as *last seen* or the host name | The trigger does not run |
+| `DELETE` | One `deleted` event for each row |
+| Rollback | The events go with it |
+
+- **No duplicates.** The two triggers never run for the same operation. Concurrent changes of one device wait for each other, so each event starts with the status the previous one ended with.
+- **Same transaction.** If the event cannot be written, the change of the device is undone as well. This is intended, and it means that a fault in this table stops adding and retiring devices.
+- **Actor.** Programs state the name with `InventoryActor.SetAsync` for the running transaction. For limited users the database finds it itself. Null means automatic or not stated, for example
+  a change made directly in the database. The name comes from the program, so the audit log stays the proof of who did something.
+- **Time.** The moment of the change itself, not the start of the transaction.
+- **Rights.** The function runs with the rights of the schema owner, so a limited user can retire a device without access to the log. It refuses to work for any other table; otherwise a
+  program could forge events through a temporary table.
+- **Protection.** Programs can only read. Changing, deleting and emptying are refused even for the schema owner, as long as the owner does not remove the protection.
+- **Bulk changes** made with disabled triggers, or a restore of single tables, are not recorded. A normal Zentriq restore brings the events back with the devices.
 
 ### Definitions
 
-Each device is counted **at most once for each date**, by comparing its status before its first and after its last event of the date.
+Each device is counted **at most once for each date**, by comparing its status before its first and after its last event of the date. The last departure decides how it left.
 
 | Figure | Before | After | Meaning |
 | --- | --- | --- | --- |
 | `added` | No record | Active | New in the inventory |
-| `returned` | Retired or another inactive status | Active | Back in the inventory |
-| **`retired`** (A) | Active | Not active, left by retirement | Formally retired or disposed, or replaced in Asset Reconciliation |
-| **Removed** (B) `removed_merged` | Active | Not active, left by merging | Duplicate record. Not a retirement |
-| `removed_deleted` | Active | Not active, left by deletion | Deleted from the inventory |
-| `removed_other` | Active | Not active, excluded | Not used today |
+| `returned` | Not active | Active | Back in the inventory |
+| **Retired** `newly_retired` | Active | Left by `retired` or `replaced` | Formally retired or disposed, or replaced by another device |
+| **Removed** `removed_merged` | Active | Left by `merged` | Merged into another record. Not a retirement |
+| `removed_deleted` | Active | Left by `deleted` | Deleted from the inventory |
+| `removed_other` | Active | Left by `excluded` | Removed without a formal retirement |
 
-- **Replacement counts as retired**, because the existing rule says so: *"The older device was retired and linked to the device that replaced it."*
-- A device that is retired and deleted later counts once, on the day of its retirement. Deleting an inactive record changes no figure.
-- Retired and deleted on the same date: retired. Retired and brought back on the same date: not counted. Created and removed on the same date: not counted.
-- The event counts for the department, location and category that the device had at that moment.
+- **Removed** is the sum of the last three. A replaced device is never in it.
+- **Retired population and retirements are different figures.** `retired_population` is how many retired records exist. `newly_retired` is how many were retired on that date. The population also
+  changes through deletions, returns and imports, so its difference between two dates is not the number of retirements.
+- Retired now and deleted later: one retirement, on the first date. Deleting an inactive record is no movement.
+- Retired and deleted on the same date: retired. Retired and brought back on the same date, or created and removed on the same date: nothing.
+- The movement counts for the department, location and category that the device had at that moment.
 
-```sql
-WITH e AS (
-    SELECT device_id,
-           (array_agg(from_status ORDER BY id))[1]      AS first_from,
-           (array_agg(to_status   ORDER BY id DESC))[1] AS last_to,
-           (array_agg(COALESCE(to_status, 'deleted') ORDER BY id DESC) FILTER (WHERE from_status = 'active'))[1] AS left_as
-      FROM zentriq.asset_inventory_events WHERE occurred_at >= @start AND occurred_at < @end GROUP BY device_id)
-SELECT count(*) FILTER (WHERE first_from IS NULL AND last_to = 'active')                                   AS added,
-       count(*) FILTER (WHERE first_from <> 'active' AND last_to = 'active')                               AS returned,
-       count(*) FILTER (WHERE first_from = 'active' AND last_to IS DISTINCT FROM 'active' AND left_as = 'retired')   AS retired,
-       count(*) FILTER (WHERE first_from = 'active' AND last_to IS DISTINCT FROM 'active' AND left_as = 'duplicate') AS merged,
-       count(*) FILTER (WHERE first_from = 'active' AND last_to IS DISTINCT FROM 'active' AND left_as = 'deleted')   AS deleted,
-       count(*) FILTER (WHERE first_from = 'active' AND last_to IS DISTINCT FROM 'active' AND left_as = 'excluded')  AS other
-  FROM e;
-```
-
-**Check:** devices yesterday + added + returned - retired - removed = devices today. This must hold for the whole organisation between two original dates. It does not hold for one
-department, because devices also move between departments. A difference is logged and does not stop the snapshot: the state is read some minutes after midnight.
+**Checks.** When a date is completed, the database compares its movements with the events and refuses a difference. In addition, for the whole organisation:
+devices yesterday + added + returned - retired - removed = devices today. Milestone 2 logs a difference. It does not hold for one department, because devices also move between departments.
 
 ### What cannot be recovered
 
 - **Everything before the update.** The log starts with the migration. Movements before it stay unknown (null) and are never filled in from `retired_at` or the audit log.
 - The date of the update itself is incomplete, so its movements are null.
 - A retired device that is seen again gets a **new record** today. It counts as *added*, not as *returned*.
-- A transaction that started before midnight and ends after the snapshot is not in the figures of that date. The check above shows it.
+- A change made before midnight but saved only after the snapshot was taken is in no date. The balance check shows it.
+- Movements before `V0062` can be looked up for single devices in the audit log, as far as it goes back. They are not added to the figures.
 
 ### Recommended separately, not in this phase
 
@@ -215,7 +262,8 @@ State figures count active devices at `taken_at`. Null means not measured.
 | `with_agent` | At least one active `agent_registrations` row |
 | `inventoried` | `assets.inventory_status = 'success'` |
 | `seen_7d` | Later of `assets.last_seen_at` and the agent's check-in, within 7 days before `taken_at` |
-| `added` … `removed_other` | `asset_inventory_events`, section 5 |
+| `retired_population` | `assets.status = 'retired'` |
+| `added` … `removed_other` | `asset_inventory_movements()`, section 5 |
 | `patch_capable`, `patch_scanned` | Agent can install updates; last scan successful |
 | `patch_compliant` | Scanned, no critical or security update missing or failed. Null when nothing was scanned |
 | `vuln_assessable` | With a software inventory |
@@ -234,52 +282,68 @@ State figures count active devices at `taken_at`. Null means not measured.
 - **Recovery** needs *System settings* (`settings.manage`) and access to all devices. No new permission. The API refuses limited users, and the database refuses them as well.
 - **Audit entries:** `snapshot.missed`, `snapshot.recovery_request` (date, reason), `snapshot.recovery_denied`, `snapshot.recovered` (date, time), `snapshot.failed` (last attempt), and the existing
   `settings.update` for the time zone with old and new value.
-- **The trigger** runs with the rights of the schema owner. This is needed so that a limited user can retire a device without access to the log. It has a fixed search path, takes no input
-  from the user and only adds rows.
-- **Retention:** events are kept as long as snapshots. One function, callable only by the application, removes both.
+- **Retention:** snapshots are kept for 1,100 days. Inventory events are kept permanently, and no program can delete them. They need about 220 bytes each, so 100,000 events take about 22 MB.
+- **Personal data:** events contain the sign-in name of the person who made the change. If your rules limit how long such names may be kept, this needs its own decision.
+- The audit entries above are written by the program, so they come with milestones 2 and 3.
 
 ## 8. Migration and way back
 
-- One migration, `V0062`. It adds three tables. **New against version 2:** two triggers on the existing table `assets`. The table itself does not change, but creating a trigger locks it for a
-  moment. Services are stopped during an update.
-- Cost, measured: 20,000 new devices in one statement took 2.6 s instead of 1.8 s.
+- One migration, `V0062`: three tables, and two triggers on the existing table `assets`, which is otherwise not changed. With 20,000 devices it took 0.13 s.
+- PostgreSQL 14 to 18. Nothing needs a newer version than 14.
 - No past events or snapshots are created.
 - An older Zentriq refuses a newer database, and an older backup cannot be restored over it ([TD-1](technical-debt.md)). The way back is this script, run by the schema owner with the
-  services stopped. It deletes the recorded history. For version 2:
+  services stopped. **It deletes all recorded events and snapshots.** A test runs it and compares the database with the state before.
 
 ```sql
 BEGIN;
-DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs;
-DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_daily_snapshot_complete(),
+DROP TRIGGER tr_assets_inventory_event ON zentriq.assets;
+DROP TRIGGER tr_assets_inventory_event_status ON zentriq.assets;
+DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs, zentriq.asset_inventory_events;
+DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_inventory_event(),
+zentriq.asset_inventory_movements(timestamptz, timestamptz), zentriq.asset_inventory_events_since(),
 zentriq.request_asset_snapshot_recovery(date, uuid, text, text), zentriq.purge_asset_snapshots(), zentriq.asset_snapshot_retention_days();
 DELETE FROM zentriq.schema_migrations WHERE version = 62;
 COMMIT;
 ```
 
-Version 3 also drops the two triggers, `asset_inventory_event()` and `asset_inventory_events`.
+**Cost of the triggers**, PostgreSQL 16, median of 4 runs:
+
+| Operation | Without | With |
+| --- | --- | --- |
+| Add 20,000 devices in one statement | 1.7 s | 3.3 s (0.08 ms for each device) |
+| Retire 20,000 devices in one statement | 0.3 s | 1.7 s (0.07 ms for each device) |
+| Update *last seen* of 20,000 devices | 0.31 s | 0.32 s |
+| Delete 500 devices | 4.4 s | 4.2 s (no measurable difference) |
+| Calculate the movements from 162,000 events | | 0.2 s |
+
+Deleting is slow for another reason, see [TD-4](technical-debt.md).
 
 ## 9. Tests
 
-Version 2 has 8 database tests, passed on PostgreSQL 14, 16, 17 and 18. They stay, adapted. Added with version 3:
+`AssetSnapshotDbTests`, 14 database tests, passed on PostgreSQL 14.25, 16, 17.12 and 18.7.
 
 | Area | Test |
 | --- | --- |
-| Classification | A program cannot choose it. Rows with another classification than their run are refused. An original date cannot be recovered |
-| Recovery | Day 7 is accepted, day 8 refused. A request expires after 24 hours. A reason is needed. The movements are exact, the state is from the recovery |
-| Time zone | Short and unknown names are refused. Same result with another session time zone. India to New York and to Fiji: no gap, no overlap, marked. 24 hours apart is refused. Summer time: 23 and 25 hours. Old dates unchanged |
-| Every way out | Lifecycle retirement, disposal, *Retire* on the list, replacement, merge by hand and automatic, single and bulk deletion, through the real program code |
-| No double counting | Retired then deleted, same date and later; retired and returned; created and removed; merged into a device that is merged again; deletion of a device with merged records |
-| Balance | After a random series of 1,000 movements the balance is exact |
-| Event log | Survives deleting the device and the department. Cannot be written or changed by programs. A limited user can retire a device and cannot read the log |
-| Unknown | Movements of a date that the log does not cover completely are null, not 0 |
-| Update | Objects that existed before are unchanged, except the two triggers on `assets` |
+| Every way out | Lifecycle retirement, disposal, *Retire*, replacement, merge, chain of merges, single and bulk deletion, return, exclusion: one event each, counted once |
+| No false events | Ordinary updates, repeated status, `ON CONFLICT`, removed link to a replacement |
+| Transactions | Rollback, savepoint, failed statement; an event that cannot be written undoes the change |
+| Concurrency | Two people retire one device; 1,000 random changes on four connections: exact balance, no gap and no double in any device's events |
+| Protection | Writing, changing, deleting, emptying, switching off and forging through a temporary table are refused |
+| Limited users | No access to the three tables, also when rights are given back by mistake; their own retirement is recorded with the name |
+| Movements | Unknown stays null; wrong figures are refused; limits of the date |
+| Recovery | 7 days, 24 hours, reason; cannot be recorded as original |
+| Time zone | Short names refused; India, New York, Fiji; 24 hours apart refused; 23 and 25 hours; old dates unchanged |
+| Snapshots | Final, complete, one worker only, names, retention |
+| Update | Everything that existed is unchanged; the script above removes everything again |
 
-**Already tried** in a throwaway database: the event log and the calculation with the ways out and the cases above, except disposal, bulk deletion and chains of merges. The result was correct, and the balance matched.
+The tests were tested as well: 12 protections were removed one at a time, and each time a test failed. One gap was found this way and closed.
+
+Backup and restore into an empty database and over the same version keep all events, without doubling them, and recovered dates stay recovered.
 
 ## 10. Milestones
 
 | Milestone | Content |
 | --- | --- |
-| 1, revision | Version 3 of `V0062` and its tests |
+| 1 | `V0062`, actor names in the existing ways to change devices, tests. **Done, in review** |
 | 2 | Time zone setting, job, calculation, missed dates, clean-up, measurement with 20,000 devices |
 | 3 | Read-only API, recovery API, chart with recovered and transition dates |

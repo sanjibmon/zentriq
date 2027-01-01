@@ -215,6 +215,8 @@ public static class LifecycleStore
             await org.ExecuteNonQueryAsync(ct);
         }
         // Retired and disposed devices leave the active inventory (and licensing); back in stock brings them back.
+        if (retiring ? cur.AssetStatus == "active" : cur.AssetStatus == "retired")
+            await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(conn, tx, actor, ct);
         if (retiring && cur.AssetStatus == "active")
             await Exec(conn, tx, "UPDATE zentriq.assets SET status = 'retired', retired_at = now(), updated_at = now(), row_version = row_version + 1 WHERE id = @a", assetId, ct);
         else if (!retiring && cur.AssetStatus == "retired")

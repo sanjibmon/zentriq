@@ -183,6 +183,7 @@ public static class AssetEndpoints
             var status = await rc.LicenseAsync(ct);
             await licensing.EnsureCapacityAsync((NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)tx.GetDbTransaction(),
                 Workloads.FromAssetCategory(asset.Category), 1, status, ct);
+            await InventoryActor.SetAsync((NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)tx.GetDbTransaction(), rc.UserName, ct);
             db.Assets.Add(asset);
             await db.SaveChangesAsync(ct);
             if (Mac(body.MacAddress) is { } mac)
@@ -255,8 +256,11 @@ public static class AssetEndpoints
             var a = await db.Assets.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (a is null) return Results.NotFound();
             if (a.Status == "retired") return Results.Ok(ToDto(a));
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await InventoryActor.SetAsync((NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)tx.GetDbTransaction(), rc.UserName, ct);
             a.Status = "retired"; a.RetiredAt = DateTimeOffset.UtcNow; a.UpdatedAt = DateTimeOffset.UtcNow; a.RowVersion++;
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
             await rc.AuditAsync("asset.retire", a.Hostname, detail: new { a.Id });
             return Results.Ok(ToDto(a));
         }).RequireAuthorization(Permissions.AssetsManage);
@@ -269,7 +273,7 @@ public static class AssetEndpoints
             if (dup is null || survivor is null) return Results.NotFound();
             if (survivor.Status != "active") return Results.Problem(statusCode: 400, title: "The surviving asset must be active.");
             await using (var conn = await ds.OpenConnectionAsync(ct))
-                await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, survivor.Id, [dup.Id], ct);
+                await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, survivor.Id, [dup.Id], ct, rc.UserName);
             await db.Entry(survivor).ReloadAsync(ct);
             await rc.AuditAsync("asset.merge", dup.Hostname, detail: new { duplicate = dup.Id, survivor = survivor.Id });
             return Results.Ok(ToDto(survivor));
@@ -335,7 +339,7 @@ public static class AssetEndpoints
             var merged = 0;
             foreach (var grp in groups)
             {
-                merged += await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, grp.Keep.Id, grp.Merge.Select(m => m.Id).ToList(), ct);
+                merged += await Zentriq.Infrastructure.Inventory.DuplicateAssets.MergeAsync(conn, grp.Keep.Id, grp.Merge.Select(m => m.Id).ToList(), ct, rc.UserName);
                 await rc.AuditAsync("asset.merge", grp.Keep.Hostname ?? grp.Keep.Ip, detail: new { kept = grp.Keep.Id, merged = grp.Merge.Select(m => m.Id), reasons = grp.Reasons });
             }
             return Results.Ok(new { groups = groups.Count, merged, message = merged == 0 ? "No duplicates to merge." : $"Merged {merged} duplicate record(s) into {groups.Count} device(s)." });
@@ -475,7 +479,7 @@ public static class AssetEndpoints
         }
         if (names.Count == 0) return Results.NotFound();
         await using var conn = await ds.OpenConnectionAsync(ct);
-        var n = await Zentriq.Infrastructure.Inventory.DuplicateAssets.DeleteAsync(conn, ids, ct);
+        var n = await Zentriq.Infrastructure.Inventory.DuplicateAssets.DeleteAsync(conn, ids, ct, rc.UserName);
         await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", detail: new { ids, names = names.Take(50) });
         return Results.Ok(new { deleted = n, message = $"Deleted {names.Count} device(s)." });
     }

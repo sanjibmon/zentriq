@@ -46,7 +46,7 @@ public sealed class DuplicateCleanup(NpgsqlDataSource ds, AuditWriter audit, ILo
         {
             try
             {
-                merged += await DuplicateAssets.MergeAsync(conn, g.Keep.Id, g.Merge.Select(m => m.Id).ToList(), ct);
+                merged += await DuplicateAssets.MergeAsync(conn, g.Keep.Id, g.Merge.Select(m => m.Id).ToList(), ct, AuditActor.System("duplicates").Name);
                 await audit.WriteAsync(AuditActor.System("duplicates"), "asset.merge", g.Keep.Hostname ?? g.Keep.Ip,
                     detail: new { kept = g.Keep.Id, merged = g.Merge.Select(m => m.Id), reasons = g.Reasons, automatic = true }, ct: ct);
             }
