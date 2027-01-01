@@ -404,7 +404,7 @@ Example data from the browser check, with a Standard licence. The dark versions 
 **Known limits**
 
 - Filter lists above the tables are narrow at 1440 px and below and cut their text. The page layout is unchanged; it
-  belongs to Phase 5. The wider menu (280 px) makes it a little more visible.
+  belongs to Phase 5.
 - Old shell rules remain unused in `zentriq.css` and `modern.css`; removal is planned for Phase 5.
 
 **Readiness for Phase 3:** dashboards can use the route table, page loading, theme and design tokens as they are. No
