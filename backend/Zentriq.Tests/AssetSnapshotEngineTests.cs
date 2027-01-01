@@ -74,8 +74,8 @@ public sealed class AssetSnapshotEngineTests : IAsyncLifetime
     {
         Assert.Equal("Asia/Kolkata", AssetSnapshotStore.IanaName(TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata")));
         Assert.Equal("UTC", AssetSnapshotStore.IanaName(TimeZoneInfo.Utc));
-        if (TimeZoneInfo.TryConvertWindowsIdToIanaId("India Standard Time", out _))
-            Assert.Equal("Asia/Kolkata", AssetSnapshotStore.IanaName(TimeZoneInfo.FindSystemTimeZoneById("India Standard Time")));
+        // A Windows server in India. Built here, because not every Linux has the zone under its Windows name.
+        Assert.Equal("Asia/Kolkata", AssetSnapshotStore.IanaName(TimeZoneInfo.CreateCustomTimeZone("India Standard Time", TimeSpan.FromMinutes(330), "India", "India")));
         Assert.Null(AssetSnapshotStore.IanaName(TimeZoneInfo.CreateCustomTimeZone("House Time", TimeSpan.FromMinutes(77), "House Time", "House Time")));
     }
 
@@ -377,6 +377,13 @@ public sealed class AssetSnapshotEngineTests : IAsyncLifetime
         var f = await Figures(day);
         foreach (var name in new[] { "openFindings", "devicesWithCriticalFindings", "scoredDevices", "scoreSum", "newAssets", "reactivatedAssets", "retiredAssets", "removedAssets" }) Assert.Equal(name + " null", name + " " + Get(f, name));
         await Past("DELETE FROM zentriq.asset_snapshot_runs");
+
+        // The evaluation ran, but without CVE data it cannot have found anything: still not known.
+        await Exec("UPDATE zentriq.vuln_feed_status SET last_ok_at = now() WHERE source = 'evaluate'");
+        await Store().RecordAsync(day, default);
+        Assert.Equal("null", Get(await Figures(day), "openFindings"));
+        await Past("DELETE FROM zentriq.asset_snapshot_runs");
+        await Exec("UPDATE zentriq.vuln_feed_status SET last_ok_at = NULL WHERE source = 'evaluate'");
 
         await Exec("""
             SET search_path = zentriq, public;

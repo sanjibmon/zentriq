@@ -17,3 +17,4 @@ frontend/package-lock.json
 frontend/dist-gallery/
 frontend/test-results/
 frontend/visual/
+__pycache__/

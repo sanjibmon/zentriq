@@ -106,7 +106,9 @@ exec "$@"'''
 
 
 class WindowsDevice:
-    """This machine. Its agent keeps its state in %ProgramData%\\Zentriq\\Agent and its certificate in the machine store."""
+    """This machine. Its agent keeps its state in the registry, its certificate in the machine store and its files in %ProgramData%\\Zentriq\\Agent."""
+    KEY = r'SOFTWARE\Zentriq\Agent'
+
     def __init__(self, name=None): self.name = os.environ['COMPUTERNAME']; self.data = os.path.join(os.environ['ProgramData'], 'Zentriq', 'Agent')
 
     def agent(self, *args, check=True):
@@ -115,8 +117,14 @@ class WindowsDevice:
         return r
 
     def service(self): return subprocess.Popen([*AGENT, '--run'], stdout=open(f'{work}/service.log', 'a'), stderr=subprocess.STDOUT)
-    def wipe(self): shutil.rmtree(self.data, ignore_errors=True)
-    def state(self): return json.load(open(os.path.join(self.data, 'state.json')))
+
+    def wipe(self):
+        run('reg', 'delete', 'HKLM\\' + self.KEY, '/f', '/reg:64', check=False)
+        shutil.rmtree(self.data, ignore_errors=True)
+
+    def state(self):
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, self.KEY, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k: return {'agentId': winreg.QueryValueEx(k, 'AgentId')[0]}
 
 
 Device = WindowsDevice if WINDOWS else LinuxDevice
