@@ -1,7 +1,46 @@
-# Daily asset snapshots: database design for approval
+# Daily asset snapshots: database design
 
-Status: **proposal, 2027-01-01. Nothing is implemented.** No migration, table or job for it exists in the product. The SQL below was only run in a
-throwaway schema of a test database, to measure it.
+Status: **approved on 2027-01-01 with changes. Milestone 1 (database) is implemented** in `V0062__asset_daily_snapshots.sql`. The migration is the
+reference for tables and rules. The job, the calculation, the API and the console are not built yet.
+
+## Approved decisions
+
+| Topic | Decision |
+| --- | --- |
+| Late snapshots | Up to 12 hours after midnight in the reporting time zone. Then the date is *missed* |
+| Missed dates | Only an administrator can ask for recovery, with a name and a reason. A recovered date stays marked |
+| Completed dates | Never changed. Removed only by the retention (1,100 days, at least 90) |
+| Names | Department and location names are stored as they were on the date |
+| Operating system | System family only, no versions or exact names |
+| Limited users | No access to history in the first release, in the API and in the database |
+| `kpi_snapshots` | Not changed |
+
+## Changed from the first proposal below
+
+- A run has a state: *running, completed, failed, missed*, with attempts and the last error.
+- The date recorded is the one that has **ended**. Right after midnight, "new today" would be almost zero.
+- Figures that were not measured are null, never 0.
+- The job key must contain the hour. The queue never runs the same key twice, so the proposed hourly retry would not have worked.
+- The rules are enforced by the database itself: limits of a date, allowed changes of state, matching sums, rows only together with their completion.
+- Access is set by `apply_snapshot_policies`, which the migrator calls last, because every update grants all tables to both roles again.
+
+## Removing it again
+
+An older Zentriq version refuses a newer database, and **an older backup cannot be restored over a newer database** (found in milestone 1; true for earlier
+migrations as well; the restore stops and changes nothing). To go back from schema 62 to 61, run this as the schema owner, with the Zentriq services stopped. It deletes the recorded history only:
+
+```sql
+BEGIN;
+DROP TABLE zentriq.asset_daily_snapshots, zentriq.asset_snapshot_runs;
+DROP FUNCTION zentriq.apply_snapshot_policies(text), zentriq.asset_snapshot_run_guard(), zentriq.asset_daily_snapshot_guard(), zentriq.asset_daily_snapshot_complete(),
+zentriq.request_asset_snapshot_recovery(date, uuid, text, text), zentriq.purge_asset_snapshots(), zentriq.asset_snapshot_retention_days();
+DELETE FROM zentriq.schema_migrations WHERE version = 62;
+COMMIT;
+```
+
+---
+
+# First proposal (2027-01-01, replaced where it differs from the above)
 
 ## Decision needed
 
