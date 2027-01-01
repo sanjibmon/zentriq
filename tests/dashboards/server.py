@@ -39,7 +39,7 @@ ALTER ROLE zentriq_app SET search_path = zentriq, public; ALTER ROLE zentriq_own
     sql(f"""SET ROLE zentriq_owner; SET search_path = zentriq, public;
 INSERT INTO install_state (id, product_version) VALUES (1, 'test') ON CONFLICT (id) DO NOTHING;
 UPDATE install_state SET setup_token_hash = decode('{hashlib.sha256(token.encode()).hexdigest()}', 'hex'), setup_token_expires_at = now() + interval '1 day';
-SELECT apply_app_grants('zentriq_app'); SELECT apply_scope_policies('zentriq_app'); SELECT apply_snapshot_policies('zentriq_app');""")
+SELECT apply_app_grants('zentriq_app'); SELECT apply_scope_policies('zentriq_app'); SELECT apply_snapshot_policies('zentriq_app'); SELECT apply_evidence_policies('zentriq_app');""")
     return token
 
 

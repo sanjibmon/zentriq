@@ -57,8 +57,8 @@ public static class LifecycleStore
         ["in_use"] = ["in_stock", "in_maintenance", "missing", "retired"],
         ["in_maintenance"] = ["in_use", "in_stock", "retired"],
         ["missing"] = ["in_use", "in_stock", "retired", "disposed"],
-        ["retired"] = ["disposed", "in_stock"],
-        ["disposed"] = [],
+        ["retired"] = ["disposed", "in_stock", "in_use"],
+        ["disposed"] = ["in_stock", "in_use"],   // a person, with a reason (Reactivation)
     };
 
     public static readonly string[] Classes = ["laptop", "desktop", "mobile", "server", "virtual", "network", "printer", "other"];
@@ -131,8 +131,18 @@ public static class LifecycleStore
         return new(r.GetString(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4));
     }
 
-    /// <summary>Validates and applies a stage change (or a status change within the stage). Returns the event id.</summary>
-    public static async Task<long> ChangeAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, StageChange c, string actor, CancellationToken ct, bool fromAnyStage = false)
+    /// <summary>
+    /// What has to happen, in the same transaction, when a person brings a retired or disposed device back: the licence check and
+    /// the audit entry. Gets the stage before and the category of the device (already active again in this transaction).
+    /// </summary>
+    public delegate Task Reactivation(NpgsqlConnection conn, NpgsqlTransaction tx, string fromStage, string category, CancellationToken ct);
+
+    /// <summary>
+    /// Validates and applies a stage change (or a status change within the stage). Returns the event id. Bringing a retired or
+    /// disposed device back needs a reason and <paramref name="reactivation"/>; without it, it is refused.
+    /// </summary>
+    public static async Task<long> ChangeAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, StageChange c, string actor, CancellationToken ct, bool fromAnyStage = false,
+        Reactivation? reactivation = null)
     {
         var cur = await LockAsync(conn, tx, assetId, ct) ?? throw new LifecycleValidationException("assetId", "IT asset not found.");
         if (!IsStage(c.Stage)) throw new LifecycleValidationException("stage", $"Unknown stage '{c.Stage}'.");
@@ -149,6 +159,9 @@ public static class LifecycleStore
         if (status == "loaned" && c.ExpectedReturn is null) throw new LifecycleValidationException("expectedReturn", "Enter the date the loan ends.");
         if (status == "in_use" && c.Stage == "in_use") person = null;
         var retiring = c.Stage is "retired" or "disposed";
+        var reactivating = !retiring && cur.AssetStatus == "retired";
+        if (reactivating && reactivation is null) throw new LifecycleValidationException("stage", $"Bring {(cur.Stage == "disposed" ? "a disposed" : "a retired")} device back on its own page, with a reason.");
+        if (reactivating && Trim(c.Reason) is not { Length: >= 5 }) throw new LifecycleValidationException("reason", $"Enter why this {StageLabel(cur.Stage).ToLowerInvariant()} device is back in service (at least 5 characters).");
         if (c.Stage == "retired" && string.IsNullOrWhiteSpace(c.Reason)) throw new LifecycleValidationException("reason", "Enter why the asset is retired.");
         if (c.Stage is "missing" && status is "lost" or "stolen" && string.IsNullOrWhiteSpace(c.Reason))
             throw new LifecycleValidationException("reason", "Describe what happened (where and when it was last seen, police / insurance reference).");
@@ -219,8 +232,13 @@ public static class LifecycleStore
             await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(conn, tx, actor, ct);
         if (retiring && cur.AssetStatus == "active")
             await Exec(conn, tx, "UPDATE zentriq.assets SET status = 'retired', retired_at = now(), updated_at = now(), row_version = row_version + 1 WHERE id = @a", assetId, ct);
-        else if (!retiring && cur.AssetStatus == "retired")
+        else if (reactivating)
+        {
             await Exec(conn, tx, "UPDATE zentriq.assets SET status = 'active', retired_at = NULL, replaced_by = NULL, updated_at = now(), row_version = row_version + 1 WHERE id = @a", assetId, ct);
+            await using var cat = new NpgsqlCommand("SELECT category FROM zentriq.assets WHERE id = @a", conn, tx);
+            cat.Parameters.AddWithValue("a", assetId);
+            await reactivation!(conn, tx, cur.Stage, (string)(await cat.ExecuteScalarAsync(ct))!, ct);
+        }
         if (c.Stage == "in_use" && person is not null)
             await AddPersonAsync(conn, tx, person, Trim(c.AssignedEmail, 254), "assignment", actor, ct);
         if (c.Stage == "in_use" && person is not null)
@@ -234,7 +252,8 @@ public static class LifecycleStore
             new Dictionary<string, object?>
             {
                 ["expectedReturn"] = c.ExpectedReturn?.ToString("yyyy-MM-dd"), ["disposalVendor"] = Trim(c.DisposalVendor), ["disposalValue"] = c.DisposalValue,
-                ["sanitization"] = c.SanitizationMethod, ["sanitizedBy"] = Trim(c.SanitizedBy), ["certificate"] = Trim(c.CertificateRef),
+                ["sanitization"] = c.SanitizationMethod, ["sanitizedBy"] = Trim(c.SanitizedBy),
+                ["sanitizedOn"] = c.Stage == "disposed" ? c.SanitizedOn?.ToString("yyyy-MM-dd") : null, ["disposedOn"] = c.Stage == "disposed" ? c.DisposedOn?.ToString("yyyy-MM-dd") : null, ["certificate"] = Trim(c.CertificateRef),
             }.Where(kv => kv.Value is not null).ToDictionary(kv => kv.Key, kv => kv.Value), ct);
     }
 
@@ -256,44 +275,56 @@ public static class LifecycleStore
 
     /// <summary>
     /// A retired or disposed device was recognised on the network or by its agent. It is the same asset, so it keeps its record,
-    /// its first discovery and its history, and goes back to In use (event seen_again, alert lifecycle.retired_seen). In the
-    /// first hours after the retirement (setting lifecycle.reactivate_after_hours, default 24) it stays retired: a device that
-    /// was just retired is often still switched on. That is recorded once.
+    /// its first discovery and its history.
+    /// <list type="bullet">
+    /// <item>Retired and never away: stays retired, however long it goes on reporting.</item>
+    /// <item>Retired, away for at least lifecycle.reactivate_after_hours (24) after the retirement, and its agent reports again:
+    /// back to In use. The database decides about the absence (note_retired_contact, V0063).</item>
+    /// <item>Seen only by a scan: stays retired, because rare scans cannot tell whether it was away.</item>
+    /// <item>Disposed: never by itself. A person brings it back (ChangeAsync).</item>
+    /// </list>
+    /// Every case is recorded (event seen_again, alert lifecycle.retired_seen), once per retirement and once per return.
     /// </summary>
     public static async Task<Return> SeenAgainAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid assetId, string source, IReadOnlyList<string> reasons, CancellationToken ct)
     {
         var cur = await LockAsync(conn, tx, assetId, ct);
         if (cur is not { AssetStatus: "retired" }) return Return.NotRetired;   // another scan was faster
-        bool wait, noted; DateTime? retiredAt; Guid? replacedBy;
+        bool returned, noted; DateTime? retiredAt; Guid? replacedBy;
+        await Exec(conn, tx, "SELECT zentriq.note_retired_contact(@a, NULL)", assetId, ct);
         await using (var q = new NpgsqlCommand("""
-            SELECT a.retired_at, a.replaced_by,
-                   COALESCE(a.retired_at > now() - make_interval(hours => zentriq.reactivate_after_hours()), false),
-                   EXISTS (SELECT 1 FROM zentriq.asset_lifecycle_events e WHERE e.asset_id = a.id AND e.kind = 'seen_again' AND e.at >= a.retired_at)
-              FROM zentriq.assets a WHERE a.id = @a
+            SELECT a.retired_at, a.replaced_by, x.back IS NOT NULL,
+                   EXISTS (SELECT 1 FROM zentriq.asset_lifecycle_events e WHERE e.asset_id = a.id AND e.kind = 'seen_again' AND e.at >= COALESCE(x.back, a.retired_at, '-infinity'))
+              FROM zentriq.assets a
+              LEFT JOIN LATERAL (SELECT c.returned_at AS back FROM zentriq.retired_device_contacts c
+                                  WHERE c.device_id = a.id AND @agent AND c.returned_at >= COALESCE(a.retired_at, '-infinity')) x ON true
+             WHERE a.id = @a
             """, conn, tx))
         {
             q.Parameters.AddWithValue("a", assetId);
+            q.Parameters.AddWithValue("agent", source == "agent");
             await using var r = await q.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
             retiredAt = r.IsDBNull(0) ? null : r.GetDateTime(0);
             replacedBy = r.IsDBNull(1) ? null : r.GetGuid(1);
-            wait = r.GetBoolean(2); noted = r.GetBoolean(3);
+            returned = r.GetBoolean(2); noted = r.GetBoolean(3);
         }
         var label = StageLabel(cur.Stage).ToLowerInvariant();
-        var detail = new { source, reasons, retiredAt, replacedBy };
-        if (wait)
+        var detail = new { source, reasons, retiredAt, replacedBy, returned };
+        if (!returned || cur.Stage == "disposed")
         {
             if (!noted) await EventAsync(conn, tx, assetId, "system", "seen_again", cur.Stage, cur.Stage, cur.Status, cur.Status, null,
-                $"This {label} device is still seen shortly after its retirement. It stays {label} for now.", detail, ct);
+                cur.Stage == "disposed" ? "This disposed device was seen again. It stays disposed until a person brings it back."
+                    : source == "agent" ? "This retired device is still switched on. It stays retired."
+                    : "This retired device was seen by a scan. It stays retired until its agent reports after an absence, or a person brings it back.", detail, ct);
             return Return.StillRetired;
         }
         await Zentriq.Infrastructure.Inventory.InventoryActor.SetAsync(conn, tx, "system:" + source, ct);
         await Exec(conn, tx, """
-            UPDATE zentriq.asset_lifecycle SET stage = 'in_use', status = 'in_use', stage_changed_at = now(), stage_reason = 'Reactivated: seen again after retirement', auto_deploy = false,
+            UPDATE zentriq.asset_lifecycle SET stage = 'in_use', status = 'in_use', stage_changed_at = now(), stage_reason = 'Reactivated: came back after the retirement', auto_deploy = false,
                    in_service_date = COALESCE(in_service_date, current_date), updated_at = now(), updated_by = 'system', row_version = row_version + 1 WHERE asset_id = @a;
             UPDATE zentriq.assets SET status = 'active', retired_at = NULL, replaced_by = NULL, updated_at = now(), row_version = row_version + 1 WHERE id = @a;
             """, assetId, ct);
-        await EventAsync(conn, tx, assetId, "system", "seen_again", cur.Stage, "in_use", cur.Status, "in_use", null, $"Reactivated: this {label} device was seen again", detail, ct);
+        await EventAsync(conn, tx, assetId, "system", "seen_again", cur.Stage, "in_use", cur.Status, "in_use", null, $"Reactivated: this {label} device was away and came back", detail, ct);
         return Return.Reactivated;
     }
 

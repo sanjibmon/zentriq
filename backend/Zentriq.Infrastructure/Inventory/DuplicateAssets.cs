@@ -209,7 +209,7 @@ public static class DuplicateAssets
                 notes = COALESCE(k.notes, (SELECT notes FROM src))
              WHERE k.asset_id = @k AND EXISTS (SELECT 1 FROM src);
             INSERT INTO zentriq.asset_contract_assets (contract_id, asset_id) SELECT contract_id, @k FROM zentriq.asset_contract_assets WHERE asset_id = ANY(@d) ON CONFLICT DO NOTHING;
-            UPDATE zentriq.asset_lifecycle_events SET asset_id = @k WHERE asset_id = ANY(@d);
+            -- asset_lifecycle_events follow through a trigger when the record becomes a duplicate (V0063).
             UPDATE zentriq.assets SET merged_into = @k WHERE merged_into = ANY(@d);
             -- Build 181: the address history follows, and review items about these records are settled.
             INSERT INTO zentriq.asset_address_history (asset_id, ip, mac_address, interface, source, first_seen, last_seen, sightings)
@@ -253,7 +253,7 @@ public static class DuplicateAssets
         return dups.Length;
     }
 
-    /// <summary>Permanently deletes assets (and records merged into them) with their inventory, findings and history.</summary>
+    /// <summary>Permanently deletes assets (and records merged into them) with their inventory, findings and history. Inventory events and the lifecycle history stay (V0062, V0063); disposed devices are refused (ZQ003).</summary>
     public static async Task<int> DeleteAsync(NpgsqlConnection conn, IReadOnlyCollection<Guid> ids, CancellationToken ct, string? actor = null)
     {
         if (ids.Count == 0) return 0;

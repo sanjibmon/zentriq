@@ -3,6 +3,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Zentriq.Api.Infrastructure;
 using Zentriq.Domain;
+using Zentriq.Infrastructure.Licensing;
 using Zentriq.Infrastructure.Lifecycle;
 
 namespace Zentriq.Api.Endpoints;
@@ -314,13 +315,27 @@ public static class LifecycleEndpoints
             return Results.Ok(new { ok = true });
         }).RequireAuthorization(Permissions.LifecycleManage);
 
-        async Task<IResult> Change(Guid id, StageChange change, NpgsqlDataSource ds, RequestContext rc, string audit, CancellationToken ct)
+        // A person brings a retired or disposed device back: licence capacity and audit entry in the same transaction.
+        static async Task<LifecycleStore.Reactivation> Reactivation(Guid id, StageChange change, bool reasonGiven, LicensingService licensing, RequestContext rc, CancellationToken ct)
+        {
+            var license = await rc.LicenseAsync(ct);
+            return async (conn, tx, from, category, token) =>
+            {
+                if (!reasonGiven) throw new LifecycleValidationException("reason", "Enter why this device is back in service.");
+                // Counted already: the device is active in this transaction.
+                try { await licensing.EnsureCapacityAsync(conn, tx, Workloads.FromAssetCategory(category), 0, license, token); }
+                catch (WorkloadLimitExceededException ex) { throw new LifecycleValidationException("stage", "Not brought back: " + ex.Message); }
+                await rc.AuditAsync(conn, tx, "lifecycle.reactivate", id.ToString(), new { id, from, to = change.Stage, change.Status, change.AssignedTo, reason = change.Reason?.Trim() }, token);
+            };
+        }
+
+        async Task<IResult> Change(Guid id, StageChange change, NpgsqlDataSource ds, LicensingService licensing, RequestContext rc, string audit, CancellationToken ct, bool reasonGiven = true)
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
             try
             {
-                var ev = await LifecycleStore.ChangeAsync(conn, tx, id, change, rc.UserName, ct);
+                var ev = await LifecycleStore.ChangeAsync(conn, tx, id, change, rc.UserName, ct, reactivation: await Reactivation(id, change, reasonGiven, licensing, rc, ct));
                 await tx.CommitAsync(ct);
                 await rc.AuditAsync(audit, id.ToString(), detail: new { id, change.Stage, change.Status, change.AssignedTo, change.Reason, eventId = ev });
                 return Results.Ok(new { eventId = ev, message = $"{LifecycleStore.StageLabel(change.Stage)} · {LifecycleStore.StatusLabel(change.Status ?? LifecycleStore.DefaultStatus(change.Stage, change.AssignedTo))}" });
@@ -328,13 +343,13 @@ public static class LifecycleEndpoints
             catch (LifecycleValidationException ex) { return Validation.Problem(ex.Field, ex.Message); }
         }
 
-        g.MapPost("/assets/{id:guid}/stage", (Guid id, StageBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        g.MapPost("/assets/{id:guid}/stage", (Guid id, StageBody b, NpgsqlDataSource ds, LicensingService licensing, RequestContext rc, CancellationToken ct) =>
             Change(id, new StageChange(b.Stage, b.Status, b.Reason, b.AssignedTo, b.AssignedEmail, b.ExpectedReturn, b.DepartmentId, b.LocationId,
-                b.DisposedOn, null, b.DisposalVendor, b.DisposalValue, b.SanitizationMethod, b.SanitizedBy, b.SanitizedOn, b.CertificateRef), ds, rc,
+                b.DisposedOn, null, b.DisposalVendor, b.DisposalValue, b.SanitizationMethod, b.SanitizedBy, b.SanitizedOn, b.CertificateRef), ds, licensing, rc,
                 b.Stage == "disposed" ? "lifecycle.dispose" : "lifecycle.stage", ct)).RequireAuthorization(Permissions.LifecycleManage);
 
-        g.MapPost("/assets/{id:guid}/return", (Guid id, ReturnBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
-            Change(id, new StageChange(b.Stage ?? "in_stock", b.Status, b.Reason ?? "Returned", LocationId: b.LocationId), ds, rc, "lifecycle.return", ct))
+        g.MapPost("/assets/{id:guid}/return", (Guid id, ReturnBody b, NpgsqlDataSource ds, LicensingService licensing, RequestContext rc, CancellationToken ct) =>
+            Change(id, new StageChange(b.Stage ?? "in_stock", b.Status, b.Reason ?? "Returned", LocationId: b.LocationId), ds, licensing, rc, "lifecycle.return", ct, reasonGiven: !string.IsNullOrWhiteSpace(b.Reason)))
             .RequireAuthorization(Permissions.LifecycleManage);
 
         g.MapPost("/stage", async (BulkStageBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
@@ -927,7 +942,7 @@ public static class LifecycleEndpoints
         {
             if (b.Currency is { } c && !System.Text.RegularExpressions.Regex.IsMatch(c.Trim(), "^[A-Za-z]{3}$")) return Validation.Problem("currency", "Use a three-letter currency code (INR, USD, EUR…).");
             if (b.NotSeenDays is < 0 or > 3650) return Validation.Problem("notSeenDays", "Enter 0 (off) to 3650 days.");
-            if (b.ReactivateAfterHours is < 0 or > 8760) return Validation.Problem("reactivateAfterHours", "Enter 0 (at once) to 8,760 hours.");
+            if (b.ReactivateAfterHours is < 24 or > 8760) return Validation.Problem("reactivateAfterHours", "Enter 24 to 8,760 hours.");
             if (b.TagMode is { } mode && mode is not ("auto" or "manual")) return Validation.Problem("tagMode", "Choose automatic or manual tags.");
             if (b.TagFormat is { } fmt && TagFormat.Validate(fmt.Trim()) is { } fmtError) return Validation.Problem("tagFormat", fmtError);
             if (b.TagOrg is { } org && !System.Text.RegularExpressions.Regex.IsMatch(org.Trim(), "^[A-Za-z0-9]{0,10}$")) return Validation.Problem("tagOrg", "The organisation code is up to 10 letters and digits.");

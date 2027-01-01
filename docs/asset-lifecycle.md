@@ -45,9 +45,17 @@ It follows ISO/IEC 19770-1 (IT asset management) and the ITIL 4 IT Asset Managem
 - **Existing devices:** every device found by discovery, an agent or Active Directory starts as *In use*. Existing devices became *In use*, or *Retired* if retired, at the upgrade.
 - **New purchases:** *Add new assets* registers devices Zentriq has not seen yet, by serial number, as Planned, On order or In stock. When an agent or scan first finds a device with that serial number, the inventory is recorded on that item and it moves to *In use*.
 - **Not seen:** a device in use that Zentriq has not seen for **60 days** (setting) becomes *Missing · Not seen* (alert `lifecycle.missing`). It returns to *In use* when seen again.
-- **Retired device seen again:** when an agent or a scan recognises a retired or disposed device by its agent, hardware UUID, serial number or network adapter, the same record goes back to *In use*, with its
-  first discovery and history, and `lifecycle.retired_seen` (high) is raised. In the first **24 hours** after the retirement (setting, 0 = at once) it stays retired, because it is often still switched on. The licence must have room.
-  A new device that only has the same name or address is a new device.
+- **Retired device seen again:** an agent or a scan recognises it by its agent, hardware UUID, serial number or network adapter. It never gets a second record, and `lifecycle.retired_seen` (high) is raised.
+  - **Still switched on:** it stays retired, however long it reports.
+  - **Away and back:** after at least **24 hours** without contact (setting, 24 to 8,760) the first inventory of its agent puts it back to *In use*, with its first discovery and history. The licence must have room. Time in which the
+    Zentriq server was not running does not count as absence.
+  - **Seen only by a scan:** it stays retired.
+  - **Disposed:** it stays disposed, always.
+  - A new device that only has the same name or address is a new device.
+- **Back by hand:** open the device and choose *Change stage* (retired) or *Back in service* (disposed), then *In use* or *In stock*. A reason is required, the licence must have room, and the audit log records `lifecycle.reactivate` with
+  the user and the reason. Not in bulk and not through the upload.
+- **History and proof of disposal:** entries of the lifecycle history cannot be changed or deleted, also not by the application. They stay when a device is deleted, and move with their origin noted when devices are merged.
+  A **disposed device cannot be deleted.** When details of a disposal are changed, the earlier ones stay in the history. Nothing deletes the history by age; a retention needs a separate decision.
 - **Reminders** (Integrations: e-mail, Teams, Slack, webhook, ServiceNow, Jira):
   - warranty ending in 30 days and ended (`lifecycle.warranty`)
   - contract reminder date and end (`lifecycle.contract`)

@@ -23,6 +23,9 @@ public sealed class RequestContext(IHttpContextAccessor accessor, AuditWriter au
 
     public Task AuditAsync(string action, string? target, string outcome = "Success", object? detail = null, CancellationToken ct = default) =>
         audit.WriteAsync(Actor, action, target, outcome, detail, ct: ct);
+    /// <summary>In the transaction of the change itself: no change without its audit entry, no entry without the change.</summary>
+    public Task AuditAsync(Npgsql.NpgsqlConnection conn, Npgsql.NpgsqlTransaction tx, string action, string? target, object? detail, CancellationToken ct) =>
+        audit.WriteAsync(Actor, action, target, "Success", detail, conn, tx, ct);
 
     private LicenseStatus? _status;
     public async Task<LicenseStatus> LicenseAsync(CancellationToken ct = default) => _status ??= await licensing.GetStatusAsync(ct);

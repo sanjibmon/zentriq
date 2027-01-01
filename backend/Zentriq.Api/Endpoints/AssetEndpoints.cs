@@ -491,6 +491,11 @@ public static class AssetEndpoints
             await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", "Denied", new { ids, reason = "legal hold" });
             return Results.Problem(statusCode: 409, title: "Nothing was deleted: " + (names.Count == 1 ? "the device is" : "at least one of the devices is") + " under a legal hold (Audit Logs › Retention & export). Retire it instead, or release the hold first.");
         }
+        catch (PostgresException ex) when (ex.SqlState == "ZQ003")
+        {
+            await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", "Denied", new { ids, reason = "disposed" });
+            return Results.Problem(statusCode: 409, title: "Nothing was deleted: " + (names.Count == 1 ? "the device is" : "at least one of the devices is") + " disposed. Its record is the evidence of the disposal and stays.");
+        }
         await rc.AuditAsync("asset.delete", names.Count == 1 ? names[0] : $"{names.Count} devices", detail: new { ids, names = names.Take(50) });
         return Results.Ok(new { deleted = n, message = $"Deleted {names.Count} device(s)." });
     }

@@ -266,7 +266,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
     private static async Task Stage(NpgsqlConnection c, Guid id, StageChange change, string actor = "anna@example.test")
     {
         await using var tx = await c.BeginTransactionAsync();
-        await LifecycleStore.ChangeAsync(c, tx, id, change, actor, default);
+        await LifecycleStore.ChangeAsync(c, tx, id, change, actor, default, reactivation: (_, _, _, _, _) => Task.CompletedTask);
         await tx.CommitAsync();
     }
     /// <summary>The same statement as POST /assets/{id}/retire.</summary>
@@ -306,7 +306,7 @@ public sealed class AssetSnapshotDbTests : IAsyncLifetime
         await Stage(c, d["retdel"], new StageChange("retired", null, "Too old"));
         await DuplicateAssets.DeleteAsync(c, [d["retdel"]], default, "anna@example.test");
         await Stage(c, d["back"], new StageChange("retired", null, "By mistake"));
-        await Stage(c, d["back"], new StageChange("in_stock", null, null));
+        await Stage(c, d["back"], new StageChange("in_stock", null, "Retired by mistake"));
         await DuplicateAssets.DeleteAsync(c, [d["early"]], default, "anna@example.test");
         await TestDatabase.Exec(c, $"UPDATE zentriq.assets SET status = 'excluded' WHERE id = '{d["other"]}'");
         var late = await Device(c, "late");

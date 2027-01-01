@@ -59,6 +59,7 @@ export function StageDialog({ asset, meta, mode, onClose, onDone }: {
     setStatus(s === 'in_use' ? (person.trim() ? 'assigned' : 'in_use') : s === asset.stage ? asset.status : st[0]?.id ?? '');
   };
   const needsPerson = stage === 'in_use' && (status === 'assigned' || status === 'loaned');
+  const comesBack = (asset.stage === 'retired' || asset.stage === 'disposed') && stage !== 'retired' && stage !== 'disposed';
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setError(null);
@@ -111,7 +112,7 @@ export function StageDialog({ asset, meta, mode, onClose, onDone }: {
         {stage === 'disposed' && <>
           <Callout tone="warn" icon="alert">
             Disposal is final. Record how the data was removed (NIST SP 800-88) and keep the certificate of data destruction.
-            The device leaves the inventory, stops counting for licensing and cannot change stage again.
+            The device leaves the inventory and stops counting for licensing. Its record cannot be deleted, and only a person can bring it back, with a reason.
           </Callout>
           <div className="grid-2 tight">
             <Field label="Disposed on"><input className="in" type="date" value={d.disposedOn} onChange={(e) => setD({ ...d, disposedOn: e.target.value })} required /></Field>
@@ -130,7 +131,8 @@ export function StageDialog({ asset, meta, mode, onClose, onDone }: {
             <Field label="Certificate / reference"><input className="in" value={d.cert} onChange={(e) => setD({ ...d, cert: e.target.value })} maxLength={200} placeholder="Certificate of destruction number" /></Field>
           </div>
         </>}
-        <Field label={stage === 'retired' || status === 'lost' || status === 'stolen' ? 'Reason (required)' : 'Reason / note'}>
+        {comesBack && <Callout tone="warn" icon="alert">This {stageLabel(meta, asset.stage).toLowerCase()} device counts for licensing again. {asset.stage === 'disposed' ? 'The details of its disposal stay in the history. ' : ''}Who brought it back, and why, is recorded.</Callout>}
+        <Field label={comesBack || stage === 'retired' || status === 'lost' || status === 'stolen' ? 'Reason (required)' : 'Reason / note'}>
           <textarea className="in" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000}
             placeholder={stage === 'in_maintenance' ? 'Fault, vendor ticket / RMA number' : stage === 'missing' ? 'Where and when it was last seen; police or insurance reference' : ''} />
         </Field>

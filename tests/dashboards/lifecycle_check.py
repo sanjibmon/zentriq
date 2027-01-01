@@ -94,6 +94,24 @@ r = admin.call('POST', '/lifecycle/stage', {'assetIds': [b, a], 'stage': 'retire
 expect('Bulk change: one retired, one already was', (r['changed'], len(r['errors'])), (1, 1))
 expect('Inventory events', (events(a), events(b)), ('created retired', 'created retired reactivated retired'))
 
+# Back in service: a reason, the audit entry, and disposed devices only by a person
+expect('Back without a reason; by check-in without a reason', (admin.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'in_use'})[0], admin.call('POST', f'/lifecycle/assets/{b}/return', {})[0]), (400, 400))
+r = admin.call('POST', '/lifecycle/stage', {'assetIds': [b], 'stage': 'in_stock', 'reason': 'Bulk again'})[1]
+expect('Not in bulk', (r['changed'], len(r['errors'])), (0, 1))
+expect('Not without the permission', viewer.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'in_use', 'reason': 'Needed again'})[0], 403)
+expect('Dispose', admin.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'disposed', 'status': 'recycled', 'disposedOn': '2026-12-30', 'sanitizationMethod': 'purge', 'sanitizedBy': 'IT', 'sanitizedOn': '2026-12-29', 'certificateRef': 'COD-7'})[0], 200)
+code, j = admin.call('DELETE', f'/assets/{b}')
+expect('A disposed device cannot be deleted', (code, 'disposed' in str(j), everywhere('After it', b, 'TD2-TWO', 'retired', 'disposed')['asset']['certificateRef']), (409, True, 'COD-7'))
+expect('Back by a person', (admin.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'in_use', 'reason': 'Returned by the recycler'})[0], events(b)), (200, 'created retired reactivated retired reactivated'))
+everywhere('After it', b, 'TD2-TWO', 'active', 'in_use')
+expect('Audit entries of both returns', sql(f"SELECT string_agg(actor_name || ':' || (detail ->> 'from') || ':' || (detail ->> 'to') || ':' || (detail ->> 'reason'), ' | ' ORDER BY id) FROM audit_events WHERE action = 'lifecycle.reactivate' AND target = '{b}'"),
+       'admin@example.com:retired:in_stock:Needed again | admin@example.com:disposed:in_use:Returned by the recycler')
+category = sql(f"SELECT category FROM assets WHERE id = '{a}'")
+sql(f"INSERT INTO assets (hostname, category, source) SELECT 'FILL-' || i, '{category}', 'manual' FROM generate_series(1, 1000) i")
+code, j = admin.call('POST', f'/lifecycle/assets/{a}/stage', {'stage': 'in_use', 'reason': 'Needed again'})
+expect('Licence full: refused, nothing changed, no audit entry', (code, 'Not brought back' in str(j), events(a), sql(f"SELECT count(*) FROM audit_events WHERE action = 'lifecycle.reactivate' AND target = '{a}'")), (400, True, 'created retired', '0'))
+sql("DELETE FROM assets WHERE hostname LIKE 'FILL-%'")
+
 # ---- 3. Merge and delete ----
 c, d = new('TD2-KEEP'), new('TD2-DUP')
 expect('Merge', admin.call('POST', f'/assets/{d}/merge-into/{c}')[0], 200)
@@ -121,7 +139,7 @@ expect('Release, and a second time', [admin.call('POST', f"/logs/holds/{h['id']}
 expect('Delete now', (admin.call('DELETE', f'/assets/{c}')[0], events(c), events(d)), (200, 'created deleted', 'created merged deleted'))
 expect('Audit entries of the hold', sql("SELECT string_agg(action, ' ' ORDER BY id) FROM audit_events WHERE action LIKE 'inventory_events.%'"), 'inventory_events.hold inventory_events.hold_release')
 expect('Audit entry of the refused deletion', sql(f"SELECT count(*) FROM audit_events WHERE action = 'asset.delete' AND outcome = 'Denied' AND detail::text LIKE '%{c}%'"), '1')
-expect('Time before a retired device comes back', (admin.get('/lifecycle/meta')['reactivateAfterHours'], admin.call('PUT', '/lifecycle/settings', {'reactivateAfterHours': 9000})[0], admin.call('PUT', '/lifecycle/settings', {'reactivateAfterHours': 48})[0], sql('SELECT reactivate_after_hours()')), (24, 400, 200, '48'))
+expect('Time before a retired device comes back', (admin.get('/lifecycle/meta')['reactivateAfterHours'], admin.call('PUT', '/lifecycle/settings', {'reactivateAfterHours': 23})[0], admin.call('PUT', '/lifecycle/settings', {'reactivateAfterHours': 48})[0], sql('SELECT reactivate_after_hours()')), (24, 400, 200, '48'))
 
 lines.insert(2, 'All checks passed.\n' if not problems else f'**{len(problems)} problem(s).**\n')
 open(out, 'w').write('\n'.join(lines) + '\n')

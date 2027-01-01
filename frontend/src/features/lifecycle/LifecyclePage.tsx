@@ -519,8 +519,8 @@ function Policies({ meta, onSaved, onReload }: { meta: LcMeta; onSaved: () => vo
         <div className="form-v"><div className="grid-2 tight">
           <label>Currency<input className="in mono" value={s.currency} maxLength={3} disabled={!canEdit} onChange={(e) => setS({ ...s, currency: e.target.value.toUpperCase() })} /></label>
           <label>Mark as missing when not seen for (days, 0 = never)<input className="in" type="number" min={0} max={3650} value={s.notSeenDays} disabled={!canEdit} onChange={(e) => setS({ ...s, notSeenDays: e.target.value })} /></label>
-          <label>Retired device seen again: reactivate it when it was retired more than (hours, 0 = at once)<input className="in" type="number" min={0} max={8760} value={s.reactivate} disabled={!canEdit} onChange={(e) => setS({ ...s, reactivate: e.target.value })} />
-            <small className="muted">Before that it stays retired, because a device that was just retired is often still switched on.</small></label>
+          <label>Retired device comes back: back to In use after an absence of (hours)<input className="in" type="number" min={24} max={8760} value={s.reactivate} disabled={!canEdit} onChange={(e) => setS({ ...s, reactivate: e.target.value })} />
+            <small className="muted">Only when its agent reports again after at least this time without contact. A retired device that stays switched on stays retired. Disposed devices come back only by hand.</small></label>
         </div></div>
         {canEdit && <div style={{ marginTop: 12 }}><button className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button></div>}
       </Panel>

@@ -130,7 +130,10 @@ public sealed class Housekeeping(NpgsqlDataSource ds, JobQueue jobs, WorkerIdent
 
     private async Task HeartbeatAsync(CancellationToken ct)
     {
+        // Not running for more than ten minutes is noted: devices that could not report in that time were not away (V0063).
         await using var cmd = ds.CreateCommand("""
+            INSERT INTO zentriq.service_outages (started_at, ended_at)
+            SELECT max(last_beat_at), now() FROM zentriq.worker_heartbeats HAVING max(last_beat_at) < now() - interval '10 minutes' ON CONFLICT DO NOTHING;
             INSERT INTO zentriq.worker_heartbeats (worker_id, host_name, version, started_at, last_beat_at)
             VALUES (@w, @h, @v, @s, now())
             ON CONFLICT (worker_id) DO UPDATE SET last_beat_at = now();

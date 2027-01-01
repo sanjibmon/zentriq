@@ -38,6 +38,8 @@ by the maintenance task (`inventory_events.purged` in the audit log).
 **Legal holds and exceptions** (*Retention & export*, permission *System settings*, not for users limited to part of the devices) keep inventory events longer, for one device or all, with a reason. A legal hold lasts
 until it is released, an exception until a date. A device under a legal hold cannot be deleted. Holds cannot be changed. They do not cover the audit log and the activity log.
 
+**Users limited to part of the devices** see only their own entries of the audit log, also in exports and reports. Log archives and the retention settings are closed to them, because both concern all users and devices.
+
 **Scheduled exports** cover the period that has just ended: on 1 April the quarter January–March, on 1 July the
 half-year January–June, on 1 January the previous year. A failed scheduled export is retried after six hours.
 

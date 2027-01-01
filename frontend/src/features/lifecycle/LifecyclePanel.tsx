@@ -68,6 +68,7 @@ export function LifecyclePanel({ assetId, onMessage }: { assetId: string; onMess
           {active && canReturn && <button className="btn sm" onClick={() => setDialog('return')}><Icon name="down" size={13} /> Check in</button>}
           {active && d.next.length > 0 && <button className="btn sm" onClick={() => setDialog('stage')}><Icon name="cycle" size={13} /> Change stage</button>}
           {d.next.includes('disposed') && <button className="btn sm danger" onClick={() => setDialog('dispose')}><Icon name="trash" size={13} /> Dispose</button>}
+          {!active && d.next.length > 0 && <button className="btn sm" onClick={() => setDialog('stage')}><Icon name="cycle" size={13} /> Back in service</button>}
           <button className="btn sm" onClick={() => setDialog('details')}><Icon name="edit" size={13} /> Details</button>
         </div>}>
         <StageTrack stage={a.stage} meta={m} />

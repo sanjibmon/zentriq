@@ -58,6 +58,7 @@ public static class LogEndpoints
 
         g.MapPut("/settings", async (SettingsBody body, NpgsqlDataSource ds, BackupStore backups, RequestContext rc, CancellationToken ct) =>
         {
+            if (rc.Scoped) return Results.Problem(statusCode: 403, title: "The retention concerns all devices. Your access is limited to part of them.");
             var store = new LogStore(ds);
             var s = await store.LoadAsync(ct);
             var before = s.ToJson();
@@ -147,8 +148,10 @@ public static class LogEndpoints
             return Results.Ok(new { ok = true });
         });
 
-        g.MapGet("/archives", async (int? page, int? pageSize, NpgsqlDataSource ds, ZentriqPaths paths, CancellationToken ct) =>
+        // Archives hold the entries of all users and devices, so they are closed to users limited to part of the devices.
+        g.MapGet("/archives", async (int? page, int? pageSize, NpgsqlDataSource ds, ZentriqPaths paths, RequestContext rc, CancellationToken ct) =>
         {
+            if (rc.Scoped) return ArchivesRefused();
             var (p, ps) = Paging.Normalize(page, pageSize);
             long total;
             await using (var c = ds.CreateCommand("SELECT count(*) FROM zentriq.log_archives")) total = (long)(await c.ExecuteScalarAsync(ct))!;
@@ -182,6 +185,7 @@ public static class LogEndpoints
         // Export a period now (runs in the maintenance task within a few minutes).
         g.MapPost("/archives", async (ArchiveBody body, NpgsqlDataSource ds, JobQueue jobs, RequestContext rc, CancellationToken ct) =>
         {
+            if (rc.Scoped) return ArchivesRefused();
             var audit = body.IncludeAudit ?? true;
             var activity = body.IncludeActivity ?? true;
             if (!audit && !activity) return Validation.Problem("includeAudit", "Choose the audit log, the activity log or both.");
@@ -201,6 +205,7 @@ public static class LogEndpoints
 
         g.MapGet("/archives/{id:guid}/file", async (Guid id, NpgsqlDataSource ds, ZentriqPaths paths, RequestContext rc, CancellationToken ct) =>
         {
+            if (rc.Scoped) return ArchivesRefused();
             await using var cmd = ds.CreateCommand("SELECT file_name, include_activity FROM zentriq.log_archives WHERE id = @id AND status = 'succeeded'");
             cmd.Parameters.AddWithValue("id", id);
             string? name; bool activity;
@@ -219,6 +224,7 @@ public static class LogEndpoints
 
         g.MapDelete("/archives/{id:guid}", async (Guid id, NpgsqlDataSource ds, ZentriqPaths paths, RequestContext rc, CancellationToken ct) =>
         {
+            if (rc.Scoped) return ArchivesRefused();
             await using var cmd = ds.CreateCommand("DELETE FROM zentriq.log_archives WHERE id = @id AND status NOT IN ('queued', 'running') RETURNING file_name");
             cmd.Parameters.AddWithValue("id", id);
             var name = await cmd.ExecuteScalarAsync(ct);
@@ -242,6 +248,8 @@ public static class LogEndpoints
     }
 
     private static IResult HoldsRefused() => Results.Problem(statusCode: 403, title: "Holds concern all devices. Your access is limited to part of them.");
+
+    private static IResult ArchivesRefused() => Results.Problem(statusCode: 403, title: "Log archives contain the entries of all users and devices. Your access is limited to part of them.");
 
     private static async Task<IResult> Csv(HttpContext http, NpgsqlDataSource ds, RequestContext rc, string which, string sql, string header,
         DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)

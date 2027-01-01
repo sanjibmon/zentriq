@@ -126,15 +126,16 @@ public sealed partial class SqlMigrator(ILogger<SqlMigrator> logger)
                     pol.Parameters.AddWithValue("r", appRole);
                     await pol.ExecuteNonQueryAsync(ct);
                 }
-            // Daily asset snapshots (V0062): sums over all devices, closed to scoped users. After the two calls above, which
-            // grant every table to both roles again.
-            await using (var sp = new NpgsqlCommand("SELECT to_regprocedure('zentriq.apply_snapshot_policies(text)') IS NOT NULL", conn))
-                if (await sp.ExecuteScalarAsync(ct) is true)
-                {
-                    await using var pol = new NpgsqlCommand("SELECT zentriq.apply_snapshot_policies(@r)", conn);
-                    pol.Parameters.AddWithValue("r", appRole);
-                    await pol.ExecuteNonQueryAsync(ct);
-                }
+            // Daily asset snapshots (V0062) and lifecycle evidence (V0063). After the two calls above, which grant every table to
+            // both roles again.
+            foreach (var function in new[] { "apply_snapshot_policies", "apply_evidence_policies" })
+            {
+                await using var sp = new NpgsqlCommand($"SELECT to_regprocedure('zentriq.{function}(text)') IS NOT NULL", conn);
+                if (await sp.ExecuteScalarAsync(ct) is not true) continue;
+                await using var pol = new NpgsqlCommand($"SELECT zentriq.{function}(@r)", conn);
+                pol.Parameters.AddWithValue("r", appRole);
+                await pol.ExecuteNonQueryAsync(ct);
+            }
             await using (var h = new NpgsqlCommand(
                 "INSERT INTO zentriq.installation_history (action, to_version, outcome, detail) VALUES ('migrate', @p, 'succeeded', jsonb_build_object('applied', @n::int, 'schemaVersion', @s::int))", conn))
             {

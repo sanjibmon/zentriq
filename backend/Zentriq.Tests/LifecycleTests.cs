@@ -30,9 +30,9 @@ public sealed class LifecycleTests
     }
 
     [Fact]
-    public void Disposed_is_final_and_in_use_cannot_jump_to_disposed()
+    public void Disposed_ends_only_in_service_and_in_use_cannot_jump_to_disposed()
     {
-        Assert.Empty(LifecycleStore.Transitions["disposed"]);
+        Assert.Equal(["in_stock", "in_use"], LifecycleStore.Transitions["disposed"]);   // by a person only, see AssetReturnTests
         Assert.DoesNotContain("disposed", LifecycleStore.Transitions["in_use"]);
         Assert.Contains("disposed", LifecycleStore.Transitions["retired"]);
         Assert.All(LifecycleStore.Transitions.Values.SelectMany(x => x), s => Assert.True(LifecycleStore.IsStage(s)));
@@ -118,7 +118,8 @@ public sealed class LifecycleDatabaseTests : IAsyncLifetime
         await Change(c, id, new StageChange("disposed", "recycled", DisposedOn: DateOnly.FromDateTime(DateTime.Today), SanitizationMethod: "purge",
             SanitizedBy: "IT", SanitizedOn: DateOnly.FromDateTime(DateTime.Today), CertificateRef: "COD-1"));
         Assert.Equal("disposed", (await State(c, id)).Stage);
-        await Refused(c, id, new StageChange("in_stock"));                                                      // final
+        await Refused(c, id, new StageChange("in_stock", null, "Needed again"));                              // only through the page of the device (Reactivation)
+        await Refused(c, id, new StageChange("retired", null, "Not disposed"));
 
         await using var ev = new NpgsqlCommand("SELECT array_agg(kind ORDER BY id) FROM zentriq.asset_lifecycle_events WHERE asset_id = @id", c);
         ev.Parameters.AddWithValue("id", id);
