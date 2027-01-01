@@ -982,8 +982,13 @@ if (-not $installed) {
             $r = Api POST "/assets/$($script:agentAsset)/services/$svc/restart" @{} -Session $s
             Assert ($r.channel -eq 'agent') "channel $($r.channel)"
             $exe = Join-Path $env:ProgramFiles 'Zentriq Agent\ZentriqAgent.exe'
-            Stop-Service ZentriqAgent   # run check-ins in the foreground instead of waiting for the 2-minute interval
-            try { $a = Wait-Action $script:agentAsset $r.id $s 240 { & $exe --once *> $null } } finally { Start-Service ZentriqAgent }
+            # The running service gets the action over its live connection within seconds. Stopping it at once could interrupt it
+            # after it took the action, and the result would never arrive. Check-ins in the foreground only when nothing came.
+            $a = Wait-Action $script:agentAsset $r.id $s 90
+            if ($a.status -notin 'succeeded', 'failed') {
+                Stop-Service ZentriqAgent
+                try { $a = Wait-Action $script:agentAsset $r.id $s 240 { & $exe --once *> $null } } finally { Start-Service ZentriqAgent }
+            }
             Assert ($a.status -eq 'succeeded') "action $($a.status): $($a.detail)"
             Assert ((Get-Service $svc).Status -eq 'Running') "$svc is $((Get-Service $svc).Status) after restart"
             $p = Invoke-WebRequest "$base/api/v1/assets/$($script:agentAsset)/services/ZentriqAgent/stop" -Method Post -WebSession $s -Headers @{ 'X-Zentriq-Request' = '1' } -ContentType 'application/json' -Body '{}' -SkipHttpErrorCheck

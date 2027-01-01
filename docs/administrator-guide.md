@@ -168,7 +168,7 @@ licence use.
 **Executive Summary** (build 164, next to the dashboard) shows the key figures with goals, status and 12-month trends,
 printable and e-mailed monthly. See [Executive Summary](executive-summary.md).
 
-### The four dashboards (build 187)
+### The four dashboards (build 188)
 
 *Overview* has four more dashboards, built on the same data as the modules. They only show; nothing can be changed there.
 
