@@ -76,3 +76,5 @@ server's disks (BitLocker) and keep backups no longer than needed. After a resto
 
 - **Audit log:** its setting allows 3 and 6 months. For India, do not choose less than one year.
 - **Asset Lifecycle history** has no retention and contains names. It needs its own decision, because it is also the proof of custody and disposal.
+
+Both are assessed in [the assessment before approval](phase3.1-milestone1-assessment.md), sections 2 and 6.

@@ -76,4 +76,17 @@ Time of the largest checks when deleting 500 devices, from `EXPLAIN ANALYZE`:
 
 - **Size:** 16 kB, 8 kB and 2.3 MB. The first two contain only the few rows with a value.
 - **Cost:** adding identifiers took 23 % longer (38 ms for 15,000). Differences below 10 % in the other rows are within the spread of the measurement.
-- **Open:** `sec_scores.asset_id` is now the largest part. 24 further columns that refer to a device have no index; they were empty in the test, so their effect is not known.
+- **Open:** `sec_scores.asset_id` is now the largest part, see TD-5. 24 further columns that refer to a device have no index; they were empty in the test, so their effect is not known.
+
+## TD-5: `sec_scores` has no index by device
+
+Measured 2027-01-02. Deleting 500 of 40,000 devices takes 1.3 s with one security baseline and 6.5 s with five. An index on `asset_id` brings both to 0.3 s and makes writing the scores 47 % slower (334 to 492 ms for 40,000).
+Not urgent, no wrong results. Details: [assessment, section 7](phase3.1-milestone1-assessment.md).
+
+## TD-6: proof of disposal and custody is not protected
+
+Found 2027-01-02, older than Phase 3.1. Deleting a disposed device deletes its certificate and history, and the account of the application can change history entries. Details: [assessment, section 2](phase3.1-milestone1-assessment.md).
+
+## TD-7: legal holds protect only inventory events
+
+Found 2027-01-02. The clean-up of the audit log and of all other logs ignores holds. Details: [assessment, section 6](phase3.1-milestone1-assessment.md).

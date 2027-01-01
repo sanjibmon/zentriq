@@ -257,7 +257,7 @@ devices yesterday + added + reactivated - retired - removed = devices today. Mil
 - **Everything before the update.** The log starts with the migration. Movements before it stay unknown (null) and are never filled in from `retired_at` or the audit log.
 - The date of the update itself is incomplete, so its movements are null.
 - A device that was **deleted** and is seen again is new for Zentriq: with the record, its identity is gone.
-- Before this version a retired device that was seen again got a second record. Such pairs are not joined afterwards, because nothing proves which of them belong together. Merge them by hand.
+- Before this version a retired device that was seen again got a second record. Such pairs are not joined automatically. They can be found and joined by hand: [assessment, section 4](phase3.1-milestone1-assessment.md).
 - After 400 days the events are gone. The daily figures stay for 1,100 days.
 - A change made before midnight but saved only after the snapshot was taken is in no date. The balance check shows it.
 - Movements before `V0062` can be looked up for single devices in the audit log, as far as it goes back. They are not added to the figures.
