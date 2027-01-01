@@ -205,6 +205,7 @@ api.MapAuditEndpoints();
 api.MapSystemEndpoints();
 api.MapBackupEndpoints();
 api.MapLogEndpoints();
+api.MapAssetSnapshotEndpoints();
 api.MapOrganizationEndpoints();
 api.MapCredentialEndpoints();
 api.MapDirectoryEndpoints();
