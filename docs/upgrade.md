@@ -47,6 +47,7 @@ had already been applied, the previous version will refuse to start against the 
 
 * fix the cause (see the log) and run the **new** setup again – it continues from where it stopped; or
 * roll back completely: reinstall the previous version and restore the pre-upgrade backup
-  (`zentriqctl restore <Backups\...pre-upgrade....zbak> --yes`), see [backup-restore.md](backup-restore.md).
+  (`zentriqctl restore <Backups\...pre-upgrade....zbak> --yes`), see [backup-restore.md](backup-restore.md). This works only with an empty
+  database: a backup cannot be restored over a database that the newer version has already changed.
 
 Version history: `zentriq.installation_history` and `zentriq.schema_migrations` tables, and `Logs\provision-*.log`.

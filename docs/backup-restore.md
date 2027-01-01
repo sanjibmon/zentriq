@@ -80,6 +80,9 @@ server — **Download** and **Restore…**.
 
 ## Restore
 
+> **Backup of an older version.** A backup can be restored only when the installed Zentriq has the same database version. Otherwise the restore usually stops with an error and changes nothing.
+> Install the Zentriq version that made the backup on a new server, restore there, then update. The version is shown when you choose the backup.
+
 Restoring **replaces all current data** with the backup. In the console: **Restore…**, then
 
 1. choose the backup: **upload** a `.zbak` file, one **on this server**, or one **at a destination** (listed from the
