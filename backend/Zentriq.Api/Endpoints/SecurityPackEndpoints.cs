@@ -78,7 +78,7 @@ public static class SecurityPackEndpoints
     // ---- endpoint privilege management ------------------------------------------------------------------------------------
     private static void MapPrivilege(RouteGroupBuilder g)
     {
-        g.MapGet("", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var kpis = await LicenseEndpoints.ScalarAsync(conn, $$"""
@@ -93,7 +93,7 @@ public static class SecurityPackEndpoints
                   'pending', (SELECT count(*) FROM zentriq.epm_requests WHERE status = 'pending'),
                   'grants', (SELECT count(*) FROM zentriq.epm_grants WHERE revoked_at IS NULL AND ends_at > now()),
                   'rules', (SELECT count(*) FROM zentriq.epm_rules WHERE enabled))::text
-                """, null, ct);
+                """, c => device.Filter.Apply(c), ct);
             return Results.Ok(new { policies = await PoliciesAsync(ds, "privilege", ct), kpis = JsonDocument.Parse(kpis ?? "{}").RootElement });
         });
 
@@ -118,14 +118,14 @@ public static class SecurityPackEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Permissions.PrivilegeManage);
 
-        g.MapGet("/admins", async (NpgsqlDataSource ds, string? status, string? q, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/admins", async (NpgsqlDataSource ds, string? status, string? q, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY lower(t."hostname"), lower(t."member")), '[]')::text FROM (
               SELECT a.id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", m.member AS "member", m.sid AS "sid", m.kind AS "kind",
                      m.status AS "status", m.reported_at AS "reportedAt"
                 FROM zentriq.device_local_admins m JOIN zentriq.assets a ON a.id = m.asset_id AND a.status = 'active'
                WHERE (@s::text IS NULL OR m.status = @s) AND (@q::text IS NULL OR a.hostname ILIKE '%' || @q || '%' OR m.member ILIKE '%' || @q || '%')
                LIMIT 5000) t
-            """, c => { c.Parameters.Add(P("s", T(status, 20), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); }, ct));
+            """, c => { c.Parameters.Add(P("s", T(status, 20), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); device.Filter.Apply(c); }, ct));
 
         // Rules: applications standard users may run as administrator.
         g.MapGet("/rules", async (NpgsqlDataSource ds, CancellationToken ct) => await JsonAsync(ds, """
@@ -176,14 +176,14 @@ public static class SecurityPackEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Permissions.PrivilegeManage);
 
-        g.MapGet("/requests", async (NpgsqlDataSource ds, string? status, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/requests", async (NpgsqlDataSource ds, string? status, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."createdAt" DESC), '[]')::text FROM (
               SELECT q.id AS "id", q.asset_id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", q.user_name AS "user", q.kind AS "kind",
                      q.file_path AS "path", q.file_name AS "fileName", q.sha256 AS "sha256", q.publisher AS "publisher", q.product AS "product", q.minutes AS "minutes",
                      q.reason AS "reason", q.status AS "status", q.decided_by AS "decidedBy", q.decided_at AS "decidedAt", q.decision AS "decision", q.created_at AS "createdAt"
                 FROM zentriq.epm_requests q JOIN zentriq.assets a ON a.id = q.asset_id
                WHERE (@s::text IS NULL OR q.status = @s) LIMIT 1000) t
-            """, c => c.Parameters.Add(P("s", status is "pending" or "approved" or "denied" ? status : null, NpgsqlDbType.Text)), ct));
+            """, c => { c.Parameters.Add(P("s", status is "pending" or "approved" or "denied" ? status : null, NpgsqlDbType.Text)); device.Filter.Apply(c); }, ct));
 
         g.MapPost("/requests/{id:guid}", async (Guid id, DecideBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
         {
@@ -240,13 +240,13 @@ public static class SecurityPackEndpoints
             return Results.Ok(new { decision });
         }).RequireAuthorization(Permissions.PrivilegeManage);
 
-        g.MapGet("/grants", async (NpgsqlDataSource ds, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/grants", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."active" DESC, t."endsAt" DESC), '[]')::text FROM (
               SELECT x.id AS "id", x.asset_id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", x.user_name AS "user", x.starts_at AS "startsAt",
                      x.ends_at AS "endsAt", x.revoked_at AS "revokedAt", x.revoked_by AS "revokedBy", x.reason AS "reason", x.created_by AS "createdBy",
                      (x.revoked_at IS NULL AND x.ends_at > now()) AS "active"
                 FROM zentriq.epm_grants x JOIN zentriq.assets a ON a.id = x.asset_id WHERE x.created_at > now() - interval '90 days' LIMIT 1000) t
-            """, null, ct));
+            """, c => device.Filter.Apply(c), ct));
 
         g.MapPost("/grants", async (GrantBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
         {
@@ -280,7 +280,7 @@ public static class SecurityPackEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Permissions.PrivilegeManage);
 
-        g.MapGet("/events", async (NpgsqlDataSource ds, string? kind, string? q, Guid? assetId, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/events", async (NpgsqlDataSource ds, string? kind, string? q, Guid? assetId, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."at" DESC), '[]')::text FROM (
               SELECT e.id AS "id", e.at AS "at", e.asset_id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", e.user_name AS "user", e.kind AS "kind",
                      e.file_path AS "path", e.sha256 AS "sha256", e.publisher AS "publisher", e.rule_id AS "ruleId", r.name AS "ruleName", e.detail AS "detail"
@@ -288,7 +288,7 @@ public static class SecurityPackEndpoints
                WHERE (@k::text IS NULL OR e.kind = @k) AND (@as::uuid IS NULL OR e.asset_id = @as)
                  AND (@q::text IS NULL OR a.hostname ILIKE '%' || @q || '%' OR e.user_name ILIKE '%' || @q || '%' OR e.file_path ILIKE '%' || @q || '%')
                ORDER BY e.at DESC LIMIT 2000) t
-            """, c => { c.Parameters.Add(P("k", T(kind, 30), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); c.Parameters.Add(P("as", assetId, NpgsqlDbType.Uuid)); }, ct));
+            """, c => { c.Parameters.Add(P("k", T(kind, 30), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); c.Parameters.Add(P("as", assetId, NpgsqlDbType.Uuid)); device.Filter.Apply(c); }, ct));
     }
 
     private static IResult? ValidateRule(RuleBody b)
@@ -332,7 +332,7 @@ public static class SecurityPackEndpoints
     // ---- BitLocker ------------------------------------------------------------------------------------------------------
     private static void MapBitLocker(RouteGroupBuilder g)
     {
-        g.MapGet("", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var kpis = await LicenseEndpoints.ScalarAsync(conn, $$"""
@@ -347,7 +347,7 @@ public static class SecurityPackEndpoints
                   'errors', (SELECT count(*) FROM os WHERE error IS NOT NULL),
                   'keys', (SELECT count(*) FROM zentriq.bitlocker_keys WHERE retired_at IS NULL),
                   'withoutKey', (SELECT count(*) FROM os WHERE protection = 'on' AND NOT EXISTS (SELECT 1 FROM zentriq.bitlocker_keys k WHERE k.asset_id = os.asset_id AND upper(k.volume) = upper(os.volume) AND k.retired_at IS NULL)))::text
-                """, null, ct);
+                """, c => device.Filter.Apply(c), ct);
             return Results.Ok(new { policies = await PoliciesAsync(ds, "bitlocker", ct), kpis = JsonDocument.Parse(kpis ?? "{}").RootElement });
         });
 
@@ -371,7 +371,7 @@ public static class SecurityPackEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Permissions.BitLockerManage);
 
-        g.MapGet("/volumes", async (NpgsqlDataSource ds, string? filter, string? q, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/volumes", async (NpgsqlDataSource ds, string? filter, string? q, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY lower(t."hostname"), t."volume"), '[]')::text FROM (
               SELECT a.id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", v.volume AS "volume", v.kind AS "kind", v.protection AS "protection",
                      v.status AS "status", v.percent AS "percent", v.method AS "method", v.protectors AS "protectors", v.tpm AS "tpm", v.error AS "error",
@@ -383,7 +383,7 @@ public static class SecurityPackEndpoints
                       OR (@f = 'notpm' AND v.tpm IN ('absent','not_ready')) OR (@f = 'errors' AND v.error IS NOT NULL) OR (@f = 'os' AND v.kind = 'os'))
                  AND (@q::text IS NULL OR a.hostname ILIKE '%' || @q || '%')
                LIMIT 5000) t
-            """, c => { c.Parameters.Add(P("f", T(filter, 20), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); }, ct));
+            """, c => { c.Parameters.Add(P("f", T(filter, 20), NpgsqlDbType.Text)); c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); device.Filter.Apply(c); }, ct));
 
         // Recovery keys: found by the key ID the recovery screen shows (its first characters are enough) or by device.
         g.MapGet("/keys", async (NpgsqlDataSource ds, string? q, Guid? assetId, CancellationToken ct) =>
@@ -439,7 +439,7 @@ public static class SecurityPackEndpoints
     // ---- USB device control ----------------------------------------------------------------------------------------------
     private static void MapUsb(RouteGroupBuilder g)
     {
-        g.MapGet("", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var kpis = await LicenseEndpoints.ScalarAsync(conn, $$"""
@@ -451,8 +451,8 @@ public static class SecurityPackEndpoints
                   'files', (SELECT count(*) FROM zentriq.usb_events WHERE kind = 'file_written' AND at > now() - interval '7 days'),
                   'filesBytes', (SELECT COALESCE(sum(size), 0) FROM zentriq.usb_events WHERE kind = 'file_written' AND at > now() - interval '7 days'),
                   'allowed', (SELECT count(*) FROM zentriq.usb_allowed))::text
-                """, null, ct);
-            return Results.Ok(new { policies = await PoliciesAsync(ds, "usb", ct), kpis = JsonDocument.Parse(kpis ?? "{}").RootElement });
+                """, c => device.Filter.Apply(c), ct);
+            return Results.Ok(new { policies = await PoliciesAsync(ds, "usb", ct), kpis = JsonDocument.Parse(kpis ?? "{}").RootElement, coverage = await UsbCoverage.LoadAsync(conn, device, ct) });
         });
 
         g.MapPut("/policy", async (UsbPolicyBody b, NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
@@ -514,7 +514,7 @@ public static class SecurityPackEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Permissions.DeviceControlManage);
 
-        g.MapGet("/devices", async (NpgsqlDataSource ds, string? q, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/devices", async (NpgsqlDataSource ds, string? q, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."lastSeen" DESC), '[]')::text FROM (
               SELECT d.asset_id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", d.device_id AS "deviceId", d.name AS "name", d.vid_pid AS "vidPid",
                      d.serial AS "serial", d.first_seen AS "firstSeen", d.last_seen AS "lastSeen", d.last_access AS "access",
@@ -522,9 +522,9 @@ public static class SecurityPackEndpoints
                 FROM zentriq.usb_devices d JOIN zentriq.assets a ON a.id = d.asset_id
                WHERE (@q::text IS NULL OR a.hostname ILIKE '%' || @q || '%' OR d.name ILIKE '%' || @q || '%' OR d.device_id ILIKE '%' || @q || '%')
                LIMIT 5000) t
-            """, c => c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)), ct));
+            """, c => { c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text)); device.Filter.Apply(c); }, ct));
 
-        g.MapGet("/events", async (NpgsqlDataSource ds, string? kind, string? q, int? days, Guid? assetId, CancellationToken ct) => await JsonAsync(ds, """
+        g.MapGet("/events", async (NpgsqlDataSource ds, string? kind, string? q, int? days, Guid? assetId, DeviceQuery device, CancellationToken ct) => await JsonAsync(ds, """
             SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."at" DESC), '[]')::text FROM (
               SELECT e.id AS "id", e.at AS "at", e.asset_id AS "assetId", COALESCE(a.hostname, host(a.primary_ip)) AS "hostname", e.user_name AS "user", e.kind AS "kind",
                      e.device_id AS "deviceId", e.device_name AS "deviceName", e.file_path AS "path", e.size AS "size", e.detail AS "detail"
@@ -539,6 +539,7 @@ public static class SecurityPackEndpoints
             c.Parameters.Add(P("k", T(kind, 30), NpgsqlDbType.Text));
             c.Parameters.Add(P("q", T(q, 100), NpgsqlDbType.Text));
             c.Parameters.Add(P("as", assetId, NpgsqlDbType.Uuid));
+            device.Filter.Apply(c);
         }, ct));
     }
 }

@@ -41,7 +41,7 @@ public static class DeploymentEndpoints
         var g = api.MapGroup("/deployment").WithTags("Software deployment").RequireModule(Modules.Deployment).RequireAuthorization(Permissions.DeployView);
 
         // ---- overview ---------------------------------------------------------------------------------------------
-        g.MapGet("/summary", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             var s = await AppControlStore.LoadSettingsAsync(ds, ct);
             await using var cmd = ds.CreateCommand("""
@@ -62,6 +62,7 @@ public static class DeploymentEndpoints
                        (SELECT count(*) FROM zentriq.asset_actions WHERE kind = 'deploy' AND status IN ('queued','sent','running')),
                        (SELECT count(*) FROM zentriq.asset_actions WHERE kind = 'deploy' AND status = 'failed' AND completed_at > now() - interval '7 days')
                 """);
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
             long L(int i) => r.GetInt64(i);

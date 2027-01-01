@@ -16,7 +16,7 @@ public static class ExperienceEndpoints
     {
         var g = api.MapGroup("/experience").WithTags("Device experience").RequireModule(Modules.Inventory).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/summary", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var json = await LicenseEndpoints.ScalarAsync(conn, """
@@ -46,11 +46,11 @@ public static class ExperienceEndpoints
                                count(DISTINCT asset_id) AS "devices", max(version) AS "version", max(at) AS "last"
                           FROM ev WHERE kind IN ('crash','hang') AND app IS NOT NULL GROUP BY lower(app) ORDER BY count(*) DESC LIMIT 15) t)
                 )::text
-                """, null, ct);
+                """, c => device.Filter.Apply(c), ct);
             return Results.Text(json ?? "{}", "application/json");
         });
 
-        g.MapGet("/devices", async (NpgsqlDataSource ds, string? rating, string? issue, string? q, CancellationToken ct) =>
+        g.MapGet("/devices", async (NpgsqlDataSource ds, string? rating, string? issue, string? q, DeviceQuery device, CancellationToken ct) =>
         {
             await using var conn = await ds.OpenConnectionAsync(ct);
             var json = await LicenseEndpoints.ScalarAsync(conn, """
@@ -73,6 +73,7 @@ public static class ExperienceEndpoints
                 c.Parameters.Add(new NpgsqlParameter("r", NpgsqlDbType.Text) { Value = rating is "good" or "fair" or "poor" ? rating : DBNull.Value });
                 c.Parameters.Add(new NpgsqlParameter("i", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(issue) || issue.Length > 30 ? DBNull.Value : issue });
                 c.Parameters.Add(new NpgsqlParameter("q", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(q) ? DBNull.Value : q.Trim() });
+                device.Filter.Apply(c);
             }, ct);
             return Results.Text(json ?? "[]", "application/json");
         });

@@ -220,7 +220,7 @@ public static class AssetActionEndpoints
     public static void MapActivityAndUninstallEndpoints(this RouteGroupBuilder api)
     {
         // Device activity log: every service start/stop/restart and software uninstall, newest first.
-        api.MapGet("/activity", async (NpgsqlDataSource ds, string? kind, string? status, string? q, Guid? assetId, int? page, int? pageSize, CancellationToken ct) =>
+        api.MapGet("/activity", async (NpgsqlDataSource ds, DeviceQuery device, string? kind, string? status, string? q, Guid? assetId, int? page, int? pageSize, CancellationToken ct) =>
         {
             var (p, ps) = Paging.Normalize(page, pageSize);
             const string where = """
@@ -238,6 +238,7 @@ public static class AssetActionEndpoints
             const string from = "FROM zentriq.asset_actions x JOIN zentriq.assets a ON a.id = x.asset_id LEFT JOIN zentriq.users u ON u.id = x.requested_by";
             await using var count = ds.CreateCommand($"SELECT count(*) {from} {where}");
             P(count);
+            device.Filter.Apply(count);
             var total = (long)(await count.ExecuteScalarAsync(ct))!;
             await using var cmd = ds.CreateCommand($"""
                 SELECT x.id, x.asset_id, a.hostname, host(a.primary_ip), x.channel, x.kind, x.target, CASE WHEN x.kind IN ('deploy','patch','script') THEN NULL ELSE x.argument END, x.operation, x.status, x.detail,
@@ -245,6 +246,7 @@ public static class AssetActionEndpoints
                   {from} {where} ORDER BY x.requested_at DESC LIMIT @lim OFFSET @off
                 """);
             P(cmd);
+            device.Filter.Apply(cmd);
             cmd.Parameters.AddWithValue("lim", ps);
             cmd.Parameters.AddWithValue("off", (p - 1) * ps);
             var items = new List<object>();

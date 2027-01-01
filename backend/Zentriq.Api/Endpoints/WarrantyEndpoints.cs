@@ -128,7 +128,7 @@ public static class WarrantyEndpoints
         });
 
         // Warranty expiry of IT assets in use or in stock: buckets, the next to end, and the dashboard highlight counts.
-        g.MapGet("/expiry", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/expiry", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
                 SELECT json_build_object(
@@ -146,6 +146,7 @@ public static class WarrantyEndpoints
                        ORDER BY v2.warranty_end LIMIT 8) x), '[]'::json))::text
                   FROM zentriq.v_asset_lifecycle WHERE stage IN ('in_use','in_stock')
                 """);
+            device.Filter.Apply(cmd);
             return Results.Text((string)(await cmd.ExecuteScalarAsync(ct))!, "application/json");
         });
     }

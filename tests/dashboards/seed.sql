@@ -1,4 +1,4 @@
--- Test data for the dashboard checks (tests/dashboards/server.py): an invented organisation with 420 devices. Never part of
+-- Test data for the dashboard checks (tests/dashboards/server.py): an invented organisation with 420 devices (tests/dashboards/scale.sql copies them for larger data). Never part of
 -- the product. The awkward cases are on purpose: unknown values, devices without an agent, offline and never connected
 -- agents, retired devices, findings on retired devices, scans that failed, licences that are missing, ended or not measured.
 SET search_path = zentriq, public;
@@ -104,3 +104,23 @@ INSERT INTO deployment_packages (name, version, platform, format, file_name, siz
 INSERT INTO deployment_jobs (package_id, operation) SELECT id, 'install' FROM deployment_packages;
 INSERT INTO kpi_snapshots (kpi, day, value) VALUES ('critical_vulns', current_date - 30, 131), ('security_score', current_date - 30, 79), ('patch_compliance', current_date - 30, 76.5) ON CONFLICT DO NOTHING;
 INSERT INTO exec_goals (kpi, target) VALUES ('patch_compliance', 95) ON CONFLICT DO NOTHING;
+
+-- Phase 3.1 ----------------------------------------------------------------------------------------------------------------
+-- A department and a location that are really called "Other"; more departments than the chart shows.
+INSERT INTO departments (name) VALUES ('Other'), ('Small team A'), ('Small team B');
+INSERT INTO locations (name) VALUES ('Other');
+UPDATE assets a SET department_id = (SELECT id FROM departments WHERE name = 'Other') FROM t WHERE t.id = a.id AND t.i % 12 = 5;
+UPDATE assets a SET department_id = (SELECT id FROM departments WHERE name = 'Small team A') FROM t WHERE t.id = a.id AND t.i % 60 = 1;
+UPDATE assets a SET department_id = (SELECT id FROM departments WHERE name = 'Small team B') FROM t WHERE t.id = a.id AND t.i % 90 = 2;
+UPDATE assets a SET location_id = (SELECT id FROM locations WHERE name = 'Other') FROM t WHERE t.id = a.id AND t.i % 29 = 4;
+-- USB: a policy for all devices (audit), and device groups with their own; some devices are in two groups (the strictest applies).
+INSERT INTO device_groups (name, department_ids) SELECT 'Example blocked', ARRAY[id] FROM departments WHERE name = 'Department 03';
+INSERT INTO device_groups (name, department_ids) SELECT 'Example read-only', array_agg(id) FROM departments WHERE name IN ('Department 03', 'Department 04');
+INSERT INTO device_groups (name, department_ids) SELECT 'Example off', array_agg(id) FROM departments WHERE name IN ('Department 04', 'Department 05');
+INSERT INTO secpack_policies (area, group_id, settings, updated_at) SELECT 'usb', id, CASE name WHEN 'Example blocked' THEN '{"mode": "block"}' WHEN 'Example read-only' THEN '{"mode": "readonly"}' ELSE '{"mode": "off"}' END::jsonb, now() - interval '3 days' FROM device_groups WHERE name LIKE 'Example %';
+-- Most devices fetched the current policies; some have an older one or none.
+UPDATE agent_registrations r SET secpack_revision = CASE WHEN t.i % 8 = 0 THEN 0 ELSE COALESCE((SELECT (value ->> 'revision')::bigint FROM system_settings WHERE key = 'securitypack.revision'), 1) END FROM t WHERE t.id = r.asset_id AND t.i % 10 <> 9;
+-- What devices reported since the policy: acted, could not act, and acted only before the policy (no proof).
+INSERT INTO usb_events (asset_id, at, kind) SELECT id, now() - CASE WHEN i % 5 = 1 THEN interval '9 days' ELSE interval '2 hours' END, CASE WHEN i % 5 = 2 THEN 'failed' WHEN i % 5 = 3 THEN 'readonly' ELSE 'blocked' END FROM t WHERE agent AND i % 5 BETWEEN 1 AND 3;
+-- Owners are typed by hand.
+UPDATE webapps SET owner = CASE right(name, 1) WHEN '1' THEN 'Ana Example' WHEN '2' THEN ' ana example ' WHEN '3' THEN 'Ben Example' WHEN '4' THEN 'ANA EXAMPLE' WHEN '5' THEN '   ' WHEN '6' THEN 'Cleo Example' END;

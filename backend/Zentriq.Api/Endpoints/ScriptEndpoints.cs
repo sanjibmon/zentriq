@@ -27,7 +27,7 @@ public static class ScriptEndpoints
     {
         var g = api.MapGroup("/scripts").WithTags("Scripts & remediation").RequireModule(Modules.Patch).RequireAuthorization(Permissions.ScriptsView);
 
-        g.MapGet("/summary", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await ScriptStore.EnsureBuiltInsAsync(ds, ct);
             await using var cmd = ds.CreateCommand($"""
@@ -41,6 +41,7 @@ public static class ScriptEndpoints
                        (SELECT count(*) FROM zentriq.agent_registrations WHERE status = 'active' AND '{ScriptStore.Capability}' = ANY(capabilities)),
                        (SELECT count(*) FROM zentriq.agent_registrations WHERE status = 'active' AND NOT ('{ScriptStore.Capability}' = ANY(capabilities)))
                 """);
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
             return Results.Ok(new

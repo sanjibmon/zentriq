@@ -23,7 +23,7 @@ public static class SecurityEndpoints
     {
         var g = api.MapGroup("/security").WithTags("Security configuration").RequireModule(Modules.Configuration).RequireAuthorization(Permissions.SecurityView);
 
-        g.MapGet("/overview", async (Guid? baselineId, NpgsqlDataSource ds, SecurityStore store, CancellationToken ct) =>
+        g.MapGet("/overview", async (Guid? baselineId, NpgsqlDataSource ds, SecurityStore store, DeviceQuery device, CancellationToken ct) =>
         {
             var baselines = await store.BaselinesAsync(enabledOnly: false, ct);
             var b = await ResolveBaselineAsync(ds, baselineId, ct);
@@ -33,6 +33,7 @@ public static class SecurityEndpoints
                 var list = new List<T>();
                 await using var c = new NpgsqlCommand(sql, conn);
                 c.Parameters.Add(new NpgsqlParameter("b", NpgsqlDbType.Uuid) { Value = (object?)b ?? DBNull.Value });
+                device.Filter.Apply(c);
                 await using var r = await c.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct)) list.Add(map(r));
                 return list;
@@ -70,7 +71,7 @@ public static class SecurityEndpoints
                 """, r => new { rule = r.GetString(0), title = r.IsDBNull(1) ? r.GetString(0) : r.GetString(1), severity = r.GetString(2), failing = r.GetInt64(3), assessed = r.GetInt64(4) });
             var worst = await Rows($"""
                 SELECT a.id, COALESCE(a.hostname, zentriq.asset_ipv4(a.id), host(a.primary_ip)), a.os_name, s.score, s.failed, s.failed_high, a.criticality
-                {Scores} AND s.score IS NOT NULL ORDER BY s.score, s.failed_high DESC LIMIT 10
+                {Scores} AND s.score IS NOT NULL ORDER BY s.score, s.failed_high DESC, 2 LIMIT 10
                 """, r => new { assetId = r.GetGuid(0), hostname = r.IsDBNull(1) ? null : r.GetString(1), os = r.IsDBNull(2) ? null : r.GetString(2), score = r.GetInt32(3), failed = r.GetInt32(4), failedHigh = r.GetInt32(5), criticality = r.GetString(6) });
             var distribution = await Rows($"""
                 SELECT bucket, count(*) FROM (SELECT CASE WHEN s.score >= 90 THEN '90–100' WHEN s.score >= 70 THEN '70–89' WHEN s.score >= 50 THEN '50–69' ELSE '0–49' END AS bucket {Scores} AND s.score IS NOT NULL) q
@@ -85,6 +86,8 @@ public static class SecurityEndpoints
             await using (var lc = new NpgsqlCommand("SELECT value #>> '{}' FROM zentriq.system_settings WHERE key = 'security.last_evaluation'", conn))
                 if (await lc.ExecuteScalarAsync(ct) is string s && DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var lv)) last = lv;
             var exceptions = (await Rows("SELECT count(*) FROM zentriq.sec_exceptions WHERE expires_at IS NULL OR expires_at > now()", r => r.GetInt64(0)))[0];
+            // The daily history is for the whole organisation; it is not shown for a part of the devices.
+            if (device.Filter.Active) trend.Clear();
             return Results.Ok(new
             {
                 baselineId = b, baselines = baselines.Select(x => new { x.Id, x.Name }),
@@ -125,7 +128,7 @@ public static class SecurityEndpoints
             });
         });
 
-        g.MapGet("/rules/{id}", async (string id, Guid? baselineId, string? status, NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/rules/{id}", async (string id, Guid? baselineId, string? status, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             if (SecurityRules.Find(id) is not { } rule) return Results.NotFound();
             var b = await ResolveBaselineAsync(ds, baselineId, ct);
@@ -140,6 +143,7 @@ public static class SecurityEndpoints
                 cmd.Parameters.Add(new NpgsqlParameter("b", NpgsqlDbType.Uuid) { Value = (object?)b ?? DBNull.Value });
                 cmd.Parameters.AddWithValue("r", rule.Id);
                 cmd.Parameters.Add(new NpgsqlParameter("s", NpgsqlDbType.Text) { Value = status is "pass" or "fail" or "unknown" or "exempt" ? status : DBNull.Value });
+                device.Filter.Apply(cmd);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct))
                     devices.Add(new
@@ -157,7 +161,7 @@ public static class SecurityEndpoints
             });
         });
 
-        g.MapGet("/devices", async (Guid? baselineId, string? q, string? sort, string? state, int? page, int? pageSize, NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/devices", async (Guid? baselineId, string? q, string? sort, string? state, int? page, int? pageSize, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             var b = await ResolveBaselineAsync(ds, baselineId, ct);
             var (p, ps) = Paging.Normalize(page, pageSize);
@@ -183,6 +187,7 @@ public static class SecurityEndpoints
             cmd.Parameters.AddWithValue("o", (p - 1) * ps);
             var items = new List<object>();
             long total = 0;
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {

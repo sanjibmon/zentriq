@@ -15,7 +15,7 @@ or field is removed or renamed. The daily snapshots (proposal 4) need a new tabl
 | --- | --- | --- | --- |
 | 1 | Filters | No dashboard API accepts device filters except the software list (department, location, platform). Each API has its own SQL. | Implement, see section 2 |
 | 2 | Devices with a security problem | The data is there: findings, baseline scores, missing updates, inventory and local administrators. No API counts different devices across them. | Implement, new read-only API |
-| 3 | USB coverage | Policies are stored for all devices and for device groups; the strictest group policy wins. Each agent confirms the policy revision it has applied (`agent_registrations.secpack_revision`). | Implement from these two sources |
+| 3 | USB coverage | Policies are stored for all devices and for device groups; the strictest group policy wins. `agent_registrations.secpack_revision` shows which policy revision a device has **fetched**; it does not prove that the device applied it. Evidence of enforcement is only in the USB events that devices report (`blocked`, `readonly`, `allowed`, `failed`). | Implement, with "received" and "enforced" kept apart |
 | 4 | Daily asset snapshots | `kpi_snapshots` stores one value per figure and day for the whole organisation. It has no columns for department, location or category. | Design only: a new table is better. **Corrects the Phase 3 report,** which proposed the existing table |
 | 5 | "Other" | Confirmed, and worse than reported: see section 3 | Fix |
 | 6 | SaaS by owner | `webapps.owner` is free text. The list API cannot filter by owner. | Implement, compared without regard to case and outer spaces |
@@ -53,7 +53,9 @@ Three separate errors:
 *Unassigned* (no department) is counted correctly and is never part of Other, unless it is not among the 12 largest. A department that is really
 called "Unassigned" would be added to it. The data itself is correct: no asset has to be changed. The correction is in the query only.
 
-The same list code serves operating systems and manufacturers, where the cut is 7 in both places; these are correct today.
+The same list code serves operating systems and manufacturers, where the cut is 7 in both places. The second error exists there too: devices whose
+system is unknown are shown as "Other" in the operating system chart, and the list behind it is empty. *(Corrected during the work: the first version of
+this assessment called operating systems correct. The comparison of old and new server answers showed the error.)*
 
 ## 4. Dashboards and their APIs
 

@@ -71,6 +71,13 @@ public static class WebAppEndpoints
                   'byStatus', (SELECT COALESCE(jsonb_object_agg(status, n), '{}') FROM (SELECT status, count(*) n FROM zentriq.webapps GROUP BY 1) x),
                   'byCategory', (SELECT COALESCE(jsonb_agg(jsonb_build_object('name', category, 'count', n) ORDER BY n DESC), '[]') FROM (SELECT category, count(*) n FROM zentriq.webapps GROUP BY 1 ORDER BY 2 DESC LIMIT 10) x),
                   'sso', (SELECT count(*) FROM zentriq.webapps WHERE sso),
+                  -- Owners are typed by hand: compared without regard to case and outer spaces. Each app has one owner or none.
+                  'owners', (SELECT count(DISTINCT lower(btrim(owner))) FROM zentriq.webapps WHERE btrim(owner) <> ''),
+                  'withoutOwner', (SELECT count(*) FROM zentriq.webapps WHERE COALESCE(btrim(owner), '') = ''),
+                  'byOwner', (SELECT COALESCE(jsonb_agg(jsonb_build_object('owner', x.owner, 'apps', x.apps, 'inUse30d', x.used) ORDER BY x.apps DESC, lower(x.owner)), '[]') FROM (
+                              SELECT min(btrim(w.owner)) AS owner, count(*) AS apps,
+                                     count(*) FILTER (WHERE EXISTS (SELECT 1 FROM zentriq.webapp_usage u WHERE u.app_id = w.id AND u.last_seen > now() - interval '30 days')) AS used
+                                FROM zentriq.webapps w WHERE btrim(w.owner) <> '' GROUP BY lower(btrim(w.owner))) x),
                   'new30d', (SELECT count(*) FROM zentriq.webapps WHERE COALESCE(first_seen_at, created_at) > now() - interval '30 days'),
                   'inUse30d', (SELECT count(DISTINCT app_id) FROM zentriq.webapp_usage WHERE last_seen > now() - interval '30 days'),
                   'unsanctionedInUse', (SELECT count(DISTINCT w.id) FROM zentriq.webapps w JOIN zentriq.webapp_usage u ON u.app_id = w.id AND u.last_seen > now() - interval '7 days'
@@ -98,7 +105,7 @@ public static class WebAppEndpoints
             return Results.Text(json ?? "{}", "application/json");
         });
 
-        g.MapGet("", async (NpgsqlDataSource ds, string? status, string? category, string? q, string? filter, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, string? status, string? category, string? q, string? filter, string? owner, CancellationToken ct) =>
         {
             var settings = await LicenseSettings.LoadAsync(ds, ct);
             await using var conn = await ds.OpenConnectionAsync(ct);
@@ -107,13 +114,14 @@ public static class WebAppEndpoints
                 SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t."users30d" DESC, t."accounts" DESC, lower(t."name")), '[]')::text FROM ({{AppSelect}}
                  WHERE (@st::text IS NULL OR w.status = @st) AND (@cat::text IS NULL OR w.category = @cat)
                    AND (@q::text IS NULL OR w.name ILIKE '%' || @q || '%' OR w.vendor ILIKE '%' || @q || '%' OR w.owner ILIKE '%' || @q || '%' OR array_to_string(w.domains, ' ') ILIKE '%' || @q || '%')
+                   AND (@own::text IS NULL OR lower(btrim(w.owner)) = lower(btrim(@own)))
                  LIMIT 3000) t
-                 WHERE (@f::text IS NULL OR (@f = 'inuse' AND t."devices30d" > 0) OR (@f = 'orphaned' AND t."orphaned" > 0) OR (@f = 'inactive' AND t."inactive" > 0)
+                 WHERE (@f::text IS NULL OR (@f = 'noowner' AND COALESCE(btrim(t."owner"), '') = '') OR (@f = 'inuse' AND t."devices30d" > 0) OR (@f = 'orphaned' AND t."orphaned" > 0) OR (@f = 'inactive' AND t."inactive" > 0)
                         OR (@f = 'sso' AND t."sso") OR (@f = 'shadow' AND t."status" IN ('review','unsanctioned','blocked') AND t."devices30d" > 0))
                 """, c =>
             {
                 c.Parameters.AddWithValue("days", settings.InactiveDays);
-                c.Parameters.Add(T("st", status)); c.Parameters.Add(T("cat", category)); c.Parameters.Add(T("f", filter));
+                c.Parameters.Add(T("st", status)); c.Parameters.Add(T("cat", category)); c.Parameters.Add(T("f", filter)); c.Parameters.Add(T("own", string.IsNullOrWhiteSpace(owner) ? null : owner));
                 c.Parameters.Add(T("q", string.IsNullOrWhiteSpace(q) ? null : q.Trim().Replace("%", "")));
             }, ct);
             return Results.Text(json ?? "[]", "application/json");

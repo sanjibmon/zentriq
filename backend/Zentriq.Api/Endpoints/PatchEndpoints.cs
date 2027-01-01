@@ -30,7 +30,7 @@ public static class PatchEndpoints
     {
         var g = api.MapGroup("/patches").WithTags("Patch management").RequireModule(Modules.Patch).RequireAuthorization(Permissions.PatchView);
 
-        g.MapGet("/summary", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($"""
                 WITH dev AS (
@@ -61,6 +61,7 @@ public static class PatchEndpoints
                        (SELECT count(DISTINCT p.id) FROM zentriq.patches p JOIN zentriq.asset_patches ap ON ap.patch_id = p.id AND ap.state IN ('missing','failed') WHERE p.kind = 'microsoft'),
                        (SELECT count(DISTINCT p.id) FROM zentriq.patches p JOIN zentriq.asset_patches ap ON ap.patch_id = p.id AND ap.state IN ('missing','failed') WHERE p.kind = 'thirdparty')
                 """);
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
             var settings = await PatchStore.SettingsAsync(ds, ct);
@@ -143,7 +144,7 @@ public static class PatchEndpoints
         }).RequireAuthorization(Permissions.PatchApprove);
 
         // ---- devices ------------------------------------------------------------------------------------------------
-        g.MapGet("/devices", async (NpgsqlDataSource ds, string? q, string? state, CancellationToken ct) =>
+        g.MapGet("/devices", async (NpgsqlDataSource ds, string? q, string? state, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($"""
                 SELECT a.id, COALESCE(a.hostname, host(a.primary_ip)), a.os_name, r.platform, COALESCE('{PatchStore.Capability}' = ANY(r.capabilities), false), r.last_checkin_at,
@@ -160,7 +161,7 @@ public static class PatchEndpoints
                   LEFT JOIN zentriq.asset_patches ap ON ap.asset_id = a.id
                   LEFT JOIN zentriq.patches p ON p.id = ap.patch_id
                  WHERE a.status = 'active' AND (@q = '' OR a.hostname ILIKE '%' || @q || '%')
-                 GROUP BY a.id, r.platform, r.capabilities, r.last_checkin_at, s.asset_id
+                 GROUP BY a.id, a.hostname, a.primary_ip, a.os_name, r.platform, r.capabilities, r.last_checkin_at, s.asset_id, s.scanned_at, s.ok, s.message, s.source, s.reboot_pending
                 HAVING (@st = '' OR (@st = 'missing' AND count(ap.patch_id) FILTER (WHERE ap.state IN ('missing','failed')) > 0)
                         OR (@st = 'urgent' AND count(ap.patch_id) FILTER (WHERE ap.state IN ('missing','failed') AND (p.classification IN ('critical','security') OR p.severity IN ('critical','important'))) > 0)
                         OR (@st = 'uptodate' AND s.ok AND count(ap.patch_id) FILTER (WHERE ap.state IN ('missing','failed')) = 0)
@@ -174,6 +175,7 @@ public static class PatchEndpoints
             cmd.Parameters.AddWithValue("q", (q ?? "").Trim());
             cmd.Parameters.AddWithValue("st", state ?? "");
             var list = new List<object>();
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 list.Add(new

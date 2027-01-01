@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Npgsql;
 using NpgsqlTypes;
+using Zentriq.Infrastructure.Inventory;
 
 namespace Zentriq.Infrastructure.Identity;
 
@@ -58,10 +59,11 @@ public static class ReconciliationStore
     };
 
     /// <summary>The four scores of the given assets (or of every active asset when <paramref name="ids"/> is null).</summary>
-    public static async Task<Dictionary<Guid, AssetScoreSet>> ScoresAsync(NpgsqlConnection conn, Guid[]? ids, CancellationToken ct)
+    public static async Task<Dictionary<Guid, AssetScoreSet>> ScoresAsync(NpgsqlConnection conn, Guid[]? ids, CancellationToken ct, DeviceFilter? filter = null)
     {
         await using var cmd = new NpgsqlCommand(ScoreSql + (ids is null ? " WHERE a.status = 'active'" : " WHERE a.id = ANY(@ids)"), conn);
         if (ids is not null) cmd.Parameters.AddWithValue("ids", ids);
+        (filter ?? DeviceFilter.None).Apply(cmd);
         var map = new Dictionary<Guid, AssetScoreSet>();
         var now = DateTimeOffset.UtcNow;
         await using var r = await cmd.ExecuteReaderAsync(ct);
@@ -72,7 +74,7 @@ public static class ReconciliationStore
     // ---- reconciliation dashboard --------------------------------------------------------------------------------
 
     /// <summary>Counts for the dashboard tiles.</summary>
-    public static async Task<Dictionary<string, long>> SummaryAsync(NpgsqlConnection conn, int days, int staleDays, CancellationToken ct)
+    public static async Task<Dictionary<string, long>> SummaryAsync(NpgsqlConnection conn, int days, int staleDays, CancellationToken ct, DeviceFilter? filter = null)
     {
         await using var cmd = new NpgsqlCommand("""
             SELECT
@@ -93,6 +95,7 @@ public static class ReconciliationStore
             """, conn);
         cmd.Parameters.AddWithValue("d", days);
         cmd.Parameters.AddWithValue("s", staleDays);
+        (filter ?? DeviceFilter.None).Apply(cmd);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
         return new()
@@ -103,7 +106,7 @@ public static class ReconciliationStore
     }
 
     /// <summary>One list of the dashboard as JSON rows (asset, what happened, when, scores).</summary>
-    public static async Task<List<JsonElement>> ListAsync(NpgsqlConnection conn, string list, int days, int staleDays, int limit, CancellationToken ct)
+    public static async Task<List<JsonElement>> ListAsync(NpgsqlConnection conn, string list, int days, int staleDays, int limit, CancellationToken ct, DeviceFilter? filter = null)
     {
         var where = list switch
         {
@@ -139,6 +142,7 @@ public static class ReconciliationStore
         cmd.Parameters.AddWithValue("d", days);
         cmd.Parameters.AddWithValue("s", staleDays);
         cmd.Parameters.AddWithValue("l", limit);
+        (filter ?? DeviceFilter.None).Apply(cmd);
         var rows = new List<JsonElement>();
         await using (var r = await cmd.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct)) rows.Add(JsonDocument.Parse(r.GetString(0)).RootElement.Clone());
@@ -161,7 +165,7 @@ public static class ReconciliationStore
         """;
 
     /// <summary>Reviews with both records side by side (newest first).</summary>
-    public static async Task<List<JsonElement>> ReviewsAsync(NpgsqlConnection conn, string status, long? id, int limit, CancellationToken ct)
+    public static async Task<List<JsonElement>> ReviewsAsync(NpgsqlConnection conn, string status, long? id, int limit, CancellationToken ct, DeviceFilter? filter = null)
     {
         await using var cmd = new NpgsqlCommand($$"""
             SELECT jsonb_build_object('id', v.id, 'kind', v.kind, 'status', v.status, 'reason', v.reason, 'evidence', v.evidence, 'source', v.source,
@@ -176,6 +180,8 @@ public static class ReconciliationStore
         cmd.Parameters.AddWithValue("st", status);
         cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = (object?)id ?? DBNull.Value });
         cmd.Parameters.AddWithValue("l", limit);
+        // Only the list of reviews is limited; the other record of a pair is always shown.
+        if (filter is { Active: true }) { cmd.CommandText = cmd.CommandText.Replace("FROM zentriq.assets a1", "FROM ONLY zentriq.assets a1").Replace("FROM zentriq.assets a2", "FROM ONLY zentriq.assets a2"); filter.Apply(cmd); }
         var rows = new List<JsonElement>();
         await using (var r = await cmd.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct)) rows.Add(JsonDocument.Parse(r.GetString(0)).RootElement.Clone());

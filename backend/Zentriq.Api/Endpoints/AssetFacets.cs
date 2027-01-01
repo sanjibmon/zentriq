@@ -20,6 +20,10 @@ public static class AssetFacets
     private const string MinFree = "(SELECT min((v ->> 'freeBytes')::numeric / NULLIF((v ->> 'sizeBytes')::numeric, 0)) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(d.document #> '{hardware,volumes}') = 'array' THEN d.document #> '{hardware,volumes}' ELSE '[]' END) v WHERE (v ->> 'sizeBytes')::numeric > 0 AND v ->> 'freeBytes' IS NOT NULL)";
     private static string YesNo(string path) => $"CASE WHEN d.asset_id IS NULL OR a.os_family IS DISTINCT FROM 'windows' THEN NULL WHEN d.document #>> '{path}' = 'true' THEN 'yes' WHEN d.document #>> '{path}' = 'false' THEN 'no' ELSE 'unknown' END";
 
+    /// <summary>Charts that show only the largest values and sum the others: how many values they show. The list behind
+    /// the sum uses the same number, so figure and list agree (phase 3.1; before, the list always used 7).</summary>
+    public static readonly IReadOnlyDictionary<string, int> Top = new Dictionary<string, int> { ["os"] = 7, ["vendor"] = 7, ["department"] = 12, ["location"] = 12 };
+
     public static readonly IReadOnlyDictionary<string, string> Expr = new Dictionary<string, string>
     {
         ["category"] = "a.category",

@@ -197,6 +197,7 @@ api.MapDiscoveryEndpoints();
 api.MapJobEndpoints();
 api.MapDashboardEndpoints();
 api.MapOverviewEndpoints();
+api.MapDashboardInsightEndpoints();
 api.MapLicensingEndpoints();
 api.MapUserEndpoints();
 api.MapRoleEndpoints();

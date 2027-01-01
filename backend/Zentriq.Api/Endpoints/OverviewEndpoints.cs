@@ -1,13 +1,19 @@
 using Npgsql;
 using Zentriq.Api.Infrastructure;
 using Zentriq.Domain;
+using Zentriq.Infrastructure.Inventory;
 
 namespace Zentriq.Api.Endpoints;
 
 /// <summary>Everything the home dashboard draws, computed in one round of read-only queries.</summary>
 public static class OverviewEndpoints
 {
-    public sealed record KeyCount(string Key, long Count);
+    public sealed record KeyCount(string Key, long Count)
+    {
+        /// <summary>The sum of the values after the largest ones, not a value that is called "Other" (phase 3.1).</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Rest { get; init; }
+    }
     public sealed record Posture(string Key, long Yes, long No, long Unknown) { public string? Facet { get; init; } }
     public sealed record DayPoint(DateOnly Day, long New, long Total);
 
@@ -16,21 +22,30 @@ public static class OverviewEndpoints
 
     public static void MapOverviewEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/dashboard/overview", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        api.MapGet("/dashboard/overview", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
+            DeviceFilter f = device;
             await using var conn = await ds.OpenConnectionAsync(ct);
 
             async Task<List<KeyCount>> Counts(string sql)
             {
                 var list = new List<KeyCount>();
+                await using var cmd = f.Apply(new NpgsqlCommand(sql, conn));
+                await using var r = await cmd.ExecuteReaderAsync(ct);
+                while (await r.ReadAsync(ct)) list.Add(new KeyCount(r.IsDBNull(0) ? "unknown" : r.GetString(0), r.GetInt64(1)) { Rest = r.FieldCount > 2 && r.GetBoolean(2) });
+                return list;
+            }
+            async Task<List<KeyCount>> Unfiltered(string sql)
+            {
+                var list = new List<KeyCount>();
                 await using var cmd = new NpgsqlCommand(sql, conn);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
-                while (await r.ReadAsync(ct)) list.Add(new KeyCount(r.IsDBNull(0) ? "unknown" : r.GetString(0), r.GetInt64(1)));
+                while (await r.ReadAsync(ct)) list.Add(new KeyCount(r.GetString(0), r.GetInt64(1)));
                 return list;
             }
             async Task<long> Scalar(string sql)
             {
-                await using var cmd = new NpgsqlCommand(sql, conn);
+                await using var cmd = f.Apply(new NpgsqlCommand(sql, conn));
                 return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct) ?? 0L);
             }
 
@@ -60,19 +75,20 @@ public static class OverviewEndpoints
                     """),
             };
 
-            async Task<List<KeyCount>> Facet(string facet, int top = 0)
+            async Task<List<KeyCount>> Facet(string facet)
             {
+                var top = AssetFacets.Top.GetValueOrDefault(facet);
                 var expr = AssetFacets.Expr[facet];
                 var sql = $"SELECT {expr} AS k, count(*) {AssetFacets.From} WHERE a.status = 'active' AND {expr} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1";
                 if (top > 0)
-                    sql = $"SELECT CASE WHEN rn <= {top} THEN k ELSE 'Other' END, sum(n)::bigint FROM (SELECT k, n, row_number() OVER (ORDER BY n DESC, k) rn FROM ({sql.Replace("count(*)", "count(*) AS n")}) t0) t GROUP BY 1 ORDER BY 2 DESC";
+                    // The rest is a row of its own: a department that is really called "Other" stays apart from it.
+                    sql = $"SELECT CASE WHEN rn <= {top} THEN k ELSE 'Other' END, sum(n)::bigint, rn > {top} FROM (SELECT k, n, row_number() OVER (ORDER BY n DESC, k) rn FROM ({sql.Replace("count(*)", "count(*) AS n")}) t0) t GROUP BY 1, 3 ORDER BY 2 DESC, 3, 1";
                 return await Counts(sql);
             }
 
             var facets = new Dictionary<string, List<KeyCount>>();
-            foreach (var (f, top) in new[] { ("category", 0), ("os", 7), ("inventory", 0), ("type", 0), ("vendor", 7), ("coverage", 0), ("health", 0), ("seen", 0),
-                                             ("ram", 0), ("cores", 0), ("cpu", 0), ("disk", 0), ("free", 0), ("criticality", 0), ("department", 12), ("location", 12) })
-                facets[f] = await Facet(f, top);
+            foreach (var name in new[] { "category", "os", "inventory", "type", "vendor", "coverage", "health", "seen", "ram", "cores", "cpu", "disk", "free", "criticality", "department", "location" })
+                facets[name] = await Facet(name);
             var byCategory = facets["category"];
             var byOs = facets["os"];
             var byInventory = facets["inventory"];
@@ -86,7 +102,8 @@ public static class OverviewEndpoints
                 SELECT min(s.name), count(DISTINCT s.asset_id) FROM zentriq.software_inventory s JOIN zentriq.assets a ON a.id = s.asset_id
                  WHERE a.status = 'active' GROUP BY lower(s.name) ORDER BY 2 DESC, 1 LIMIT 10
                 """);
-            var scanResults = await Counts("""
+            // Scans examine addresses, not devices: these figures are never limited by the device filter.
+            var scanResults = await Unfiltered("""
                 SELECT r.status, count(*) FROM zentriq.scan_results r JOIN zentriq.discovery_scans s ON s.id = r.scan_id
                  WHERE s.created_at > now() - interval '30 days' AND r.status <> 'unreachable' GROUP BY 1 ORDER BY 2 DESC
                 """);
@@ -105,11 +122,11 @@ public static class OverviewEndpoints
                 kpi[$"offline{days}"] = await Scalar($"SELECT count(*) {AssetFacets.From} WHERE a.status = 'active' AND {AssetFacets.OfflineDays} >= {days}");
 
             var trend = new List<DayPoint>();
-            await using (var cmd = new NpgsqlCommand("""
+            await using (var cmd = f.Apply(new NpgsqlCommand("""
                 SELECT d::date, (SELECT count(*) FROM zentriq.assets a WHERE a.first_seen_at::date = d::date),
                        (SELECT count(*) FROM zentriq.assets a WHERE a.first_seen_at < d::date + 1 AND (a.status = 'active' OR a.retired_at >= d::date + 1))
                   FROM generate_series(current_date - 29, current_date, interval '1 day') d ORDER BY 1
-                """, conn))
+                """, conn)))
             await using (var r = await cmd.ExecuteReaderAsync(ct))
                 while (await r.ReadAsync(ct)) trend.Add(new DayPoint(DateOnly.FromDateTime(r.GetDateTime(0)), r.GetInt64(1), r.GetInt64(2)));
 

@@ -31,15 +31,17 @@ public static class ExecutiveEndpoints
     {
         var g = api.MapGroup("/executive").WithTags("Executive summary").RequireModule(Modules.Dashboards).RequireAuthorization(Permissions.DashboardView);
 
-        g.MapGet("", async (NpgsqlDataSource ds, RequestContext rc, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, DeviceQuery device, RequestContext rc, CancellationToken ct) =>
         {
             var status = await rc.LicenseAsync(ct);
             var defs = ExecutiveSummary.All.Where(d => status.ModuleEnabled(d.Module) && rc.Has(d.Permission)).ToList();
             await using var conn = await ds.OpenConnectionAsync(ct);
-            var values = await ExecutiveSummary.MeasureAsync(conn, defs, ct);
+            var values = await ExecutiveSummary.MeasureAsync(conn, defs, ct, device);
             var scoped = rc.Scoped;
-            Dictionary<string, Goal> goals = scoped ? new() : await ExecutiveSummary.GoalsAsync(conn, ct);
-            Dictionary<string, ExecutiveSummary.Trend> trends = scoped ? new() : await ExecutiveSummary.TrendsAsync(conn, ct);
+            // Goals and recorded values are for the whole organisation: they say nothing about a part of the devices.
+            var part = scoped || device.Filter.Active;
+            Dictionary<string, Goal> goals = part ? new() : await ExecutiveSummary.GoalsAsync(conn, ct);
+            Dictionary<string, ExecutiveSummary.Trend> trends = part ? new() : await ExecutiveSummary.TrendsAsync(conn, ct);
             var today = DateOnly.FromDateTime(DateTime.Now);
             var kpis = defs.Select(d =>
             {

@@ -1,3 +1,5 @@
+using Zentriq.Infrastructure.SecurityPack;
+using Zentriq.Infrastructure.Security;
 using Zentriq.Infrastructure.Inventory;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +64,8 @@ public static class AssetEndpoints
     {
         var g = api.MapGroup("/assets").WithTags("Assets").RequireModule(Modules.Inventory);
 
-        g.MapGet("", async (ZentriqDbContext db, NpgsqlDataSource ds, string? q, string? category, string? deviceType, string? department, string? location, string? status, string? agent, string? inventory, string? facet, string? value, int? offlineDays, string? sort, string? dir, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("", async (ZentriqDbContext db, NpgsqlDataSource ds, string? q, string? category, string? deviceType, string? department, string? location, string? status, string? agent, string? inventory, string? facet, string? value, bool? rest, int? offlineDays,
+            string? securityProblem, string? usbPolicy, DeviceQuery device, RequestContext rc, string? sort, string? dir, int? page, int? pageSize, CancellationToken ct) =>
         {
             var (p, ps) = Paging.Normalize(page, pageSize);
             var query = db.Assets.AsNoTracking().AsQueryable();
@@ -94,16 +97,42 @@ public static class AssetEndpoints
             }
             if (!string.IsNullOrEmpty(facet) && AssetFacets.Expr.TryGetValue(facet, out var fexpr) && value is not null)
             {
-                // Same expression as the dashboard chart that was clicked; "Other" is the remainder of a top-N chart.
-                var sql = value == "Other" && facet is "os" or "vendor" or "cpu" or "department" or "location"
-                    ? $"SELECT a.id AS \"Value\" {AssetFacets.From} WHERE {fexpr} IS NOT NULL AND {fexpr} NOT IN (SELECT k FROM (SELECT {fexpr} AS k, count(*) AS n {AssetFacets.From} WHERE a.status = 'active' AND {fexpr} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 7) t)"
-                    : $"SELECT a.id AS \"Value\" {AssetFacets.From} WHERE {fexpr} = @v";
-                var facetIds = await IdsAsync(ds, sql, ct, new NpgsqlParameter("v", value));
+                // Same expression as the dashboard chart that was clicked. "Other" is the sum of the values after the largest ones
+                // (rest=true), or a value that is really called so (rest=false). Links without rest mean both, as before.
+                var top = AssetFacets.Top.GetValueOrDefault(facet);
+                var sql = value == "Other" && top > 0 && rest != false
+                    ? $"SELECT a.id {AssetFacets.From} WHERE a.status = 'active' AND {fexpr} IS NOT NULL AND ({(rest is null ? $"{fexpr} = @v OR " : "")}{fexpr} NOT IN (SELECT k FROM (SELECT {fexpr} AS k, count(*) AS n {AssetFacets.From} WHERE a.status = 'active' AND {fexpr} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT {top}) t))"
+                    : $"SELECT a.id {AssetFacets.From} WHERE {fexpr} = @v";
+                // The largest values are those among the filtered devices, as in the chart.
+                var facetIds = await IdsAsync(ds, sql, ct, device, new NpgsqlParameter("v", value));
                 query = query.Where(a => facetIds.Contains(a.Id));
+            }
+            if (device.Filter.Active)
+            {
+                var filtered = await IdsAsync(ds, "SELECT a.id FROM zentriq.assets a", ct, device);
+                query = query.Where(a => filtered.Contains(a.Id));
+            }
+            // Devices with a security problem, and devices by USB policy: the devices behind the dashboard figures (phase 3.1).
+            if (!string.IsNullOrEmpty(securityProblem))
+            {
+                var allowed = await DashboardInsightEndpoints.ReasonsAsync(rc, ct);
+                if (securityProblem != "any" && SecurityProblems.Find(securityProblem) is null) return Validation.Problem("securityProblem", "Unknown security problem.");
+                var reasons = allowed.Where(r => securityProblem == "any" || r.Key == securityProblem).ToList();
+                if (reasons.Count == 0) return Results.Problem(statusCode: 403, title: "Your role or license does not include this security area.");
+                var ids = await IdsAsync(ds, SecurityProblems.DevicesSql(reasons), ct, device);
+                query = query.Where(a => ids.Contains(a.Id));
+            }
+            if (!string.IsNullOrEmpty(usbPolicy))
+            {
+                if (!UsbCoverage.States.Contains(usbPolicy)) return Validation.Problem("usbPolicy", "Unknown USB policy state.");
+                if (!rc.Has(Permissions.DeviceControlView) || !(await rc.LicenseAsync(ct)).ModuleEnabled(Modules.SecurityPack))
+                    return Results.Problem(statusCode: 403, title: "Your role or license does not include USB device control.");
+                var ids = await IdsAsync(ds, UsbCoverage.DevicesSql, ct, device, new NpgsqlParameter("state", usbPolicy));
+                query = query.Where(a => ids.Contains(a.Id));
             }
             if (offlineDays is > 0)
             {
-                var offIds = await IdsAsync(ds, $"SELECT a.id {AssetFacets.From} WHERE {AssetFacets.OfflineDays} >= @d", ct, new NpgsqlParameter("d", offlineDays.Value));
+                var offIds = await IdsAsync(ds, $"SELECT a.id {AssetFacets.From} WHERE {AssetFacets.OfflineDays} >= @d", ct, null, new NpgsqlParameter("d", offlineDays.Value));
                 query = query.Where(a => offIds.Contains(a.Id));
             }
             if (inventory is "success" or "not_collected" or "failed" or "unavailable") query = query.Where(a => a.InventoryStatus == inventory);
@@ -339,10 +368,11 @@ public static class AssetEndpoints
         }).RequireAuthorization(Permissions.AssetsView);
     }
 
-    private static async Task<List<Guid>> IdsAsync(NpgsqlDataSource ds, string sql, CancellationToken ct, params NpgsqlParameter[] ps)
+    private static async Task<List<Guid>> IdsAsync(NpgsqlDataSource ds, string sql, CancellationToken ct, DeviceFilter? filter = null, params NpgsqlParameter[] ps)
     {
         await using var cmd = ds.CreateCommand(sql);
         cmd.Parameters.AddRange(ps);
+        (filter ?? DeviceFilter.None).Apply(cmd);
         var ids = new List<Guid>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) ids.Add(r.GetGuid(0));

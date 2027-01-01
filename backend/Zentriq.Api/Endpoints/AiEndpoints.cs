@@ -67,7 +67,7 @@ public static class AiEndpoints
     {
         var g = api.MapGroup("/ai").WithTags("AI Tools").RequireModule(Modules.Inventory);
 
-        g.MapGet("/summary", async (HttpRequest req, NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (HttpRequest req, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($$"""
                 WITH d AS (SELECT d.*, a.hostname FROM zentriq.ai_detections d JOIN zentriq.assets a ON a.id = d.asset_id WHERE {{Filter}})
@@ -94,6 +94,7 @@ public static class AiEndpoints
                   'catalogVersion', @cv,
                   'signatures', @sc)
                 """);
+            device.Filter.Apply(cmd);
             Bind(cmd, req);
             var catalog = await AiStore.CatalogAsync(ds, ct);
             cmd.Parameters.AddWithValue("cv", catalog.CatalogVersion);
@@ -101,7 +102,7 @@ public static class AiEndpoints
             return await Json(cmd, ct);
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/detections", async (HttpRequest req, NpgsqlDataSource ds, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("/detections", async (HttpRequest req, NpgsqlDataSource ds, int? page, int? pageSize, DeviceQuery device, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             await using var cmd = ds.CreateCommand($$"""
@@ -120,6 +121,7 @@ public static class AiEndpoints
                        'models', models, 'endpoints', endpoints, 'firstSeen', first_seen, 'lastSeen', last_seen, 'lastChanged', last_changed) AS x
                        FROM d ORDER BY (running OR execution_observed) DESC, last_seen DESC, lower(name) LIMIT @l OFFSET @o) s), '[]'))
                 """);
+            device.Filter.Apply(cmd);
             Bind(cmd, req);
             cmd.Parameters.AddWithValue("p", p);
             cmd.Parameters.AddWithValue("l", size);
@@ -127,7 +129,7 @@ public static class AiEndpoints
             return await Json(cmd, ct);
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/applications", async (HttpRequest req, NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/applications", async (HttpRequest req, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($$"""
                 WITH d AS (SELECT d.* FROM zentriq.ai_detections d JOIN zentriq.assets a ON a.id = d.asset_id WHERE {{Filter}})
@@ -141,6 +143,7 @@ public static class AiEndpoints
                     'confidence', round(avg(confidence)), 'firstSeen', min(first_seen), 'lastSeen', max(last_seen)) AS x
                     FROM d GROUP BY signature_key) s
                 """);
+            device.Filter.Apply(cmd);
             Bind(cmd, req);
             return await Json(cmd, ct);
         }).RequireAuthorization(Permissions.AssetsView);

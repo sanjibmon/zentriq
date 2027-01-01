@@ -17,13 +17,13 @@ public static class ReconciliationEndpoints
     {
         var r = api.MapGroup("/reconciliation").WithTags("Reconciliation").RequireModule(Modules.Inventory);
 
-        r.MapGet("/summary", async (int? days, int? staleDays, NpgsqlDataSource ds, CancellationToken ct) =>
+        r.MapGet("/summary", async (int? days, int? staleDays, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             var d = Math.Clamp(days ?? 7, 1, 365);
             var s = Math.Clamp(staleDays ?? 14, 1, 365);
             await using var conn = await ds.OpenConnectionAsync(ct);
-            var counts = await ReconciliationStore.SummaryAsync(conn, d, s, ct);
-            var scores = await ReconciliationStore.ScoresAsync(conn, null, ct);
+            var counts = await ReconciliationStore.SummaryAsync(conn, d, s, ct, device);
+            var scores = await ReconciliationStore.ScoresAsync(conn, null, ct, device);
             object Dist(Func<AssetScoreSet, Score> pick) => new
             {
                 high = scores.Values.Count(x => pick(x).Level == "high"),
@@ -43,13 +43,13 @@ public static class ReconciliationEndpoints
             });
         }).RequireAuthorization(Permissions.AssetsView);
 
-        r.MapGet("/lists/{list}", async (string list, int? days, int? staleDays, int? limit, NpgsqlDataSource ds, CancellationToken ct) =>
+        r.MapGet("/lists/{list}", async (string list, int? days, int? staleDays, int? limit, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             if (list == "duplicates") list = "reviews";
             if (list != "reviews" && !ReconciliationStore.Lists.Contains(list)) return Results.NotFound();
             await using var conn = await ds.OpenConnectionAsync(ct);
-            if (list == "reviews") return Results.Ok(await ReconciliationStore.ReviewsAsync(conn, "open", null, Math.Clamp(limit ?? 200, 1, 1000), ct));
-            var rows = await ReconciliationStore.ListAsync(conn, list, Math.Clamp(days ?? 7, 1, 365), Math.Clamp(staleDays ?? 14, 1, 365), Math.Clamp(limit ?? 200, 1, 1000), ct);
+            if (list == "reviews") return Results.Ok(await ReconciliationStore.ReviewsAsync(conn, "open", null, Math.Clamp(limit ?? 200, 1, 1000), ct, device));
+            var rows = await ReconciliationStore.ListAsync(conn, list, Math.Clamp(days ?? 7, 1, 365), Math.Clamp(staleDays ?? 14, 1, 365), Math.Clamp(limit ?? 200, 1, 1000), ct, device);
             var ids = rows.Select(x => x.GetProperty("id").GetGuid()).ToArray();
             Dictionary<Guid, AssetScoreSet> scores = ids.Length == 0 ? new() : await ReconciliationStore.ScoresAsync(conn, ids, ct);
             return Results.Ok(rows.Select(x => new { asset = x, scores = scores.GetValueOrDefault(x.GetProperty("id").GetGuid()) }));
@@ -67,11 +67,11 @@ public static class ReconciliationEndpoints
                 message = $"{groups.Count(g => g.Automatic)} group(s) with conclusive evidence (merge them under Duplicates or wait for the automatic clean-up); {queued} new review item(s)." });
         }).RequireAuthorization(Permissions.AssetsManage);
 
-        r.MapGet("/reviews", async (string? status, int? limit, NpgsqlDataSource ds, CancellationToken ct) =>
+        r.MapGet("/reviews", async (string? status, int? limit, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             var st = status is "open" or "merged" or "distinct" or "replacement" or "dismissed" or "resolved" or "all" ? status : "open";
             await using var conn = await ds.OpenConnectionAsync(ct);
-            return Results.Ok(await ReconciliationStore.ReviewsAsync(conn, st, null, Math.Clamp(limit ?? 200, 1, 1000), ct));
+            return Results.Ok(await ReconciliationStore.ReviewsAsync(conn, st, null, Math.Clamp(limit ?? 200, 1, 1000), ct, device));
         }).RequireAuthorization(Permissions.AssetsView);
 
         r.MapGet("/reviews/{id:long}", async (long id, NpgsqlDataSource ds, CancellationToken ct) =>

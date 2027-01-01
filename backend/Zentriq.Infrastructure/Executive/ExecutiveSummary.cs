@@ -6,6 +6,7 @@ using Npgsql;
 using NpgsqlTypes;
 using Zentriq.Domain;
 using Zentriq.Infrastructure.Configuration;
+using Zentriq.Infrastructure.Inventory;
 using Zentriq.Infrastructure.Licenses;
 using Zentriq.Infrastructure.Mail;
 using Zentriq.Infrastructure.Patches;
@@ -14,7 +15,7 @@ namespace Zentriq.Infrastructure.Executive;
 
 /// <summary>A key figure of the executive summary: how it is measured, who may see it and where it comes from.</summary>
 public sealed record KpiDef(string Key, string Label, string Area, string Unit, bool HigherIsBetter, string Module, string Permission, string Link, string Description,
-    Func<NpgsqlConnection, CancellationToken, Task<KpiValue>> Compute);
+    Func<NpgsqlConnection, DeviceFilter, CancellationToken, Task<KpiValue>> Compute);
 
 /// <summary>A measured value (null: nothing to measure yet), a line of context and, for money, its currency.</summary>
 public sealed record KpiValue(decimal? Value, string? Detail, string? Currency = null);
@@ -69,6 +70,9 @@ public static class ExecutiveSummary
             "Requests handed over in the last 90 days that never had to wait for stock.", FromStockAsync),
     ];
 
+    /// <summary>Figures about licences, which belong to no device: a device filter does not apply to them.</summary>
+    public static readonly IReadOnlySet<string> NotByDevice = new HashSet<string> { "license_compliance", "reclaim_savings" };
+
     public static KpiDef? Find(string key) => All.FirstOrDefault(k => k.Key == key);
 
     // ---- goal status -------------------------------------------------------------------------------------------------------
@@ -104,12 +108,12 @@ public static class ExecutiveSummary
 
     // ---- measuring -------------------------------------------------------------------------------------------------------------
 
-    public static async Task<Dictionary<string, KpiValue>> MeasureAsync(NpgsqlConnection conn, IEnumerable<KpiDef> defs, CancellationToken ct)
+    public static async Task<Dictionary<string, KpiValue>> MeasureAsync(NpgsqlConnection conn, IEnumerable<KpiDef> defs, CancellationToken ct, DeviceFilter? filter = null)
     {
         var values = new Dictionary<string, KpiValue>();
         foreach (var d in defs)
         {
-            try { values[d.Key] = await d.Compute(conn, ct); }
+            try { values[d.Key] = await d.Compute(conn, filter ?? DeviceFilter.None, ct); }
             catch (PostgresException ex) { values[d.Key] = new KpiValue(null, "Could not be measured: " + ex.MessageText); }
         }
         return values;
@@ -251,9 +255,9 @@ public static class ExecutiveSummary
 
     // ---- the figures -----------------------------------------------------------------------------------------------------------
 
-    private static async Task<(long A, long B, decimal? C)> RowAsync(NpgsqlConnection conn, string sql, CancellationToken ct)
+    private static async Task<(long A, long B, decimal? C)> RowAsync(NpgsqlConnection conn, DeviceFilter f, string sql, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, conn);
+        await using var cmd = f.Apply(new NpgsqlCommand(sql, conn));
         await using var r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
         return (r.IsDBNull(0) ? 0 : Convert.ToInt64(r.GetValue(0)), r.FieldCount > 1 && !r.IsDBNull(1) ? Convert.ToInt64(r.GetValue(1)) : 0,
@@ -262,18 +266,18 @@ public static class ExecutiveSummary
 
     private static decimal? Pct(long part, long whole) => whole == 0 ? null : Math.Round(100m * part / whole, 1);
 
-    private static async Task<KpiValue> AgentCoverageAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> AgentCoverageAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (agents, total, _) = await RowAsync(conn, """
+        var (agents, total, _) = await RowAsync(conn, f, """
             SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM zentriq.agent_registrations r WHERE r.asset_id = a.id AND r.status = 'active')), count(*)
               FROM zentriq.assets a WHERE a.status = 'active' AND a.category IN ('server','endpoint')
             """, ct);
         return new(Pct(agents, total), $"{agents:#,0} of {total:#,0} computers and servers");
     }
 
-    private static async Task<KpiValue> PatchComplianceAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> PatchComplianceAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (clean, scanned, _) = await RowAsync(conn, $"""
+        var (clean, scanned, _) = await RowAsync(conn, f, $"""
             WITH dev AS (
               SELECT DISTINCT a.id,
                      EXISTS (SELECT 1 FROM zentriq.asset_patches ap JOIN zentriq.patches p ON p.id = ap.patch_id
@@ -287,9 +291,9 @@ public static class ExecutiveSummary
         return new(Pct(clean, scanned), $"{clean:#,0} of {scanned:#,0} scanned devices");
     }
 
-    private static async Task<KpiValue> CriticalVulnsAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> CriticalVulnsAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (critical, kev, _) = await RowAsync(conn, """
+        var (critical, kev, _) = await RowAsync(conn, f, """
             SELECT count(*), count(*) FILTER (WHERE c.kev)
               FROM zentriq.vuln_findings f JOIN zentriq.vuln_cves c ON c.cve_id = f.cve_id JOIN zentriq.assets a ON a.id = f.asset_id
              WHERE a.status = 'active' AND f.status IN ('open','in_progress') AND c.severity = 'critical'
@@ -297,18 +301,18 @@ public static class ExecutiveSummary
         return new(critical, kev > 0 ? $"{kev:#,0} known to be exploited" : "None known to be exploited");
     }
 
-    private static async Task<KpiValue> VulnSlaAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> VulnSlaAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (onTime, fixedN, _) = await RowAsync(conn, """
+        var (onTime, fixedN, _) = await RowAsync(conn, f, """
             SELECT count(*) FILTER (WHERE fixed_at <= due_at), count(*) FROM zentriq.vuln_findings
              WHERE status = 'fixed' AND fixed_at > now() - interval '90 days' AND due_at IS NOT NULL
             """, ct);
         return new(Pct(onTime, fixedN), fixedN == 0 ? "Nothing fixed in the last 90 days" : $"{onTime:#,0} of {fixedN:#,0} fixed in the last 90 days");
     }
 
-    private static async Task<KpiValue> SecurityScoreAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> SecurityScoreAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (devices, _, avg) = await RowAsync(conn, """
+        var (devices, _, avg) = await RowAsync(conn, f, """
             WITH b AS (SELECT id FROM zentriq.sec_baselines ORDER BY built_in DESC, enabled DESC, name LIMIT 1)
             SELECT count(s.score), 0, round(avg(s.score), 1)
               FROM zentriq.sec_scores s JOIN zentriq.assets a ON a.id = s.asset_id JOIN b ON b.id = s.baseline_id WHERE a.status = 'active'
@@ -316,7 +320,7 @@ public static class ExecutiveSummary
         return new(devices == 0 ? null : avg, $"{devices:#,0} devices assessed");
     }
 
-    private static async Task<KpiValue> LicenseComplianceAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> LicenseComplianceAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
         var rows = await LicenseCompliance.LoadAsync(conn, null, 25, ct);
         var judged = rows.Where(r => r.NeedsLicense && r.Status is "compliant" or "over_licensed" or "shortfall" or "unlicensed").ToList();
@@ -324,7 +328,7 @@ public static class ExecutiveSummary
         return new(Pct(ok, judged.Count), judged.Count == 0 ? "No licensed products measured yet" : $"{ok} of {judged.Count} products; {judged.Count - ok} short or unlicensed");
     }
 
-    private static async Task<KpiValue> ReclaimSavingsAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> ReclaimSavingsAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
         await using var cmd = new NpgsqlCommand("""
             WITH x AS (SELECT * FROM zentriq.sam_reclaim_items WHERE state = 'reclaimed' AND reclaimed_at > now() - interval '12 months'),
@@ -339,44 +343,44 @@ public static class ExecutiveSummary
         return new(r.IsDBNull(2) ? 0 : r.GetDecimal(2), $"{n:#,0} licence(s) reclaimed", currency);
     }
 
-    private static async Task<KpiValue> WarrantyCoverageAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> WarrantyCoverageAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (covered, total, _) = await RowAsync(conn, """
+        var (covered, total, _) = await RowAsync(conn, f, """
             SELECT count(*) FILTER (WHERE warranty_end >= current_date), count(*) FROM zentriq.v_asset_lifecycle
              WHERE stage IN ('in_use','in_stock') AND class IN ('laptop','desktop','mobile','server','network','printer')
             """, ct);
         return new(Pct(covered, total), $"{covered:#,0} of {total:#,0} IT assets");
     }
 
-    private static async Task<KpiValue> RefreshDueAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> RefreshDueAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (due, os, _) = await RowAsync(conn, @"
+        var (due, os, _) = await RowAsync(conn, f, @"
             SELECT count(*), count(*) FILTER (WHERE v.os_name ~* '(windows (xp|vista|7|8(\.1)?|10)\b|server 20(03|08|12))')
               FROM zentriq.v_asset_lifecycle v
              WHERE v.stage IN ('in_use','in_stock') AND (v.refresh_due OR v.os_name ~* '(windows (xp|vista|7|8(\.1)?|10)\b|server 20(03|08|12))')", ct);
         return new(due, os > 0 ? $"{os:#,0} with an operating system out of support" : "Past their refresh age");
     }
 
-    private static async Task<KpiValue> MissingAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> MissingAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (missing, stolen, _) = await RowAsync(conn, """
+        var (missing, stolen, _) = await RowAsync(conn, f, """
             SELECT count(*), count(*) FILTER (WHERE status IN ('lost','stolen')) FROM zentriq.v_asset_lifecycle WHERE stage = 'missing'
             """, ct);
         return new(missing, stolen > 0 ? $"{stolen:#,0} lost or stolen" : "Not seen recently");
     }
 
-    private static async Task<KpiValue> RequestDaysAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> RequestDaysAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (n, _, avg) = await RowAsync(conn, """
+        var (n, _, avg) = await RowAsync(conn, f, """
             SELECT count(*), 0, round(avg(extract(epoch FROM fulfilled_at - created_at) / 86400)::numeric, 1)
               FROM zentriq.equipment_requests WHERE state = 'fulfilled' AND fulfilled_at > now() - interval '90 days'
             """, ct);
         return new(n == 0 ? null : avg, n == 0 ? "Nothing handed over in the last 90 days" : $"{n:#,0} request(s) handed over in 90 days");
     }
 
-    private static async Task<KpiValue> FromStockAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<KpiValue> FromStockAsync(NpgsqlConnection conn, DeviceFilter f, CancellationToken ct)
     {
-        var (fromStock, n, _) = await RowAsync(conn, """
+        var (fromStock, n, _) = await RowAsync(conn, f, """
             SELECT count(*) FILTER (WHERE NOT waited_for_stock), count(*) FROM zentriq.equipment_requests
              WHERE state = 'fulfilled' AND fulfilled_at > now() - interval '90 days'
             """, ct);

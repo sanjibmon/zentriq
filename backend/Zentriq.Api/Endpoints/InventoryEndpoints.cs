@@ -84,7 +84,7 @@ public static class InventoryEndpoints
 
         var g = api.MapGroup("/inventory").WithTags("Inventory");
 
-        g.MapGet("/software", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? os, string? category, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("/software", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? os, string? category, int? page, int? pageSize, DeviceQuery device, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             await using var cmd = ds.CreateCommand("""
@@ -112,6 +112,7 @@ public static class InventoryEndpoints
             cmd.Parameters.AddWithValue("o", (p - 1) * size);
             var items = new List<object>();
             long total = 0;
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
@@ -121,20 +122,21 @@ public static class InventoryEndpoints
             return Results.Ok(new { items, total, page = p, pageSize = size });
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/software/categories", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/software/categories", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
                 SELECT COALESCE(s.category, 'other'), count(DISTINCT s.name), count(DISTINCT s.asset_id)
                   FROM zentriq.software_inventory s JOIN zentriq.assets a ON a.id = s.asset_id AND a.status = 'active' GROUP BY 1
                 """);
             var list = new List<object>();
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 list.Add(new { category = r.GetString(0), label = Zentriq.Inventory.SoftwareCategories.Labels.GetValueOrDefault(r.GetString(0), r.GetString(0)), products = r.GetInt64(1), devices = r.GetInt64(2) });
             return Results.Ok(list);
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/software/installs", async (NpgsqlDataSource ds, string name, CancellationToken ct) =>
+        g.MapGet("/software/installs", async (NpgsqlDataSource ds, string name, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
                 SELECT a.id, a.hostname, COALESCE(zentriq.asset_ipv4(a.id), host(a.primary_ip)), a.os_name, s.version, s.installed_on, s.source,
@@ -149,6 +151,7 @@ public static class InventoryEndpoints
                 """);
             cmd.Parameters.AddWithValue("n", name);
             var list = new List<object>();
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
                 list.Add(new
@@ -162,7 +165,7 @@ public static class InventoryEndpoints
             return Results.Ok(list);
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/hardware", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? type, string? vendor, string? os, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("/hardware", async (NpgsqlDataSource ds, string? q, string? department, string? location, string? type, string? vendor, string? os, int? page, int? pageSize, DeviceQuery device, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             await using var cmd = ds.CreateCommand("""
@@ -201,6 +204,7 @@ public static class InventoryEndpoints
             cmd.Parameters.AddWithValue("o", (p - 1) * size);
             var items = new List<object>();
             long total = 0;
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
@@ -241,7 +245,7 @@ public static class InventoryEndpoints
 
         // ---- change history (hardware replaced, software installed / uninstalled / updated) -----------------
 
-        g.MapGet("/changes", async (NpgsqlDataSource ds, string? kind, string? change, Guid? assetId, int? days, string? q, Guid? departmentId, int? page, int? pageSize, CancellationToken ct) =>
+        g.MapGet("/changes", async (NpgsqlDataSource ds, string? kind, string? change, Guid? assetId, int? days, string? q, Guid? departmentId, int? page, int? pageSize, DeviceQuery device, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             await using var cmd = ds.CreateCommand("""
@@ -265,6 +269,7 @@ public static class InventoryEndpoints
             cmd.Parameters.AddWithValue("o", (p - 1) * size);
             var items = new List<object>();
             long total = 0;
+            device.Filter.Apply(cmd);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
@@ -280,7 +285,7 @@ public static class InventoryEndpoints
         }).RequireAuthorization(Permissions.AssetsView);
 
         // Device-wise summary for the dashboard and the inventory pages.
-        g.MapGet("/changes/summary", async (NpgsqlDataSource ds, int? days, CancellationToken ct) =>
+        g.MapGet("/changes/summary", async (NpgsqlDataSource ds, int? days, DeviceQuery device, CancellationToken ct) =>
         {
             var d = Math.Clamp(days ?? 30, 1, 366);
             await using var conn = await ds.OpenConnectionAsync(ct);
@@ -289,6 +294,7 @@ public static class InventoryEndpoints
                 var list = new List<T>();
                 await using var c = new NpgsqlCommand(sql, conn);
                 c.Parameters.AddWithValue("days", d);
+                device.Filter.Apply(c);
                 await using var r = await c.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct)) list.Add(map(r));
                 return list;

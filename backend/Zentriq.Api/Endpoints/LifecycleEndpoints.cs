@@ -120,7 +120,7 @@ public static class LifecycleEndpoints
             });
         });
 
-        g.MapGet("/summary", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($$"""
                 SELECT json_build_object(
@@ -147,12 +147,13 @@ public static class LifecycleEndpoints
                                  ORDER BY e.id DESC LIMIT 12) x),
                   'currency', COALESCE((SELECT value #>> '{}' FROM zentriq.system_settings WHERE key = 'lifecycle.currency'), 'INR'))::text
                 """);
+            device.Filter.Apply(cmd);
             return Results.Ok(await JsonAsync(cmd, ct));
         });
 
         // ---- assets ---------------------------------------------------------------------------------------------
         g.MapGet("/assets", async (NpgsqlDataSource ds, string? q, string? stage, string? status, string? @class, Guid? departmentId, Guid? locationId,
-            string? warranty, string? person, bool? refresh, bool? untagged, string? sort, int? page, int? pageSize, CancellationToken ct) =>
+            string? warranty, string? person, bool? refresh, bool? untagged, string? sort, int? page, int? pageSize, DeviceQuery device, CancellationToken ct) =>
         {
             var (p, size) = Paging.Normalize(page, pageSize);
             var order = sort switch
@@ -192,6 +193,7 @@ public static class LifecycleEndpoints
             cmd.Parameters.AddWithValue("l", size);
             cmd.Parameters.AddWithValue("o", (p - 1) * size);
             cmd.Parameters.AddWithValue("page", p);
+            device.Filter.Apply(cmd);
             var result = await JsonAsync(cmd, ct);
             if (result.GetProperty("total").GetInt64() == 0 && p == 1) return Results.Ok(new { items = Array.Empty<object>(), total = 0, page = p, pageSize = size });
             return Results.Ok(result);
@@ -846,7 +848,7 @@ public static class LifecycleEndpoints
         }).RequireAuthorization(Permissions.LifecycleManage);
 
         // ---- refresh planning -----------------------------------------------------------------------------------
-        g.MapGet("/refresh", async (NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/refresh", async (NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand($$"""
                 WITH c AS (
@@ -870,6 +872,7 @@ public static class LifecycleEndpoints
                          WHERE c.refresh_years > 0 AND c.due_on < make_date(extract(year FROM current_date)::int + 5, 1, 1)
                          GROUP BY 1) x))::text
                 """);
+            device.Filter.Apply(cmd);
             return Results.Ok(await JsonAsync(cmd, ct));
         });
 

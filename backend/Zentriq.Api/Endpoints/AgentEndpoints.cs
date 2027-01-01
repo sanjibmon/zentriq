@@ -664,7 +664,7 @@ public static partial class AgentEndpoints
     {
         var g = api.MapGroup("/agents").WithTags("Agents");
 
-        g.MapGet("", async (NpgsqlDataSource ds, IWebHostEnvironment env, AgentPresence presence, CancellationToken ct) =>
+        g.MapGet("", async (NpgsqlDataSource ds, DeviceQuery device, IWebHostEnvironment env, AgentPresence presence, CancellationToken ct) =>
         {
             var latestBy = AgentPackages.Platforms.ToDictionary(p => p, p => AgentPackages.Version(env, p));
             await using var cmd = ds.CreateCommand("""
@@ -680,6 +680,7 @@ public static partial class AgentEndpoints
                   LEFT JOIN zentriq.agent_enrollment_tokens t ON t.id = r.token_id
                  ORDER BY r.status, COALESCE(r.hostname, a.hostname)
                 """);
+            device.Filter.Apply(cmd);
             // Health, inventory synchronisation and endpoint identity (build 177).
             var extra = await AgentHealthStore.ListAsync(ds, latestBy, ct);
             var list = new List<object>();
@@ -721,10 +722,10 @@ public static partial class AgentEndpoints
         }).RequireAuthorization(Permissions.AssetsView);
 
         // Agent management dashboard (build 177): totals, online / offline, health, synchronisation, versions.
-        g.MapGet("/summary", async (NpgsqlDataSource ds, IWebHostEnvironment env, CancellationToken ct) =>
+        g.MapGet("/summary", async (NpgsqlDataSource ds, DeviceQuery device, IWebHostEnvironment env, CancellationToken ct) =>
         {
             var latestBy = AgentPackages.Platforms.ToDictionary(p => p, p => AgentPackages.Version(env, p));
-            var extra = await AgentHealthStore.ListAsync(ds, latestBy, ct);
+            var extra = await AgentHealthStore.ListAsync(ds, latestBy, ct, device);
             var active = extra.Values.Where(v => v.Result.Status != "revoked").ToList();
             int Count(Func<AgentHealthStore.Row, bool> f) => active.Count(f);
             return Results.Ok(new

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Npgsql;
 using NpgsqlTypes;
 using Zentriq.Infrastructure.Audit;
+using Zentriq.Infrastructure.Inventory;
 using Zentriq.Inventory;
 
 namespace Zentriq.Infrastructure.Agents;
@@ -81,13 +82,14 @@ public static class AgentHealthStore
         bool Online, bool UpdateAvailable, DateTimeOffset? LastCheckin, string Version, string Platform, object Identity);
 
     /// <summary>Health, synchronisation and identity of every agent registration.</summary>
-    public static async Task<Dictionary<Guid, Row>> ListAsync(NpgsqlDataSource ds, IReadOnlyDictionary<string, string?> latestBy, CancellationToken ct)
+    public static async Task<Dictionary<Guid, Row>> ListAsync(NpgsqlDataSource ds, IReadOnlyDictionary<string, string?> latestBy, CancellationToken ct, DeviceFilter? filter = null)
     {
         await using var cmd = ds.CreateCommand(Select.Replace("SELECT r.status,", """
             SELECT r.id, r.platform, r.cert_thumbprint, r.enrolled_at, a.serial_number, a.hostname,
                    (SELECT i.value FROM zentriq.asset_identifiers i WHERE i.asset_id = r.asset_id AND i.kind = 'smbios_uuid' LIMIT 1),
                    r.status,
             """).Replace("FROM zentriq.agent_registrations r", "FROM zentriq.agent_registrations r LEFT JOIN zentriq.assets a ON a.id = r.asset_id"));
+        (filter ?? DeviceFilter.None).Apply(cmd);
         var map = new Dictionary<Guid, Row>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var now = DateTimeOffset.UtcNow;
