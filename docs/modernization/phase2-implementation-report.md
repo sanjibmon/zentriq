@@ -3,7 +3,7 @@
 Zentriq web console modernization. Branch `dev/phase2-shell`, based on `c976214` (build 185 plus its test report). This is
 an internal document: it is not part of the installer or the customer documentation package.
 
-Status: **implementation complete; Phase 3 not started.** CI and release results are being collected.
+Status: **complete.** Released as `v1.1.1-build.186` (commit `4dc40da`).
 
 ## A. Executive summary
 
@@ -314,7 +314,22 @@ No package was added to `package.json`.
 
 ## J. Testing report
 
-Results of the final CI run and the Windows release are added when they have run.
+| Test | Result |
+| --- | --- |
+| Console unit tests (Vitest) | 227 of 227 passed |
+| Server unit and PostgreSQL tests, Linux CI | 712 of 712 passed |
+| Server unit and PostgreSQL tests, Windows release | 700 passed, 12 skipped (live SNMP, SSH and AI tests, which pass in the Linux CI) |
+| License server tests | 14 of 14 passed |
+| Addresses opened in the browser | 62 of 62 |
+| Design system check | 0 accessibility violations, 0 pages with horizontal overflow |
+| Windows installer acceptance | 111 passed, 0 failed, 10 not run (they need hardware, a domain, a reboot or an older Windows) |
+| Windows upgrade suites | 14 of 14 passed |
+| Linux agent | 11 of 11 distributions |
+| macOS agent | 10 of 10 |
+| Microsoft Defender scan of the release | Clean |
+
+CI run 53085440557, release run 53102856213. The CI run passed at the fourth attempt. The first three failed only because the
+package servers of Rocky Linux (once) and openSUSE (three times) did not answer. No test was changed to pass.
 
 Not tested:
 
@@ -412,4 +427,25 @@ dashboard, Grafana or monitoring work has started.
 
 ## Acceptance criteria
 
-Confirmed after the Windows release has run.
+| No. | Criterion | Result |
+| --- | --- | --- |
+| 1 | The new application shell works | Yes |
+| 2 | All nine navigation sections are implemented | Yes |
+| 3 | All 34 pages remain accessible | Yes, tested |
+| 4 | Every route and alias is preserved | Yes: 49 routes and 13 aliases, compared with build 185 |
+| 5 | Licence mapping for each navigation item | Yes, tested for eleven kinds of licence |
+| 6 | Locked modules stay visible with an upgrade note | Yes for modules the licence leaves out. Sections that Setup did not install stay hidden, as before (section L, decision 1) |
+| 7 | Server-side licence enforcement unchanged | Yes: no server file changed |
+| 8 | Permission enforcement unchanged | Yes, tested for every permission |
+| 9 | Theme selection works and persists | Yes |
+| 10 | Breadcrumbs reflect the routes | Yes |
+| 11 | Profile and logout reuse the existing mechanisms | Yes |
+| 12 | No fabricated search results | Yes |
+| 13 | No fabricated notifications | Yes |
+| 14 | Responsive shell | Yes, at 1440, 1024, 820 and 390 px. Real devices were not tested |
+| 15 | Keyboard and accessibility checks | Yes: axe-core and keyboard tests. Screen readers were not tested by hand |
+| 16 | Code splitting by route | Yes: 281 kB instead of 1,673 kB loaded first |
+| 17 | Existing frontend tests pass | Yes |
+| 18 | Existing backend tests pass | Yes |
+| 19 | Existing Windows acceptance tests pass | Yes: 111 passed, 0 failed, 10 not run |
+| 20 | No business functionality removed or weakened | Yes, as far as tests and review show |

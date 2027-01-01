@@ -1,6 +1,42 @@
 # Test report
 
-Latest: GitHub Actions run 53019014411, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Latest: GitHub Actions run 53102856213, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
+Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
+agent. Release: `v1.1.1-build.186` (pre-release, **unsigned**), package version **1.1.1.186**, commit `4dc40da`.
+Results: unit + PostgreSQL integration tests **700 PASS** (712, 12 skipped: live SNMP, SSH and AI-installation tests
+that need the Linux CI job, where they pass); installer acceptance **111 passed, 0 failed** (10 not run: need hardware,
+a domain, a reboot or old Windows); upgrade suites **14/14**; Linux agent on 11 distributions **11/11**; macOS agent
+**10/10**; Microsoft Defender scan of every file in every installer (signatures 1.469.66.0) **clean**.
+
+New in build 186: **application shell, navigation and routing** (modernization Phase 2, web console only). Nine
+navigation groups with the 34 existing pages, licence rules for each page instead of each group, breadcrumbs, search over
+the existing APIs, theme choice, account and notification menus, an icon bar on tablets and a drawer on phones. Each
+page's script loads when the page is opened (281 kB loaded first instead of 1,673 kB). All 62 addresses are kept. No API,
+database, authentication, permission or licence change.
+
+**Web console results.** ci-quick run 53085440557: frontend unit tests **227/227**, backend **712/712**, license server
+**14/14**, **62/62** addresses opened in the browser, design system check with 0 accessibility violations. The run passed at
+the fourth attempt; the first three failed only on package servers of Rocky Linux and openSUSE that did not answer.
+
+| File | SHA256 |
+|---|---|
+| Zentriq-Setup-x64.exe | `941dcb1ed8b3fa01256545363cc387d534179c264f7b6684842aee9fedf4dfd1` |
+| Zentriq.msi | `db21836fe5c20d547a6169abb064e1e5b14bce4052289c0c373151e27bab7258` |
+| ZentriqAgent-x64.msi | `00017d622951ea5cee53a8cc70b9a64f106adfff33554042ad1f4fe3d8f2f748` |
+| zentriq-agent-macos-arm64.pkg | `b86921d3b580dd4379981b83b6da78bb85996e9622a557317a15d39b49c8a0a7` |
+| zentriq-agent-macos-x64.pkg | `14c1a41bdd3ae93bd47d1c32c25f73b89b98ce65e4599856b1e58ad610abccf7` |
+| Zentriq-1.1.1-msi-offline-kit.zip | `93d666fc220aeab28f308c489209dd32a1ac9ae7545199688f3455ec01d45b86` |
+| Zentriq-1.1.1-docs.zip | `7b134b9798562bcd536c13ed8fa0fcfcd61a502a91d29c083e24ac5cdf08f4c6` |
+| zentriq-agent-linux-x64.deb | `89c8e98046ca981814fcf116e02c1d09978a84824f5ce0dd3c9abe9fe2f35dc1` |
+| zentriq-agent-linux-x64.rpm | `c65134aab6ed522ede180de01378e6fe3ea2cffafc5c1f89b06e3d819ee7bf6b` |
+| zentriq-agent-linux-x64.tar.gz | `1f1c598b4cb2385efb729a038708ccbb03c46635be8043e67edb414f6892e123` |
+| zentriq-agent-linux-arm64.deb | `4dac3e7f2c58dc8abe5976dc260720c2ce618d8cf0f6f23461b61568f8cfc3c4` |
+| zentriq-agent-linux-arm64.rpm | `d1066f2f84afb0040f2add078c3f4ffcbb04e77234c2636a8e1af1526d2c2dd5` |
+| zentriq-agent-linux-arm64.tar.gz | `95e0b000185ed3df287047212d6940682b15a2d4aaf4ec8b82132b38bcb89a0d` |
+
+## Build 185
+
+GitHub Actions run 53019014411, workflow `windows-release`, on a GitHub-hosted **Windows Server 2022
 Datacenter 10.0.20348** VM set to India Standard Time, an Ubuntu job for the Linux agent and a macOS job for the Mac
 agent. Release: `v1.1.1-build.185` (pre-release, **unsigned**), package version **1.1.1.185**, commit `5005446`.
 Results: unit + PostgreSQL integration tests **700 PASS** (712, 12 skipped: live SNMP, SSH and AI-installation tests
