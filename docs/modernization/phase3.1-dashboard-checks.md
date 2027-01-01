@@ -1,6 +1,6 @@
 # Dashboards: checks on a real server
 
-Generated 2027-01-01T11:40:36.766Z. Test data: tests/dashboards/seed.sql (invented organisation, 420 devices).
+Generated 2027-01-01T12:37:33.837Z. Test data: tests/dashboards/seed.sql (invented organisation, 420 devices).
 
 All checks passed.
 
@@ -202,8 +202,8 @@ Row-level security: the administrator sees 409 devices, the limited user 93; the
 - Department "Other": 35 devices; all bars together 409, as many as there are devices. PASS
 - The bar "Other" opens 35 devices. PASS
 - The bar "All others" opens 99 devices. PASS
-- SaaS owners: ANA EXAMPLE 6, Ben Example 2, Cleo Example 1, Without an owner 5; together 14, as in the SaaS inventory. PASS
-- The bar "ANA EXAMPLE" opens 6 applications. PASS
+- SaaS owners: ana example 6, Ben Example 2, Cleo Example 1, Without an owner 5; together 14, as in the SaaS inventory. PASS
+- The bar "ana example" opens 6 applications. PASS
 - The bar "Without an owner" opens 5 applications. PASS
 - 16 figures about security problems and USB policies have a list of the same length. PASS
 - USB: enabled 263 = proven 13 + failed 8 + not proven 0 + waiting 53 + report only 189. PASS
@@ -253,8 +253,8 @@ Median of 5 openings in Chrome on the machine that also runs the server and the 
 
 | Page | API requests | Sent twice | First figures (ms) | All figures (ms) | Last answer drawn in (ms) | Slowest API |
 |---|---|---|---|---|---|---|
-| Dashboard (existing, for comparison) | 11 | 1 | 610 | 614 | 33 | /dashboard/overview, 214 ms |
-| executive | 15 | 0 | 546 | 662 | 30 | /dashboard/overview, 248 ms |
-| operations | 15 | 0 | 488 | 583 | 12 | /dashboard/overview, 162 ms |
-| security | 10 | 0 | 476 | 591 | 27 | /dashboard/overview, 205 ms |
-| assets | 16 | 0 | 549 | 693 | 39 | /dashboard/overview, 260 ms |
+| Dashboard (existing, for comparison) | 11 | 1 | 483 | 483 | 35 | /dashboard/overview, 115 ms |
+| executive | 15 | 0 | 401 | 512 | 14 | /dashboard/overview, 164 ms |
+| operations | 15 | 0 | 400 | 466 | 19 | /dashboard/overview, 106 ms |
+| security | 10 | 0 | 372 | 468 | 6 | /dashboard/overview, 131 ms |
+| assets | 16 | 0 | 404 | 523 | 5 | /dashboard/overview, 165 ms |

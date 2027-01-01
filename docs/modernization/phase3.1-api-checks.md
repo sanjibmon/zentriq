@@ -72,9 +72,9 @@ A user limited to Example North who filters by Example HQ sees 0 devices. PASS
 | windows | department | Unassigned | 23 | 23 | PASS |
 | windows | location | Unassigned | 20 | 20 | PASS |
 | windows | location | Other | 10 | 10 | PASS |
-| f9bfe86b-7854-43a6-9 | department | Other | 31 | 31 | PASS |
-| f9bfe86b-7854-43a6-9 | department | Unassigned | 4 | 4 | PASS |
-| f9bfe86b-7854-43a6-9 | os | Other | 9 | 9 | PASS |
+| e86bd1ba-d00e-4997-a | department | Other | 31 | 31 | PASS |
+| e86bd1ba-d00e-4997-a | department | Unassigned | 4 | 4 | PASS |
+| e86bd1ba-d00e-4997-a | os | Other | 9 | 9 | PASS |
 
 The department that is called Other has 35 devices in the database; its list has 35. PASS
 Without a department: 33 in the database, 33 in the list. PASS
@@ -130,7 +130,7 @@ Devices in two groups get the strictest policy: block 10 (expected 10), read-onl
 
 | Owner | Figure | List | Result |
 |---|---|---|---|
-| ANA EXAMPLE | 6 | 6 | PASS |
+| ana example | 6 | 6 | PASS |
 | Ben Example | 2 | 2 | PASS |
 | Cleo Example | 1 | 1 | PASS |
 | Without an owner | 5 | 5 | PASS |

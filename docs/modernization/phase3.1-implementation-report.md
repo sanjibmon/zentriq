@@ -99,10 +99,12 @@ Zentriq has one organisation for each installation. The boundary inside it is th
 
 | Test | Where | Result |
 | --- | --- | --- |
-| CI | pending | pending |
+| Server unit and PostgreSQL tests | CI, run 53137259416 | 718 of 718 passed, 6 of them new |
+| Console unit tests | CI | 265 of 265 passed, 17 of them new |
+| License server tests | CI | 14 of 14 passed |
+| Existing addresses opened in the browser | CI | 67 of 67 |
 | API checks on a real server ([details](phase3.1-api-checks.md)) | 420 test devices | All passed, 144 filter combinations |
-| Browser checks on a real server ([details](phase3.1-dashboard-checks.md)) | Chrome, 8 widths and themes | All passed: figures against SQL, filters, drill-down, start page, accessibility (WCAG 2.2 AA rules of axe-core) |
-| Same figures with 20,580 devices | Real server | Used for the measurements below |
+| Browser checks on a real server ([details](phase3.1-dashboard-checks.md)) | Chrome, 4 widths, light and dark | All passed: figures against SQL, filters, drill-down, start page, accessibility (WCAG 2.2 AA rules of axe-core) |
 
 **Needs a real customer environment:** sizes and answer times with real data; USB enforcement on real computers (the test events are invented); owners and departments as
 customers really write them; sign-in through a directory to the new start page.
@@ -158,11 +160,12 @@ customers really write them; sign-in through a directory to the new start page.
 
 ## 10. Modified files
 
-72 files and 8 screenshots, against `e65940d`.
+75 files and 8 screenshots, against `e65940d`.
 
 | File | Type | Lines | Purpose |
 | --- | --- | --- | --- |
 | `.github/workflows/ci-quick.yml` | Changed | +2 / -0 |  |
+| `.github/workflows/windows-release.yml` | Changed | +2 / -2 |  |
 | `backend/Zentriq.Api/Endpoints/AgentEndpoints.cs` | Changed | +4 / -3 |  |
 | `backend/Zentriq.Api/Endpoints/AiEndpoints.cs` | Changed | +10 / -5 |  |
 | `backend/Zentriq.Api/Endpoints/AssetActionEndpoints.cs` | Changed | +3 / -1 |  |
@@ -193,15 +196,16 @@ customers really write them; sign-in through a directory to the new start page.
 | `backend/Zentriq.Infrastructure/Security/SecurityProblems.cs` | New | +97 / -0 | Reasons, their permissions, and the count of different devices |
 | `backend/Zentriq.Infrastructure/SecurityPack/UsbCoverage.cs` | New | +83 / -0 | Policy and proof of enforcement for each device |
 | `backend/Zentriq.Tests/Release188Tests.cs` | New | +181 / -0 | Server tests |
-| `docs/administrator-guide.md` | Changed | +46 / -3 |  |
+| `docs/administrator-guide.md` | Changed | +47 / -4 |  |
 | `docs/design-system.md` | Changed | +5 / -1 |  |
 | `docs/modernization/phase3.1-api-checks.md` | New | +156 / -0 |  |
 | `docs/modernization/phase3.1-assessment.md` | New | +92 / -0 |  |
 | `docs/modernization/phase3.1-dashboard-checks.md` | New | +260 / -0 |  |
+| `docs/modernization/phase3.1-implementation-report.md` | New | +265 / -0 |  |
 | `docs/modernization/phase3.1-reconciliation-matches-recommendation.md` | New | +42 / -0 |  |
 | `docs/modernization/phase3.1-snapshot-database-design.md` | New | +164 / -0 |  |
 | `docs/security-pack.md` | Changed | +3 / -0 |  |
-| `frontend/scripts/dashboard-check.mjs` | Changed | +94 / -5 |  |
+| `frontend/scripts/dashboard-check.mjs` | Changed | +98 / -6 |  |
 | `frontend/src/api/client.ts` | Changed | +3 / -1 |  |
 | `frontend/src/api/types.ts` | Changed | +2 / -1 |  |
 | `frontend/src/app/App.tsx` | Changed | +3 / -15 |  |
@@ -234,6 +238,7 @@ customers really write them; sign-in through a directory to the new start page.
 | `tests/dashboards/api_check.py` | New | +195 / -0 | Checks of the APIs on a real server |
 | `tests/dashboards/scale.sql` | New | +40 / -0 | 20,000 test devices |
 | `tests/dashboards/seed.sql` | Changed | +21 / -1 |  |
+| `tests/installer/Invoke-InstallerAcceptance.ps1` | Changed | +7 / -2 |  |
 
 ## 11. Known limitations
 
