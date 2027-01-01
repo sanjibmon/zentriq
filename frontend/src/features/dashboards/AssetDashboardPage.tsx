@@ -39,7 +39,7 @@ function Content() {
             { label: 'Due for refresh', value: l.total === 0 ? null : num(l.refreshDue), sub: 'in use or in stock', none: 'No IT assets yet', to: '/lifecycle?tab=refresh', tone: l.refreshDue ? 'warn' : undefined, info: 'IT assets past their refresh age, or with an operating system that is out of support.' },
           ]}
         </KpisOf>
-        {lc.access === 'ok' && <KpisOf from={ex} labels={['Under warranty']}>{(d) => execCard(d, 'warranty_coverage', 'Under warranty', 'Share of the IT assets in use or in stock whose warranty has not ended. Assets without warranty dates count as not covered.', '/lifecycle?tab=assets&warranty=expired')}</KpisOf>}
+        {lc.access === 'ok' && <KpisOf from={ex} labels={['Under warranty']}>{(d) => execCard(d, 'warranty_coverage', 'Under warranty', 'Share of the IT assets in use or in stock whose warranty has not ended. Assets without warranty dates count as not covered.', '/lifecycle?tab=assets&warranty=active')}</KpisOf>}
         <KpisOf from={rc} labels={['Records to review']}>
           {(r) => [{ label: 'Records to review', value: num(r.counts.duplicates), sub: `${num(r.counts.unknown)} unidentified · ${num(r.counts.stale)} stale`, to: '/reconciliation', tone: r.counts.duplicates ? 'warn' : undefined, info: 'Possible duplicates and identity conflicts that wait for a decision. Conclusive duplicates are merged automatically and are not in this figure.' }]}
         </KpisOf>
@@ -127,9 +127,9 @@ function Content() {
         </Widget>
         <Widget title="SaaS accounts and risks" from={wa} to="/modules/webapps?tab=accounts" info="From the SaaS inventory and the accounts imported or detected there.">
           {(w) => <Facts rows={[
-            { label: 'Accounts', value: num(w.accounts), to: '/modules/webapps?tab=accounts' }, { label: 'Accounts of people who left', value: num(w.orphaned), to: '/modules/webapps?tab=accounts&filter=orphaned', tone: w.orphaned ? 'crit' : undefined },
+            { label: 'Accounts', value: num(w.accounts), hint: 'Active or invited; the list also has the others', to: '/modules/webapps?tab=accounts' }, { label: 'Accounts of people who left', value: num(w.orphaned), to: '/modules/webapps?tab=accounts&filter=orphaned', tone: w.orphaned ? 'crit' : undefined },
             { label: 'Inactive accounts', value: num(w.inactive), hint: `No sign-in for ${w.inactiveDays} days`, to: '/modules/webapps?tab=accounts&filter=inactive', tone: w.inactive ? 'warn' : undefined },
-            { label: 'Not approved but in use', value: w.discovery ? num(w.unsanctionedInUse) : 'Not measured', to: '/modules/webapps?tab=apps&filter=shadow', tone: w.discovery && w.unsanctionedInUse ? 'warn' : undefined }, { label: 'New, to review', value: num(w.byStatus.review ?? 0), to: '/modules/webapps?tab=apps' },
+            { label: 'Not approved but in use', value: w.discovery ? num(w.unsanctionedInUse) : 'Not measured', hint: 'In 7 days; the list also has applications to review', to: '/modules/webapps?tab=apps&filter=shadow', tone: w.discovery && w.unsanctionedInUse ? 'warn' : undefined }, { label: 'New, to review', value: num(w.byStatus.review ?? 0), to: '/modules/webapps?tab=apps' },
           ]} />}
         </Widget>
         <Widget title="Most used SaaS applications" from={wa} to="/modules/webapps?tab=apps" sub="People in 30 days" info="People whose devices opened the application in the last 30 days, from web discovery.">

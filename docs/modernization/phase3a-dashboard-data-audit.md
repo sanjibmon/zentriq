@@ -5,7 +5,7 @@ code and from the released server (build 185, same back end), started on a test 
 
 ## Result
 
-Of 95 metrics, **86 can be shown with the existing APIs** (76 AVAILABLE, 10 DERIVABLE). 5 need a new API, 3 need data
+Of 95 metrics, **86 can be shown with the existing APIs** (77 AVAILABLE, 9 DERIVABLE). 5 need a new API, 3 need data
 that is not collected, and 1 is excluded by the brief. All four dashboards can be built without a change to the API, the
 database, permissions or licences.
 
@@ -82,7 +82,7 @@ is read when the page opens, on Refresh, and every 5 minutes while the browser t
 | **Managed assets** | Active devices with an active agent registration | `/dashboard/overview` | assets, agent_registrations | kpi.withAgent | assets.view | dashboards | agent coverage: daily | AVAILABLE | /assets?agent=with |
 | **Unmanaged assets** | Active devices without an agent (agentless or discovered only) | `/dashboard/overview` | assets, agent_registrations | kpi.assets − kpi.withAgent | assets.view | dashboards | no | DERIVABLE | /assets?agent=without |
 | **Retired assets** | Devices with status retired | `/dashboard/overview` | assets | kpi.retired | assets.view | dashboards | no | AVAILABLE | /assets?status=retired |
-| **Hardware inventory coverage** | Active devices whose last inventory succeeded | `/dashboard/overview` | assets | kpi.inventoried ÷ kpi.assets | assets.view | dashboards | no | AVAILABLE | /assets?inventory=missing |
+| **Hardware inventory coverage** | Active devices whose last inventory succeeded | `/dashboard/overview` | assets | kpi.inventoried ÷ kpi.assets | assets.view | dashboards | no | AVAILABLE | /assets?inventory=success |
 | **Software titles** | Different application names on active devices | `/dashboard/overview` | software_inventory | kpi.softwareTitles; kpi.softwareInstalls | assets.view | dashboards | no | AVAILABLE | /software |
 | **Enrolled agents** | Active agent registrations | `/dashboard/overview` | agent_registrations | kpi.agents | assets.view | dashboards | no | AVAILABLE | /agents |
 | **Online endpoints** | Agents inside their online window (online_until is later than now; set by the server at each contact) | `/dashboard/overview` | agent_registrations | agentHealth.online | assets.view | dashboards | no | AVAILABLE | /assets?facet=health&value=online |
@@ -90,11 +90,11 @@ is read when the page opens, on Refresh, and every 5 minutes while the browser t
 | **Offline endpoints** | Agent not online and no check-in for 7 days or more | `/dashboard/overview` | agent_registrations | agentHealth.offline | assets.view | dashboards | no | AVAILABLE | /assets?facet=health&value=offline |
 | **Never checked in** | Agent registered without any check-in | `/dashboard/overview` | agent_registrations | agentHealth.never | assets.view | dashboards | no | AVAILABLE | /assets?facet=health&value=never |
 | **Devices offline 7, 15, 30, 60, 90 days** | No agent check-in, scan or inventory for that long (cumulative) | `/dashboard/overview` | assets, agent_registrations | offline[] | assets.view | dashboards | no | AVAILABLE | /assets?offlineDays=N |
-| **Endpoints needing attention** | Agents that are in contact and unhealthy, or offline | `/agents/summary` | agent_registrations, agent health report | unhealthy + offlineOver7Days | assets.view | permission only | no | DERIVABLE | /agents |
+| **Unhealthy agents** | Agents in contact whose inventory does not arrive, whose certificate is about to end, or whose clock is wrong | `/agents/summary` | agent_registrations, agent health report | unhealthy | assets.view | permission only | no | AVAILABLE | /agents |
 | **Critical and high vulnerabilities** | Open or in-progress findings of that severity on active devices (a finding is one CVE on one device) | `/vulnerabilities/overview` | vuln_findings, vuln_cves | kpi.critical, kpi.high | vuln.view | vulnerability | critical: daily | AVAILABLE | /vulnerabilities?tab=findings&severity=… |
 | **Devices with vulnerabilities** | Different active devices with at least one open finding | `/vulnerabilities/overview` | vuln_findings | kpi.affectedAssets | vuln.view | vulnerability | no | AVAILABLE | /vulnerabilities |
 | **Security score** | Average score against the default baseline | `/executive` | sec_scores | kpis.security_score | security.view | configuration | daily | AVAILABLE | /security |
-| **Encryption coverage** | Windows devices with inventory that report disk encryption on; unknown is shown separately | `/dashboard/overview` | asset_inventory_documents | posture “Disk encryption”: yes ÷ (yes + no + unknown), as on the Dashboard | assets.view | dashboards | no | AVAILABLE | /assets?facet=encryption&value=no |
+| **Encryption coverage** | Windows devices with inventory that report disk encryption on; unknown is shown separately | `/dashboard/overview` | asset_inventory_documents | posture “Disk encryption”: yes ÷ (yes + no + unknown), as on the Dashboard | assets.view | dashboards | no | AVAILABLE | /assets?facet=encryption&value=yes |
 | **Devices requiring security attention** | Devices with any problem across vulnerabilities, configuration, encryption and patches | – | several | The lists overlap, so the counts cannot be added | several | several | no | REQUIRES API | – |
 | **Patch compliance** | Scanned devices that miss no critical or security update | `/executive` | asset_patches, asset_patch_scans | kpis.patch_compliance (empty when nothing was scanned) | patch.view | patch | daily | AVAILABLE | /modules/patch?tab=devices |
 | **Devices needing urgent updates** | Devices that miss a critical or security update | `/patches/summary` | asset_patches | urgentDevices | patch.view | patch | no | AVAILABLE | /modules/patch?tab=devices |
@@ -128,7 +128,7 @@ is read when the page opens, on Refresh, and every 5 minutes while the browser t
 | **Recently installed software** | Latest installations found between two inventories | `/inventory/changes` | asset_changes | kind=software, change=installed | assets.view | permission only | 365 days | AVAILABLE | /software?q=… |
 | **Software deployments** | Open deployments; failed in the last 7 days; result per job | `/deployment/summary, /deployment/jobs` | asset_actions, deployment_jobs | deploymentsOpen, deploymentsFailed7d; jobs | deploy.view | deployment | jobs | AVAILABLE | /modules/deploy?tab=deployments |
 | **Discovery runs** | Scans of the last 30 days | `/dashboard/overview, /discovery/scans` | discovery_scans | kpi.scans30; status of the latest 100 scans in the period | assets.view | discovery | scans | DERIVABLE | /discovery |
-| **Successful and failed runs, last successful scan** | Scan status completed or failed | `/discovery/scans` | discovery_scans | Counted from the latest 100 scans; marked when there are more | assets.view | discovery | scans | DERIVABLE | /discovery |
+| **Successful and failed runs, last successful scan** | Scan status completed, completed with errors, or failed | `/discovery/scans` | discovery_scans | Counted from the latest 100 scans; marked when there are more | assets.view | discovery | scans | DERIVABLE | /discovery |
 | **Scan results per address** | Inventoried, credential rejected, ports blocked …, 30 days | `/dashboard/overview` | scan_results | scanResults | assets.view | dashboards | 30 days | AVAILABLE | /discovery |
 | **New devices** | First seen in the period | `/reconciliation/summary` | assets | counts.new (days) | assets.view | inventory | events | AVAILABLE | /reconciliation?list=new |
 | **Discovery coverage** | Share of the network that is scanned | – | – | The size of the network to cover is not recorded anywhere | assets.view | discovery | no | REQUIRES DATA | – |
@@ -142,7 +142,7 @@ is read when the page opens, on Refresh, and every 5 minutes while the browser t
 | **Open findings by severity** | Open or in progress, on active devices | `/vulnerabilities/overview` | vuln_findings, vuln_cves | bySeverity; kpi.open | vuln.view | vulnerability | 30 days | AVAILABLE | /vulnerabilities?tab=findings&severity=… |
 | **Known exploited** | Open findings listed by CISA KEV or marked exploited by Microsoft | `/vulnerabilities/overview` | vuln_findings, vuln_cves | kpi.exploited | vuln.view | vulnerability | no | AVAILABLE | /vulnerabilities?tab=findings&kev=true |
 | **Overdue findings** | Open findings past their due date | `/vulnerabilities/overview` | vuln_findings | kpi.overdue | vuln.view | vulnerability | no | AVAILABLE | /vulnerabilities?tab=findings&overdue=true |
-| **Resolved findings** | Fixed in the last 30 days | `/vulnerabilities/overview` | vuln_findings | kpi.fixed30 | vuln.view | vulnerability | 30 days | AVAILABLE | /vulnerabilities?tab=findings&status=fixed |
+| **Resolved findings** | Fixed in the last 30 days, also on devices retired since | `/vulnerabilities/overview` | vuln_findings | kpi.fixed30 | vuln.view | vulnerability | 30 days | AVAILABLE | /vulnerabilities?tab=findings&status=fixed |
 | **Findings over time** | Opened, fixed and open findings per day | `/vulnerabilities/overview` | vuln_findings | trend | vuln.view | vulnerability | 30 days | AVAILABLE | – |
 | **Age of open findings** | Time since first seen | `/vulnerabilities/overview` | vuln_findings | aging | vuln.view | vulnerability | no | AVAILABLE | /vulnerabilities?tab=findings&sort=age |
 | **Fixed on time** | Share of the findings fixed in 90 days before their due date | `/executive` | vuln_findings | kpis.vuln_sla (empty when nothing was fixed) | vuln.view | vulnerability | daily | AVAILABLE | /vulnerabilities |

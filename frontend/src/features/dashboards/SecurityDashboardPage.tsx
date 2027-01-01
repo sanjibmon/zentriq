@@ -74,7 +74,7 @@ function Content() {
         <Widget title="Remediation" from={vu} to="/vulnerabilities" info="Work on the findings.">
           {(v) => <Facts rows={[
             { label: 'In progress', value: num(v.kpi.inProgress), to: '/vulnerabilities?tab=findings&status=in_progress' }, { label: 'Without an owner', value: num(v.kpi.unassigned), to: '/vulnerabilities?tab=findings&assignee=none' },
-            { label: 'Fixed in 30 days', value: num(v.kpi.fixed30), to: '/vulnerabilities?tab=findings&status=fixed', tone: v.kpi.fixed30 ? 'ok' : undefined }, { label: 'Risk accepted', value: num(v.kpi.accepted), to: '/vulnerabilities?tab=findings&status=accepted' },
+            { label: 'Fixed in 30 days', value: num(v.kpi.fixed30), hint: 'Also on devices retired since; the list has active devices, any date', to: '/vulnerabilities?tab=findings&status=fixed', tone: v.kpi.fixed30 ? 'ok' : undefined }, { label: 'Risk accepted', value: num(v.kpi.accepted), hint: 'Also on retired devices; the list has active devices', to: '/vulnerabilities?tab=findings&status=accepted' },
             { label: 'Average time to fix', value: v.kpi.fixed30 || v.kpi.mttrDays ? plural(v.kpi.mttrDays, 'day') : 'No data', hint: 'Findings fixed in the last 90 days' },
           ]} />}
         </Widget>

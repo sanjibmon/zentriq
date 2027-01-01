@@ -96,7 +96,7 @@ function Content({ days }: { days: number }) {
             { label: 'Due for refresh', value: num(l.refreshDue), to: '/lifecycle?tab=refresh', tone: l.refreshDue ? 'warn' : undefined, hint: 'Past the refresh age, or the operating system is out of support' },
             { label: 'Warranty ended', value: num(l.warrantyExpired), to: '/lifecycle?tab=assets&warranty=expired', tone: l.warrantyExpired ? 'warn' : undefined },
             { label: 'Warranty ends in 90 days', value: num(l.warranty90), to: '/lifecycle?tab=assets&warranty=expiring' },
-            { label: 'Warranty unknown', value: num(l.noWarranty), to: '/lifecycle?tab=assets&warranty=none' },
+            { label: 'Warranty unknown', value: num(l.noWarranty), hint: 'In use or in stock; the list also has retired assets', to: '/lifecycle?tab=assets&warranty=none' },
           ]} />)}
         </Widget>
       </Part>

@@ -168,6 +168,29 @@ licence use.
 **Executive Summary** (build 164, next to the dashboard) shows the key figures with goals, status and 12-month trends,
 printable and e-mailed monthly. See [Executive Summary](executive-summary.md).
 
+### The four dashboards (build 187)
+
+*Overview* has four more dashboards, built on the same data as the modules. They only show; nothing can be changed there.
+
+| Dashboard | Shows | Areas (the role needs *View the dashboard* and at least one of them) |
+| --- | --- | --- |
+| Executive | Assets, endpoints, vulnerabilities, updates, licences, recent activity | Assets, vulnerabilities, security configuration, patches, licences, lifecycle |
+| IT Operations | Agents, hardware, software, deployments, scripts, discovery | Assets, and where permitted patches, scripts, deployment, lifecycle |
+| Security & Compliance | Findings, compliance, updates, BitLocker, administrator rights, USB | Vulnerabilities, security configuration, patches, Security Pack, assets |
+| Asset Intelligence | Lifecycle, warranty, record quality, software, licences, SaaS, AI | Assets, lifecycle, licences, SaaS |
+
+- **Each user sees only their own areas.** Cards of areas outside the role are left out. Areas outside the licence are named
+  at the end of the page. A role limited to some devices sees figures for those devices.
+- **The (i) next to a figure** says how it is calculated. Click a figure or a bar to open the devices or records behind it.
+- **No data** means that there is nothing to measure yet. **Not available** means that the server did not answer; *Try
+  again* asks once more. 0 always means zero.
+- **Updated:** the figures load when the page opens, with *Refresh*, and every 5 minutes while the browser tab is visible.
+- **Filters:** IT Operations has a period for changes and new devices; the software list on Asset Intelligence can be
+  filtered by department, location and platform.
+- **Print / PDF** prints the page in light colours.
+
+The start page is still the Dashboard above. Goals, 12-month trends and the monthly e-mail are on the Executive Summary.
+
 ## Offline devices
 
 *Last contact* on Asset Inventory and on each asset shows **Online** when the device's agent checked in within 30

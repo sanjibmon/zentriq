@@ -199,6 +199,15 @@ lines.push('## Filters, drill-down and failures', '');
     const total = (await answer.json()).total;
     lines.push(`- ${name}: the card shows ${fig[name]}, the list it opens has ${fmt(total)}. ${check(fig[name] === fmt(total), `${name}: list ${total}, card ${fig[name]}`)}`);
   }
+  // A percentage opens the devices it counts; their number is in the line under it.
+  for (const name of ['Managed assets', 'Hardware inventory']) {
+    await page.open('executive');
+    const k = page.locator('.zqd-kpi', { has: page.locator('h3 a', { hasText: new RegExp(`^${name}$`) }) });
+    const line = (await k.locator('.zqd-s').innerText()).match(/^[\d,]+/)[0];
+    const [answer] = await Promise.all([page.waitForResponse((r) => /\/api\/v1\/assets\?/.test(r.url())), k.locator('h3 a').click()]);
+    const total = fmt((await answer.json()).total);
+    lines.push(`- ${name}: ${line} devices on the card, the list it opens has ${total}. ${check(line === total, `${name}: list ${total}, card ${line}`)}`);
+  }
   // One API fails: only its cards say so, nothing becomes 0.
   await page.route('**/api/v1/vulnerabilities/overview', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"title":"Internal error with details"}' }));
   await page.open('security');
@@ -228,11 +237,11 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 1024, 820, 390
 }
 
 // ---- 5. Requests and times ----
-lines.push('', '## Requests and times', '', 'Median of 5 openings in Chrome on the machine that also runs the server and the database.', '', '| Page | API requests | Sent twice | First figures (ms) | All figures (ms) | Slowest API |', '|---|---|---|---|---|---|');
+lines.push('', '## Requests and times', '', 'Median of 5 openings in Chrome on the machine that also runs the server and the database.', '', '| Page | API requests | Sent twice | First figures (ms) | All figures (ms) | Last answer drawn in (ms) | Slowest API |', '|---|---|---|---|---|---|---|');
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 for (const p of ['/', ...PAGES]) {
   const page = await session('admin');
-  const first = [], allDone = []; let calls = [], slow = {};
+  const first = [], allDone = [], draw = []; let calls = [], slow = {};
   // The time of every new figure on the page.
   await page.addInitScript(() => { window.__figures = []; let n = 0; new MutationObserver(() => { const now = document.querySelectorAll('.zqd-v, .zqd-facts dd, .hbars .n, .pw-legend .v, .hero-card, .kpi').length; if (now > n) { window.__figures.push(performance.now()); } n = now; }).observe(document, { subtree: true, childList: true }); });
   await page.open('/account');
@@ -241,14 +250,14 @@ for (const p of ['/', ...PAGES]) {
     await page.goto(`${st.base}${p.startsWith('/') ? p : `/dashboards/${p}`}`);
     await page.locator('.zqd-v, .hero-card').first().waitFor(); await page.ready();
     // Times of the page itself (an observer in the page), not of the test tool.
-    const t = await page.evaluate(() => { const shown = window.__figures ?? []; return { first: shown[0], last: shown.at(-1) }; });
-    first.push(Math.round(t.first)); allDone.push(Math.round(t.last));
+    const t = await page.evaluate(() => { const shown = window.__figures ?? []; const ends = performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/') && e.responseEnd <= (shown.at(-1) ?? 0)).map((e) => e.responseEnd); return { first: shown[0], last: shown.at(-1), draw: shown.at(-1) - Math.max(...ends) }; });
+    first.push(Math.round(t.first)); allDone.push(Math.round(t.last)); draw.push(Math.round(t.draw));
     calls = page.calls.filter((c) => !COMMON.test(c.path));
     for (const c of calls) { const x = c.req.timing(); (slow[c.path.split('?')[0]] ??= []).push(x.responseStart - x.requestStart); }
   }
   const twice = calls.length - new Set(calls.map((c) => c.method + c.path)).size;
   const [name, ms] = Object.entries(slow).map(([k, v]) => [k, med(v)]).sort((a, b) => b[1] - a[1])[0];
-  lines.push(`| ${p === '/' ? 'Dashboard (existing, for comparison)' : p} | ${calls.length} | ${twice}${p === '/' ? '' : check(twice === 0, `${p}: ${twice} requests sent twice`) === 'PASS' ? '' : ' **FAIL**'} | ${med(first)} | ${med(allDone)} | ${name}, ${Math.round(ms)} ms |`);
+  lines.push(`| ${p === '/' ? 'Dashboard (existing, for comparison)' : p} | ${calls.length} | ${twice}${p === '/' ? '' : check(twice === 0, `${p}: ${twice} requests sent twice`) === 'PASS' ? '' : ' **FAIL**'} | ${med(first)} | ${med(allDone)} | ${med(draw)} | ${name}, ${Math.round(ms)} ms |`);
   await page.context().close();
 }
 

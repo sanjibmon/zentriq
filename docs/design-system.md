@@ -161,6 +161,20 @@ Rules:
 - **Search** asks existing list APIs, and only those that the role allows and the licence includes, because the server
   records a request for an unlicensed module as a blocked attempt.
 
+## Dashboards
+
+The building blocks are in `frontend/src/features/dashboards/parts.tsx`; all styles start with `.zqd`.
+
+- **Data:** add an API to `sources.ts` with the pages whose permission and licence apply, and read it with `useSource(id)`.
+  Cards that use the same API share one request. Do not call the API client from a card.
+- **Cards:** `Kpi` and `KpisOf` for key figures, `Widget` for charts and lists, `LinkedChart` and `Facts` inside them. They
+  bring the loading, empty, error and not-updated states.
+- **Values:** pass `null` when there is nothing to measure. Never pass 0 for a missing value.
+- **Status** is always a word next to the colour: Good, Needs attention, Critical.
+- **Links:** link a figure only to a list that shows what it counts. If the list is wider, say so in the hint.
+- **Check:** `tests/dashboards/server.py` starts a real server with test data, and `scripts/dashboard-check.mjs` compares the
+  figures with independent counts. Add a line there for every new figure.
+
 ## Responsive rules
 
 Breakpoints: mobile below 640 px, tablet 640–1023 px, laptop 1024–1439 px, desktop 1440 px and wider.
