@@ -25,7 +25,10 @@ async function session(who, { width = 1440, height = 900, theme = 'light' } = {}
   const ctx = await browser.newContext({ storageState: cookies[who], viewport: { width, height }, reducedMotion: 'reduce', locale: 'en-US', hasTouch: width < 640 });
   await ctx.addInitScript((t) => localStorage.setItem('zq.theme', t), theme);
   if (!cookies[who]) {
-    const login = await ctx.request.post(`${st.base}/api/v1/auth/login`, { data: st.users[who], headers: { 'X-Zentriq-Request': '1' } });
+    const signIn = () => ctx.request.post(`${st.base}/api/v1/auth/login`, { data: st.users[who], headers: { 'X-Zentriq-Request': '1' } });
+    let login = await signIn();
+    // api_check.py signs in just before: wait for the limit of the server instead of working around it.
+    for (let i = 0; i < 8 && login.status() === 429; i++) { await new Promise((r) => setTimeout(r, 15000)); login = await signIn(); }
     if (!login.ok()) throw new Error(`sign-in of ${who}: ${login.status()}`);
     cookies[who] = await ctx.storageState();
   }
