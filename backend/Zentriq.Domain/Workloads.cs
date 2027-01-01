@@ -90,6 +90,8 @@ public static class JobTypes
     public const string SecurityEvaluate = "security.evaluate";
     public const string CloudSync = "cloud.sync";
     public const string UsageSnapshot = "license.usage_snapshot";
+    /// <summary>Daily asset snapshot of one reporting date.</summary>
+    public const string AssetSnapshot = "assets.snapshot";
     public const string MaintenanceBackup = "maintenance.backup";
     /// <summary>Restore from a backup (console: Backup & Restore); runs in the maintenance task, which stops and restarts the services.</summary>
     public const string MaintenanceRestore = "maintenance.restore";

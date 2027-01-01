@@ -48,6 +48,7 @@ builder.Services.AddScoped<IJobHandler, VulnSyncHandler>();
 builder.Services.AddScoped<IJobHandler, VulnEvaluateHandler>();
 builder.Services.AddScoped<IJobHandler, VulnImportHandler>();
 builder.Services.AddScoped<IJobHandler, SecurityEvaluateHandler>();
+builder.Services.AddScoped<IJobHandler, AssetSnapshotHandler>();
 builder.Services.AddScoped<IJobHandler, Zentriq.Worker.Cloud.CloudSyncHandler>();
 builder.Services.AddSingleton<Zentriq.Worker.Discovery.ArpCache>();
 builder.Services.AddSingleton<Zentriq.Worker.Discovery.INetworkProber, Zentriq.Worker.Discovery.NetworkProber>();

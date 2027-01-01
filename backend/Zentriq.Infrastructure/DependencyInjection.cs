@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddSingleton<AuditWriter>();
         services.AddSingleton<JobQueue>();
+        services.AddSingleton<Zentriq.Infrastructure.Snapshots.AssetSnapshotStore>();
         services.AddSingleton<SqlMigrator>();
         services.AddSingleton<CredentialProtector>();
         services.AddSingleton<Zentriq.Infrastructure.ActiveDirectory.DirectoryStore>();

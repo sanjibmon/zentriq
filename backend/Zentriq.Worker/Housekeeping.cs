@@ -9,9 +9,10 @@ namespace Zentriq.Worker;
 /// Periodic duties: worker heartbeat, recovery of jobs abandoned by a crashed worker, the
 /// monotonic clock high-water mark (clock-rollback detection) and the daily usage snapshot.
 /// </summary>
-public sealed class Housekeeping(NpgsqlDataSource ds, JobQueue jobs, WorkerIdentity identity, ZentriqOptions options, ILogger<Housekeeping> logger) : BackgroundService
+public sealed class Housekeeping(NpgsqlDataSource ds, JobQueue jobs, WorkerIdentity identity, ZentriqOptions options, Zentriq.Infrastructure.Snapshots.AssetSnapshotStore snapshots, ILogger<Housekeeping> logger) : BackgroundService
 {
     private readonly DateTimeOffset _started = DateTimeOffset.UtcNow;
+    private bool _timeZoneReady;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -34,9 +35,26 @@ public sealed class Housekeeping(NpgsqlDataSource ds, JobQueue jobs, WorkerIdent
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex) { logger.LogWarning(ex, "Housekeeping cycle failed"); }
+            // On its own, so that a problem above never costs a snapshot, and the other way round.
+            try { if (tick % 2 == 0) await AssetSnapshotsAsync(tick, stoppingToken); }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex) { logger.LogWarning(ex, "Daily asset snapshots: schedule failed"); }
             tick++;
             try { await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken); } catch (OperationCanceledException) { break; }
         }
+    }
+
+    /// <summary>Daily asset snapshots: time zone at the first start, dates that are due or missed, and the retention twice a day.</summary>
+    private async Task AssetSnapshotsAsync(int tick, CancellationToken ct)
+    {
+        if (!_timeZoneReady)
+        {
+            logger.LogInformation("Reporting time zone: {Zone}", await snapshots.EnsureTimeZoneAsync(TimeZoneInfo.Local, ct));
+            _timeZoneReady = true;
+        }
+        var (_, missed) = await snapshots.TickAsync(ct);
+        foreach (var day in missed) logger.LogWarning("Daily asset snapshot of {Day} was missed", day);
+        if (tick % 1440 == 10 && await snapshots.PurgeAsync(ct) is > 0 and var n) logger.LogInformation("{Count} daily asset snapshot(s) past the retention deleted", n);
     }
 
     /// <summary>Queues a delivery job for every scheduled report that is due and moves its next run forward.</summary>
