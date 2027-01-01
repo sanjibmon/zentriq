@@ -1,6 +1,6 @@
 # AI Tools: software intelligence and AI agent discovery (build 176)
 
-*Discovery & Inventory › AI Tools* (directly after *Software Inventory*) shows the AI software on inventoried devices:
+*Asset Management › AI Asset Intelligence* (directly after *Software Inventory*; called *AI Tools* until build 185) shows the AI software on inventoried devices:
 AI desktop apps, AI coding assistants, local LLM runtimes, agent frameworks, agent runtimes and AI orchestration
 platforms — with what was actually observed for each, the evidence, a confidence and the history. Every detection
 belongs to a device (*device page › AI Tools*).

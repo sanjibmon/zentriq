@@ -3,19 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError } from '../api/client';
 import { refreshPage } from '../app/useApi';
-import { NAV, type NavItem } from '../app/nav';
+import { navOfPath } from '../app/nav';
+import { useReportPageTitle } from '../app/pageTitle';
 import { Link, useRouter } from '../app/router';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
-
-/** The navigation entry (and its group) a path belongs to: the longest matching path prefix. */
-function navFor(path: string): { group: string; item: NavItem } | null {
-  let best: { group: string; item: NavItem } | null = null;
-  for (const [group, items] of NAV)
-    for (const item of items)
-      if ((item.path === '/' ? path === '/' : path === item.path || path.startsWith(item.path + '/')) && (!best || item.path.length > best.item.path.length)) best = { group, item };
-  return best;
-}
 
 /** Short words that stay lowercase inside a title ("Add a Cloud or Virtualization Connection"). */
 const MINOR = new Set(['a', 'an', 'and', 'or', 'nor', 'but', 'the', 'of', 'to', 'in', 'on', 'for', 'with', 'by', 'at', 'as', 'from', 'per', 'vs', 'via']);
@@ -48,31 +40,23 @@ export function RefreshButton() {
   );
 }
 
-export function PageHead({ title, desc, actions, crumbs = true, icon, refresh = true }: { title: string; desc?: ReactNode; actions?: ReactNode; crumbs?: boolean; icon?: IconName; refresh?: boolean }) {
+/**
+ * Title row of a page: icon, title, description and the page's own buttons. The title is also reported to the shell, which
+ * shows the breadcrumbs (from the route table) in the top bar. `crumbs` is kept for existing calls and has no effect.
+ */
+export function PageHead({ title, desc, actions, icon, refresh = true }: { title: string; desc?: ReactNode; actions?: ReactNode; crumbs?: boolean; icon?: IconName; refresh?: boolean }) {
   const { path } = useRouter();
-  const nav = navFor(path);
-  const glyph = icon ?? nav?.item.icon;
-  const section = nav && nav.item.label !== title ? nav.item : null;
+  useReportPageTitle(title);
+  const glyph = icon ?? navOfPath(path)?.icon;
   return (
-    <>
-      {crumbs && (
-        <div className="crumbs">
-          <Link to="/">Zentriq</Link>
-          {nav && nav.group !== 'Overview' && <><span>›</span><span>{nav.group}</span></>}
-          {section && <><span>›</span><Link to={section.path}>{section.label}</Link></>}
-          <span>›</span>
-          <span aria-current="page">{title}</span>
-        </div>
-      )}
-      <div className="page-head">
-        {glyph && <span className="page-icon" aria-hidden><Icon name={glyph} size={22} /></span>}
-        <div className="page-title">
-          <h1>{title}</h1>
-          {desc && <p>{desc}</p>}
-        </div>
-        <div className="actions">{refresh && <RefreshButton />}{actions}</div>
+    <div className="page-head">
+      {glyph && <span className="page-icon" aria-hidden><Icon name={glyph} size={22} /></span>}
+      <div className="page-title">
+        <h1>{title}</h1>
+        {desc && <p>{desc}</p>}
       </div>
-    </>
+      <div className="actions">{refresh && <RefreshButton />}{actions}</div>
+    </div>
   );
 }
 

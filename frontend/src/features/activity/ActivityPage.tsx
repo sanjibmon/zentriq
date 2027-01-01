@@ -43,7 +43,7 @@ export function ActivityPage() {
 
   return (
     <>
-      <PageHead title="Activity Log" desc={assetId ? <>Device actions on <b>{host ?? 'this device'}</b> · <Link to="/activity">show all devices</Link></> : undefined}
+      <PageHead title="Activity & Events" desc={assetId ? <>Device actions on <b>{host ?? 'this device'}</b> · <Link to="/activity">show all devices</Link></> : undefined}
         actions={<button className="btn" onClick={() => setCsv(true)}><Icon name="down" size={14} /> Download CSV</button>} />
       {csv && <CsvExportDialog what="activity log" path="/activity/export" onClose={() => setCsv(false)} />}
       <form className="toolbar-row" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(q); }}>

@@ -68,6 +68,7 @@
   --zq-rail-hover: rgba(255, 255, 255, .06);
   --zq-rail-active: rgba(21, 155, 148, .22);
   --zq-rail-indicator: #3CC7BE;
+  --zq-rail-line: rgba(255, 255, 255, .14);
 
   /* ---- Charts (categorical series) ---- */
   --zq-chart-1: #2879C7; --zq-chart-2: #159B94; --zq-chart-3: #C08A1F; --zq-chart-4: #7B5CC4; --zq-chart-5: #C9372C; --zq-chart-6: #5F7182;

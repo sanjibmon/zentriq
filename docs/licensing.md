@@ -64,6 +64,11 @@ Standard plus Infrastructure and Secure & Remediate. *Remote Support* is an add-
 one or more remote support technicians includes it. Licenses issued before build 142 keep what their edition covered
 then (Standard: Infrastructure; Advanced: Remote Support).
 
+Since build 186 the menu groups and the license sections are separate: each page keeps the section that sells it, whatever
+group it is shown in. *Asset Management*, for example, holds pages of Discovery & Inventory (Standard), *Asset Lifecycle*
+(Infrastructure) and *Software License Management* and *SaaS & Application Inventory* (Secure & Remediate). Nothing
+changed in what an edition includes, and the server checks the license on every request as before.
+
 ### Trial
 
 * Starts **once**, when setup initializes the installation (first administrator created). Re-running setup, repair,

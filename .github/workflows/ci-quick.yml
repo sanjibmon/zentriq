@@ -231,6 +231,13 @@ jobs:
             git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-visual-baseline
             echo "Stored a new visual baseline."
           fi
+      - name: Console shell browser checks (every address, widths, themes, accessibility, size)
+        if: always()
+        working-directory: frontend
+        timeout-minutes: 12
+        run: |
+          set -o pipefail
+          node scripts/shell-check.mjs dist "$RUNNER_TEMP/shell-check" 2>&1 | tee shell-check.log
       - name: Push logs to the ci-quick-logs branch
         if: always()
         run: |
@@ -240,6 +247,7 @@ jobs:
           cp frontend/build.log "$d/console.log" 2>/dev/null || true
           cp frontend/vitest.log "$d/console-tests.log" 2>/dev/null || true
           cp frontend/test-results/frontend-junit.xml "$d/" 2>/dev/null || true
+          if [ -d "$RUNNER_TEMP/shell-check" ]; then cp -r "$RUNNER_TEMP/shell-check" "$d/shell"; fi
           if [ -d "$RUNNER_TEMP/ds-check" ]; then cp -r "$RUNNER_TEMP/ds-check" "$d/design-system"; cp frontend/ds-check.log "$d/" 2>/dev/null || true; fi
           if [ -d frontend/dist ]; then cp -r frontend/dist "$d/dist"; fi
           if [ -d "$RUNNER_TEMP/screens" ]; then cp -r "$RUNNER_TEMP/screens" "$d/screens"; cp frontend/screens.log "$d/" 2>/dev/null || true; fi

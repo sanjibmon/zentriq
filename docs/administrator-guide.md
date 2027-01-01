@@ -1,5 +1,29 @@
 # Administrator guide
 
+## Finding your way around the console
+
+The menu has nine groups (since build 186): *Overview*, *Discovery & Intelligence*, *Asset Management*, *Infrastructure
+Management*, *Endpoint Management*, *Security & Compliance*, *Remote Support*, *Insights & Automation* and
+*Administration*. All pages, addresses and bookmarks from before still work. Some pages have a new display name:
+
+| Until build 185 | Now |
+|---|---|
+| AI Tools | AI Asset Intelligence |
+| Agents | Endpoint Agents |
+| Software Licenses | Software License Management |
+| Web Apps & Accounts | SaaS & Application Inventory |
+| BitLocker (BitLocker Management) | BitLocker & Encryption |
+| Activity Log | Activity & Events |
+
+* **Locked pages.** A page the license does not include stays in the menu with a lock and the edition or add-on that
+  includes it. Opening it explains how to get it. Pages of a section that is not installed on this server, and pages
+  outside your role, are not shown.
+* **Search** (*Ctrl+K*). Finds pages (also by their former names), devices, software, web applications, cloud and virtual
+  resources and saved reports: only what your role and the license include.
+* **Theme.** *Light*, *Dark* or *System* (follows the operating system), from the sun / moon button or the account menu.
+  The choice is kept in the browser, not in the account. Printed pages are always light.
+* **Small screens.** On tablets the menu starts as icons; on phones it opens with the menu button.
+
 ## Day-to-day commands (`C:\Program Files\Zentriq\tools\zentriqctl.exe`, elevated prompt)
 
 | Command | Purpose |
@@ -79,7 +103,7 @@ NAS and SAN arrays recognised; and a topology whose links are created only from 
 sides, controller access-point tables, MAC address tables) with the VLANs each link carries. See
 [network-inventory.md](network-inventory.md).
 
-**AI Tools (build 176).** *Discovery & Inventory › AI Tools* lists AI desktop apps, coding assistants, local LLM runtimes,
+**AI Tools (build 176).** *Asset Management › AI Asset Intelligence* lists AI desktop apps, coding assistants, local LLM runtimes,
 agent frameworks, agent runtimes and AI orchestration platforms found by the agent, WinRM / SSH scans and (port profile
 *AI services*) network probes — each as installed, service registered, network reachable, running or execution observed,
 with evidence, confidence and history. A library, an open port, a desktop app or a host name alone is never reported as
@@ -164,7 +188,7 @@ application disappears from the inventory once removed.
 
 ## Activity Log
 
-*Activity Log* (left menu) lists every service start/stop/restart and software uninstall requested from the console:
+*Insights & Automation › Activity & Events* (*Activity Log* until build 185) lists every service start/stop/restart and software uninstall requested from the console:
 device, action, how it ran (agent or WinRM/WMI), result, detail and who asked. Each asset's Services tab links to its
 own log. All of these are also in the audit log. *Download CSV* exports a date range; how long entries are kept and
 scheduled exports are described in [Log retention and export](log-retention.md).

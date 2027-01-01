@@ -80,7 +80,7 @@ the merge is in the kept record's history.
 
 ## Asset Reconciliation
 
-*Discovery & Inventory › Asset Reconciliation* shows, for a period (1–90 days) and a staleness threshold:
+*Asset Management › Asset Reconciliation* shows, for a period (1–90 days) and a staleness threshold:
 
 | Tile / list | What it holds |
 |---|---|

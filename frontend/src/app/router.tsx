@@ -31,7 +31,7 @@ export function useRouter(): RouterValue {
   return v;
 }
 
-export function Link({ to, className, children, title, onClick }: { to: string; className?: string; children: ReactNode; title?: string; onClick?: () => void }) {
+export function Link({ to, className, children, title, onClick, 'aria-current': current }: { to: string; className?: string; children: ReactNode; title?: string; onClick?: () => void; 'aria-current'?: 'page' | 'true' }) {
   const { navigate } = useRouter();
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -40,7 +40,7 @@ export function Link({ to, className, children, title, onClick }: { to: string; 
     navigate(to);
   };
   return (
-    <a href={to} className={className} onClick={go} title={title}>
+    <a href={to} className={className} onClick={go} title={title} aria-current={current}>
       {children}
     </a>
   );

@@ -57,7 +57,7 @@ export function WebAppsPage() {
   const alerts = s ? Object.values(s.alerts).reduce((a, n) => a + n, 0) : 0;
   return (
     <>
-      <PageHead title="Web Apps & Accounts" icon="globe" actions={canManage && <Link className="btn primary" to="/modules/webapps?tab=apps&add=1"><Icon name="plus" size={14} /> Add Web App</Link>} />
+      <PageHead title="SaaS & Application Inventory" icon="globe" actions={canManage && <Link className="btn primary" to="/modules/webapps?tab=apps&add=1"><Icon name="plus" size={14} /> Add Web App</Link>} />
       {s && <Kpis items={[
         { label: 'Web Apps', value: s.apps.toLocaleString(), sub: `${s.inUse30d} in use (30 d) · ${s.sso} with SSO`, to: '/modules/webapps?tab=apps' },
         { label: 'Shadow IT', value: ((s.byStatus.review ?? 0) + (s.byStatus.unsanctioned ?? 0)).toLocaleString(), sub: `${s.byStatus.review ?? 0} to review · ${s.unsanctionedInUse} unsanctioned in use`, to: '/modules/webapps?tab=apps&filter=shadow' },

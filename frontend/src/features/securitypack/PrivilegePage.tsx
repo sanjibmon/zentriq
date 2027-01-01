@@ -43,7 +43,7 @@ export function PrivilegePage() {
   const k = data.data?.kpis;
   return (
     <>
-      <PageHead title="Endpoint Privilege Management" icon="elevate" />
+      <PageHead title="Endpoint Privilege" icon="elevate" />
       {!licensed && <AddOnNotice />}
       {licensed && <>
         <ErrorBox error={data.error} />

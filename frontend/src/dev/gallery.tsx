@@ -3,6 +3,7 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../app/auth';
+import { initTheme } from '../app/theme';
 import { Router } from '../app/router';
 import { ConfirmProvider } from '../components/Confirm';
 import { Shell } from '../components/Shell';
@@ -29,6 +30,9 @@ import '../styles/app.css';
 import '../styles/modern.css';
 import '../styles/tokens.css';
 import '../styles/components.css';
+import '../styles/shell.css';
+
+initTheme();
 
 const no = () => undefined;
 const meta = {

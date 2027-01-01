@@ -215,7 +215,7 @@ from request to hand-over and the share handed over without waiting for stock (9
 figures of the [Executive Summary](executive-summary.md).
 
 ## Console
-**Infrastructure › Asset Lifecycle**
+**Asset Management › Asset Lifecycle**
 - **Requests** (build 164): equipment requests from stock and the request catalogue (see above).
 - **Overview:** assets per stage, book value, warranty and contracts ending, refresh due, missing assets, and items needing attention (no tag, not assigned, no warranty, overdue loans), plus recent changes.
 - **IT assets:** filters (stage, status, class, department, location, warranty), sort, column chooser.

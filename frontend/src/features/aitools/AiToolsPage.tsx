@@ -31,7 +31,7 @@ export function AiToolsPage() {
   const s = summary.data;
   return (
     <>
-      <PageHead title="AI Tools" icon="sparkle" desc="AI applications, local model runtimes, agent frameworks and AI services found on your devices — with the evidence for each." />
+      <PageHead title="AI Asset Intelligence" icon="sparkle" desc="AI applications, local model runtimes, agent frameworks and AI services found on your devices — with the evidence for each." />
       <div className="tabs" role="tablist">
         {([['overview', 'Overview'], ['detections', 'Detections'], ['applications', 'By product'], ['packages', 'AI packages'], ['history', 'Changes'], ['signatures', 'Signature catalogue']] as [Tab, string][]).map(([k, l]) =>
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}

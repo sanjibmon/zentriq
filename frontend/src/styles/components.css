@@ -226,14 +226,6 @@ a.kpi:hover { border-color: color-mix(in srgb, var(--zq-interactive) 45%, var(--
 .zq-toast .icon-btn { width: 26px; height: 26px; margin: -2px -2px 0 0; }
 @keyframes zq-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* ---------- Navigation rail (colours only; structure is Phase 2) ---------- */
-.rail { background: var(--zq-rail-bg); color: var(--zq-rail-text); }
-.nav a { font: var(--zq-type-nav); color: var(--zq-rail-text); }
-.nav a:hover { background: var(--zq-rail-hover); color: #FFFFFF; }
-.nav a.active { background: var(--zq-rail-active); color: #FFFFFF; }
-.nav a.active svg { color: var(--zq-rail-indicator); }
-.nav-group { color: var(--zq-rail-muted); }
-
 /* ---------- Page header typography ---------- */
 .page-title h1 { font: var(--zq-type-page-title); letter-spacing: -.01em; color: var(--zq-text); }
 .page-title p { color: var(--zq-text-muted); font-size: var(--zq-text-sm); }

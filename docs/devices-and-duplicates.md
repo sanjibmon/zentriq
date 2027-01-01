@@ -2,9 +2,8 @@
 
 This page covers the **IT Asset Inventory** page (formerly *Asset Inventory*).
 
-## Navigation (build 56)
-
-The sidebar is ordered: Overview · Discover & inventory · Remote management · Infrastructure · Secure & remediate (now including *Software Licenses* and *Web Apps & Accounts*) · Insight & admin.
+The pages for devices are under *Asset Management* in the menu (nine groups since build 186; see the administrator guide,
+*Finding your way around the console*).
 
 ## Device types
 

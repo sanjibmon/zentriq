@@ -44,7 +44,7 @@ export function LicensesPage() {
 
   return (
     <>
-      <PageHead title="Software Licenses" icon="key" actions={<>
+      <PageHead title="Software License Management" icon="key" actions={<>
         <button className="btn" onClick={() => void api.post('/sam/evaluate').then(() => changed('Licence position evaluated.')).catch(failed)}><Icon name="retry" size={14} /> Evaluate Now</button>
         {canManage && <Link className="btn primary" to="/modules/licenses?tab=licenses&add=1"><Icon name="plus" size={14} /> Add Licence</Link>}
       </>} />

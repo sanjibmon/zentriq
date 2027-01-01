@@ -1,13 +1,14 @@
 import { titleCase } from './ui';
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Keeps Tab and Shift+Tab inside `box`; returns focus to the element that had it when the dialog opened. */
 export function useDialogFocus(box: RefObject<HTMLElement | null>) {
+  // Read while rendering: an autoFocus field inside the dialog takes the focus before effects run.
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const el = box.current;
     // Initial focus: a field the dialog asked for (autoFocus), otherwise the dialog itself.
     if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
@@ -24,7 +25,7 @@ export function useDialogFocus(box: RefObject<HTMLElement | null>) {
       document.removeEventListener('keydown', trap);
       if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [box]);
+  }, [box, opener]);
 }
 
 /** Dialog with a sticky header and footer; closes on Escape or a click outside. */

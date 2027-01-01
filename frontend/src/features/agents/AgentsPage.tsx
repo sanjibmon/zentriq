@@ -175,7 +175,7 @@ export function AgentsPage() {
 
   return (
     <>
-      <PageHead title="Agents"
+      <PageHead title="Endpoint Agents"
         actions={<>
           {pkg.data?.package && <a className="btn" href={pkg.data.package.url} download>Download agent</a>}
           {manage && <button className="btn" onClick={() => setUninstallOpen(true)}><Icon name="key" size={13} /> Agent code</button>}

@@ -31,7 +31,7 @@ export function BitLockerPage() {
   const k = data.data?.kpis;
   return (
     <>
-      <PageHead title="BitLocker Management" icon="disklock" />
+      <PageHead title="BitLocker & Encryption" icon="disklock" />
       {!licensed && <AddOnNotice />}
       {licensed && <>
         <ErrorBox error={data.error} />

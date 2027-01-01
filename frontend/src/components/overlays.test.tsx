@@ -34,6 +34,18 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('returns focus to the opener also when a field takes the focus at once (autoFocus)', async () => {
+    function WithField() {
+      const [open, setOpen] = useState(false);
+      return <><button type="button" onClick={() => setOpen(true)}>Open</button>{open && <Modal title="x" onClose={() => setOpen(false)}><input aria-label="Name" autoFocus /></Modal>}</>;
+    }
+    render(<WithField />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
   it('keeps Tab inside the dialog', async () => {
     render(<Host />);
     await userEvent.click(screen.getByRole('button', { name: 'Open' }));
