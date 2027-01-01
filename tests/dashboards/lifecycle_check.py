@@ -87,6 +87,10 @@ expect('Retire in Asset Lifecycle', admin.call('POST', f'/lifecycle/assets/{b}/s
 everywhere('After it', b, 'TD2-TWO', 'retired', 'retired')
 expect('The retire address afterwards changes nothing', (admin.call('POST', f'/assets/{b}/retire')[0], events(b)), (200, 'created retired'))
 first = sql(f"SELECT first_seen_at FROM assets WHERE id = '{b}'")
+code, j = admin.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'in_stock', 'reason': 'Needed again'})
+expect('Licence full (the test inventory is larger than the trial): refused, nothing changed, no audit entry', (code, 'Not brought back' in str(j), events(b), sql(f"SELECT count(*) FROM audit_events WHERE action = 'lifecycle.reactivate' AND target = '{b}'")), (400, True, 'created retired', '0'))
+# Room for the next steps: the other devices leave the count for a while.
+sql("BEGIN; SET LOCAL session_replication_role = replica; CREATE TABLE test_outside AS SELECT id FROM assets WHERE status = 'active' AND hostname NOT LIKE 'TD2%'; UPDATE assets SET status = 'excluded' WHERE id IN (SELECT id FROM test_outside); COMMIT")
 expect('Back to stock', admin.call('POST', f'/lifecycle/assets/{b}/stage', {'stage': 'in_stock', 'reason': 'Needed again'})[0], 200)
 everywhere('After it', b, 'TD2-TWO', 'active', 'in_stock')
 expect('First discovery unchanged', sql(f"SELECT first_seen_at FROM assets WHERE id = '{b}'"), first)
@@ -106,11 +110,7 @@ expect('Back by a person', (admin.call('POST', f'/lifecycle/assets/{b}/stage', {
 everywhere('After it', b, 'TD2-TWO', 'active', 'in_use')
 expect('Audit entries of both returns', sql(f"SELECT string_agg(actor_name || ':' || (detail ->> 'from') || ':' || (detail ->> 'to') || ':' || (detail ->> 'reason'), ' | ' ORDER BY id) FROM audit_events WHERE action = 'lifecycle.reactivate' AND target = '{b}'"),
        'admin@example.com:retired:in_stock:Needed again | admin@example.com:disposed:in_use:Returned by the recycler')
-category = sql(f"SELECT category FROM assets WHERE id = '{a}'")
-sql(f"INSERT INTO assets (hostname, category, source) SELECT 'FILL-' || i, '{category}', 'manual' FROM generate_series(1, 1000) i")
-code, j = admin.call('POST', f'/lifecycle/assets/{a}/stage', {'stage': 'in_use', 'reason': 'Needed again'})
-expect('Licence full: refused, nothing changed, no audit entry', (code, 'Not brought back' in str(j), events(a), sql(f"SELECT count(*) FROM audit_events WHERE action = 'lifecycle.reactivate' AND target = '{a}'")), (400, True, 'created retired', '0'))
-sql("DELETE FROM assets WHERE hostname LIKE 'FILL-%'")
+sql("BEGIN; SET LOCAL session_replication_role = replica; UPDATE assets SET status = 'active' WHERE id IN (SELECT id FROM test_outside); DROP TABLE test_outside; COMMIT")
 
 # ---- 3. Merge and delete ----
 c, d = new('TD2-KEEP'), new('TD2-DUP')

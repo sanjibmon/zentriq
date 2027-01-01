@@ -3,7 +3,7 @@ certificate authority of its own and invented data. CI and developers only. Noth
 
 Secrets are made for the run, kept in the work folder and protected as the server expects it: Windows data protection, elsewhere the development key.
 """
-import base64, datetime, glob, hashlib, http.cookiejar, ipaddress, json, os, re, secrets, shlex, shutil, ssl, subprocess, sys, time, urllib.error, urllib.request
+import atexit, base64, datetime, glob, hashlib, http.cookiejar, ipaddress, json, os, re, secrets, shlex, shutil, ssl, subprocess, sys, time, urllib.error, urllib.request
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
@@ -33,6 +33,7 @@ class Server:
         self.psql = shlex.split(os.environ.get('ZQ_PSQL', 'psql -h localhost -U postgres'))
         self.app_key, self.own_key, self.dev = secrets.token_hex(16), secrets.token_hex(16), 'test-' + secrets.token_hex(8)
         self.processes = {}
+        atexit.register(self.stop)
         self.opener = None
         self.admin = {'email': 'ana@example.com', 'password': 'Test-' + secrets.token_urlsafe(15) + '7a!'}
 
