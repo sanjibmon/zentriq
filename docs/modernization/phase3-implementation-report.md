@@ -3,7 +3,7 @@
 Zentriq web console modernization. Branch `dev/phase3-dashboards`, based on `4dc40da` (build 186). This is an internal
 document: it is not part of the installer or the customer documentation package.
 
-Status: **@@STATUS@@**
+Status: **complete and green in CI; the Windows release (build 187) is running. Phase 4 not started.**
 
 ## A. Executive summary
 
@@ -320,7 +320,16 @@ The first script grew by 4.9 kB for the navigation, the routes and the page list
 | Accessibility on these 32 pages (axe-core, WCAG 2.2 AA) | 0 violations |
 | One API fails, then works again | Passed |
 | Unit tests of the console | 248 of 248 (20 new for the dashboards) |
-@@CI@@
+| The same dashboard check in CI, against the API built from source on PostgreSQL 17 | Passed |
+| Server unit and PostgreSQL tests (Linux CI) | 712 of 712 |
+| License server tests | 14 of 14 |
+| Addresses opened in the browser | 67 of 67 (62 earlier and 5 new) |
+| Design system check | 0 accessibility violations, 0 changed screenshots |
+| Linux agent, application control, macOS agent in CI | 11 of 11, 5 of 5, passed |
+| Windows release: installer acceptance, upgrades, Defender | Running; added when finished |
+
+CI run 53117941094. The run before it (53113830386) passed every console and server check and failed only because openSUSE's
+package server did not answer. No test was changed to pass.
 
 The single results are in [phase3-dashboard-checks.md](phase3-dashboard-checks.md).
 
@@ -371,4 +380,23 @@ Nothing for Phase 4 was started: no Grafana, no Prometheus, no monitoring permis
 
 ## Acceptance criteria
 
-@@CRIT@@
+| No. | Criterion | Result |
+| --- | --- | --- |
+| 1 | Four dashboards, or unsupported parts documented | Yes; the nine metrics that are not possible are in section B |
+| 2 | Business metrics use real data | Yes: only existing APIs |
+| 3 | KPI definitions documented | Yes, section D and the (i) on each card |
+| 4 | Widgets respect permissions | Yes, tested with five users |
+| 5 | Licence restrictions preserved | Yes, tested with four kinds of licence |
+| 6 | Tenant isolation preserved | Yes. Zentriq has no tenants; its boundary, the data scope, was tested against the database |
+| 7 | No fabricated production information | Yes. Invented data exists only in the test folder, which is not in the installer |
+| 8 | Existing modules and routes work | Yes, 62 of 62 earlier addresses |
+| 9 | Loading, empty, error and unavailable states | Yes, tested |
+| 10 | Drill-down works where supported | Yes, 71 of 71 links; limits are in section K |
+| 11 | Light and dark themes | Yes |
+| 12 | Mobile views usable and read-only | Yes, at 390 px; real phones were not tested |
+| 13 | Existing frontend tests pass | Yes. Four tests that fix the menu and address list were extended by the new pages; the 34 earlier pages stay fixed in them |
+| 14 | New dashboard tests pass | Yes |
+| 15 | Existing backend tests green | Yes, 712 of 712 |
+| 16 | Performance measured | Yes, section H; not with a large database |
+| 17 | No unapproved database or API change | Yes: no file in `backend`, `database`, `agent`, `licensing` or `installer` changed |
+| 18 | Complete report generated | Yes |

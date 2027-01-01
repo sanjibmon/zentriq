@@ -138,7 +138,7 @@ Layout primitives: `.zq-stack` (vertical), `.zq-cluster` (wrapping row), `.zq-gr
 
 | File (`frontend/src/`) | Contents |
 | --- | --- |
-| `app/nav.ts` | The nine groups and 34 pages: label, address, permission, licence section, server module, search keywords |
+| `app/nav.ts` | The nine groups and 38 pages (34 and the four dashboards): label, address, permission, licence section, server module, search keywords |
 | `app/access.ts` | What licence and permissions mean for a page: open, locked or hidden |
 | `app/routes.tsx` | The route table: every address and alias, its page, title and navigation item; breadcrumbs and tab titles |
 | `app/lazyPage.ts` | Loads a page's script when it is opened; reloads once when an upgrade replaced the files |
