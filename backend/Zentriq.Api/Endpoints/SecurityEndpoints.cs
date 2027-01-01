@@ -95,7 +95,7 @@ public static class SecurityEndpoints
             });
         });
 
-        g.MapGet("/rules", async (Guid? baselineId, NpgsqlDataSource ds, CancellationToken ct) =>
+        g.MapGet("/rules", async (Guid? baselineId, NpgsqlDataSource ds, DeviceQuery device, CancellationToken ct) =>
         {
             var b = await ResolveBaselineAsync(ds, baselineId, ct);
             var def = b is null ? BaselineDefinition.Default() : await DefinitionAsync(ds, b.Value, ct) ?? new BaselineDefinition();
@@ -106,6 +106,7 @@ public static class SecurityEndpoints
                 """))
             {
                 cmd.Parameters.Add(new NpgsqlParameter("b", NpgsqlDbType.Uuid) { Value = (object?)b ?? DBNull.Value });
+                device.Filter.Apply(cmd);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct)) counts[r.GetString(0)] = (r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), r.GetInt64(4));
             }

@@ -6,10 +6,18 @@ import { useLocations } from '../locations/Locations';
 import './dashboards.css';
 import { DashboardPageFrame, Facts, KpiGrid, KpisOf, LinkedChart, Nothing, num, Part, pct, pctText, plural, Widget } from './parts';
 import { RecentSoftware, DepartmentCard, execCard, FacetCard, LocationCard, StagesCard, typeLabel } from './shared';
-import type { Params, SourceId } from './sources';
+import type { Slice } from '../../components/charts';
+import type { Params, SourceId, WebAppsSummary } from './sources';
 import { useSource, type Used } from './store';
 
 const SOURCES: SourceId[] = ['overview', 'lifecycle', 'warranty', 'recon', 'software', 'installedRows', 'softwareCategories', 'publishers', 'executive', 'sam', 'samProducts', 'webapps', 'ai'];
+const NO_OWNER = '\u2026none', MORE_OWNERS = '\u2026more', OWNERS = 8;
+/** The owners with the most applications, the others added up, and the applications without an owner: together all applications. */
+const ownerSlices = (w: WebAppsSummary): Slice[] => [
+  ...w.byOwner.slice(0, OWNERS).map((o) => ({ key: o.owner, label: o.owner, value: o.apps })),
+  { key: MORE_OWNERS, label: `${num(Math.max(0, w.owners - OWNERS))} other owners`, value: w.byOwner.slice(OWNERS).reduce((n, o) => n + o.apps, 0) },
+  { key: NO_OWNER, label: 'Without an owner', value: w.withoutOwner, color: 'var(--line-strong)' },
+];
 const QUALITY: Record<'high' | 'medium' | 'low', string> = { high: 'var(--ok)', medium: 'var(--warn)', low: 'var(--crit)' };
 
 /** Asset Intelligence Dashboard: hardware life, software, licences, SaaS and the quality of the records. */
@@ -43,7 +51,7 @@ function Content() {
         <KpisOf from={rc} labels={['Records to review']}>
           {(r) => [{ label: 'Records to review', value: num(r.counts.duplicates), sub: `${num(r.counts.unknown)} unidentified · ${num(r.counts.stale)} stale`, to: '/reconciliation', tone: r.counts.duplicates ? 'warn' : undefined, info: 'Possible duplicates and identity conflicts that wait for a decision. Conclusive duplicates are merged automatically and are not in this figure.' }]}
         </KpisOf>
-        {sam.access === 'ok' && <KpisOf from={ex} labels={['Products with enough licences']}>{(d) => execCard(d, 'license_compliance', 'Products with enough licences', 'Products that need a licence and have enough of them for their use, of the products that can be measured. Products without a measured use are left out.', '/modules/licenses?tab=products')}</KpisOf>}
+        {sam.access === 'ok' && <KpisOf from={ex} labels={['Products with enough licences']}>{(d) => execCard(d, 'license_compliance', 'Products with enough licences', 'Products that need a licence and have enough of them for their use, of the products that can be measured. Products without a measured use are left out.', '/modules/licenses?tab=products', true)}</KpisOf>}
         <KpisOf from={sam} labels={['Unused licences']}>
           {(s) => [{ label: 'Unused licences', value: s.detail.licenses === 0 ? null : num(s.unusedUnits), sub: `${num(s.overLicensed)} over-licensed products`, none: 'No licences entered yet', to: '/modules/licenses?tab=products', info: 'Licences owned above the measured use, added over the products. Units can be devices, users or cores.' }]}
         </KpisOf>
@@ -131,6 +139,9 @@ function Content() {
             { label: 'Inactive accounts', value: num(w.inactive), hint: `No sign-in for ${w.inactiveDays} days`, to: '/modules/webapps?tab=accounts&filter=inactive', tone: w.inactive ? 'warn' : undefined },
             { label: 'Not approved but in use', value: w.discovery ? num(w.unsanctionedInUse) : 'Not measured', hint: 'In 7 days; the list also has applications to review', to: '/modules/webapps?tab=apps&filter=shadow', tone: w.discovery && w.unsanctionedInUse ? 'warn' : undefined }, { label: 'New, to review', value: num(w.byStatus.review ?? 0), to: '/modules/webapps?tab=apps' },
           ]} />}
+        </Widget>
+        <Widget title="SaaS applications by owner" from={wa} to="/modules/webapps?tab=apps" sub={wa.data ? `${plural(wa.data.owners, 'owner')} · ${num(wa.data.withoutOwner)} without an owner` : undefined} info="Every application in the SaaS inventory counts once, under the owner entered there. Names that differ only in capitals or spaces count as one owner. Applications that only have a department count as without an owner.">
+          {(w) => <LinkedChart kind="bar" unit="applications" empty="No SaaS applications yet." data={ownerSlices(w)} link={(s) => (s.key === NO_OWNER ? '/modules/webapps?tab=apps&filter=noowner' : s.key === MORE_OWNERS ? null : `/modules/webapps?tab=apps&owner=${encodeURIComponent(s.key)}`)} />}
         </Widget>
         <Widget title="Most used SaaS applications" from={wa} to="/modules/webapps?tab=apps" sub="People in 30 days" info="People whose devices opened the application in the last 30 days, from web discovery.">
           {(w) => (!w.discovery ? <Nothing>Web discovery is off, so use is not measured.</Nothing> : <LinkedChart kind="bar" unit="people" empty="No use seen in 30 days." data={w.top.map((t) => ({ key: t.id, label: t.name, value: t.users }))} link={(s) => `/modules/webapps/${s.key}`} />)}

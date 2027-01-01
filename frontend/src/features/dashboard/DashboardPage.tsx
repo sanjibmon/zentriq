@@ -9,6 +9,7 @@ import { useConfirm } from '../../components/Confirm';
 import { Icon } from '../../components/Icon';
 import { CategoryChart, CHART_KINDS, HBars, PostureBars, TrendArea, type ChartKind, type Slice } from '../../components/charts';
 import { ReportWidget } from './ReportWidget';
+import { facetOf, kcSlice } from '../assets/facets';
 import { deviceTypeLabel } from '../assets/deviceTypes';
 import { ChangedDevices, type ChangeSummary } from '../inventory/Changes';
 import { type Management, type NetworkSummary } from '../network/types';
@@ -40,7 +41,7 @@ const FREE_COLOR: Record<string, string> = { 'Critical (< 10% free)': 'var(--cri
 const POSTURE_FACET: Record<string, string> = { 'Disk encryption': 'encryption', 'Firewall on': 'firewall', 'Secure Boot': 'secureboot', 'TPM present': 'tpm', 'Antivirus active': 'antivirus' };
 
 const slices = (rows: KC[], label: (k: string) => string = fmt.label, color?: (k: string) => string | undefined): Slice[] =>
-  rows.map((r) => ({ key: r.key, label: label(r.key), value: r.count, color: color?.(r.key) }));
+  rows.map((r) => kcSlice(r, label, color));
 const ordered = (rows: KC[], order: string[]) => order.map((k) => ({ key: k, count: rows.find((r) => r.key === k)?.count ?? 0 }));
 /** Actual sizes ("8 GB", "1.9 TB", "12 cores") in ascending order. */
 const bySize = (rows: KC[]) => [...rows].sort((a, b) => size(a.key) - size(b.key));
@@ -339,7 +340,7 @@ export function DashboardPage() {
         const rows = o.byLocation ?? [];
         if (rows.length === 0 || (rows.length === 1 && rows[0]!.key === 'Unassigned'))
           return <div className="chart-empty">No locations assigned yet. Select devices in IT Asset Inventory and choose <b>Department / location</b>.</div>;
-        return C(slices(rows, (k) => k), (s) => go('location', s.key, `Location: ${s.label}`), { centerLabel: 'assets' });
+        return C(slices(rows, (k) => k), (s) => navigate(facetOf('location', s, 'Location')), { centerLabel: 'assets' });
       }
       case 'accessories.stock':
       case 'accessories.low': {
@@ -423,7 +424,7 @@ export function DashboardPage() {
         const rows = o.byDepartment ?? [];
         if (rows.length === 0 || (rows.length === 1 && rows[0]!.key === 'Unassigned'))
           return <div className="chart-empty">No departments assigned yet. Select assets in IT Asset Inventory and choose <b>Assign department</b>.</div>;
-        return C(slices(rows, (k) => k), (s) => go('department', s.key, `Department: ${s.label}`), { centerLabel: 'assets' });
+        return C(slices(rows, (k) => k), (s) => navigate(facetOf('department', s, 'Department')), { centerLabel: 'assets' });
       }
       case 'changes.hardware':
       case 'changes.software': {
@@ -488,7 +489,7 @@ export function DashboardPage() {
           (s) => navigate(`/assets?offlineDays=${s.key}`), { centerLabel: 'devices', max: Math.max(1, k.assets) });
       }
       case 'assets.os':
-        return C(slices(o.byOs, (x) => x), (s) => go('os', s.key, `OS: ${s.label}`), { centerLabel: 'assets' });
+        return C(slices(o.byOs, (x) => x), (s) => navigate(facetOf('os', s, 'OS')), { centerLabel: 'assets' });
       case 'security.posture':
         return <PostureBars rows={o.posture} onSelect={(key, part) => go(POSTURE_FACET[key]!, part, `${key}: ${part === 'yes' ? 'compliant' : part === 'no' ? 'not compliant' : 'unknown'}`)} />;
       case 'agents.health': {
@@ -515,7 +516,7 @@ export function DashboardPage() {
       case 'hw.free':
         return C(slices(ordered(o.free, ORDER.free!), (x) => x, (x) => FREE_COLOR[x]), (s) => go('free', s.key, `Free disk: ${s.label}`), { centerLabel: 'devices' });
       case 'hw.vendor':
-        return C(slices(o.byManufacturer, (x) => x), (s) => go('vendor', s.key, `Manufacturer: ${s.label}`), { centerLabel: 'devices' });
+        return C(slices(o.byManufacturer, (x) => x), (s) => navigate(facetOf('vendor', s, 'Manufacturer')), { centerLabel: 'devices' });
       case 'scans.results':
         return C(slices(o.scanResults, (r) => RESULT_LABEL[r] ?? fmt.label(r), (r) => RESULT_COLOR[r]), () => navigate('/discovery'), { centerLabel: 'results' });
       case 'license.usage':

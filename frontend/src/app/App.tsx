@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { ModulePage, SectionLockedPage } from '../features/placeholder/ModulePage';
 import { loadChunk } from './lazyPage';
 import { closedSection, permitted } from './access';
-import { LANDING_ORDER, navItem, navOfPath } from './nav';
+import { navOfPath } from './nav';
+import { FirstAllowed, NoAccess } from './StartPage';
 import { matchRoute } from './routes';
 import { Shell } from '../components/Shell';
 import { LogoMark } from '../components/Logo';
@@ -18,19 +19,6 @@ import { Loading } from '../components/ui';
 const LoginPage = lazy(async () => ({ default: (await loadChunk(() => import('../features/login/LoginPage'))).LoginPage }));
 const ResetPasswordPage = lazy(async () => ({ default: (await loadChunk(() => import('../features/login/ResetPasswordPage'))).ResetPasswordPage }));
 const MfaRequiredPage = lazy(async () => ({ default: (await loadChunk(() => import('../features/account/AccountPage'))).MfaRequiredPage }));
-
-/** The start page for users without the dashboard: the first area they may open. */
-function FirstAllowed() {
-  const { can } = useAuth();
-  const { navigate } = useRouter();
-  const first = LANDING_ORDER.map((id) => navItem(id)!).find((i) => i.ready && (!i.permission || can(i.permission)));
-  useEffect(() => { if (first) navigate(first.path, true); }, [first, navigate]);
-  return first ? null : <NoAccess />;
-}
-
-function NoAccess() {
-  return <div className="empty-state" style={{ padding: 40 }}><h2>No access</h2><p className="muted">Your role does not include this page. Ask an administrator if you need it.</p></div>;
-}
 
 /**
  * The page of the current address. The checks run in this order for every address, aliases included: licence section,

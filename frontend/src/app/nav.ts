@@ -33,7 +33,7 @@ export interface NavItem {
 /** The nine navigation groups. Presentation only: no licence or permission rule may depend on a group. */
 export const NAV: [string, NavItem[]][] = [
   ['Overview', [
-    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', path: '/', ready: true, permission: 'dashboard.view', section: 'overview', module: 'dashboards', keywords: 'home' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', path: '/dashboard', ready: true, permission: 'dashboard.view', section: 'overview', module: 'dashboards', keywords: 'home' },
     { id: 'executive', label: 'Executive Summary', icon: 'target', path: '/executive', ready: true, permission: 'dashboard.view', section: 'overview', module: 'dashboards', keywords: 'kpi goals management' },
     // Phase 3: read-only dashboards. Each card follows the permission and the licence of its own area as well.
     { id: 'dash-executive', label: 'Executive Dashboard', icon: 'dashboard', path: '/dashboards/executive', ready: true, permission: 'dashboard.view', anyPermission: ['assets.view', 'vuln.view', 'security.view', 'patch.view', 'licenses.view', 'lifecycle.view'], section: 'overview', module: 'dashboards', keywords: 'kpi management overview' },
@@ -116,7 +116,7 @@ export const groupOf = (id: string): string | null => NAV.find(([, items]) => it
 export function navOfPath(path: string): NavItem | null {
   let best: NavItem | null = null;
   for (const item of ALL_NAV) {
-    const hit = item.path === '/' ? path === '/' : path === item.path || path.startsWith(item.path + '/');
+    const hit = path === item.path || path.startsWith(item.path + '/');
     if (hit && (!best || item.path.length > best.path.length)) best = item;
   }
   return best;

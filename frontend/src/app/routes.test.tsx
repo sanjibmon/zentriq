@@ -12,7 +12,8 @@ async function pageOf(el: ReactElement) {
 }
 
 describe('route table', () => {
-  it.each(LEGACY_ROUTES)('%s still opens %s', async (path, page, props) => {
+  // Phase 3.1: `/` chooses the start page (StartPage.test.tsx). The Dashboard keeps its second address, /dashboard.
+  it.each(LEGACY_ROUTES.filter(([p]) => p !== '/'))('%s still opens %s', async (path, page, props) => {
     const m = matchRoute(path);
     expect(m).not.toBeNull();
     const el = m!.route.render(m!.id, new URLSearchParams()) as ReactElement<{ section?: { label: string } }>;
@@ -33,7 +34,7 @@ describe('route table', () => {
   });
 
   it('belongs to the same navigation item as before', () => {
-    for (const [path] of LEGACY_ROUTES) {
+    for (const [path] of LEGACY_ROUTES.filter(([p]) => p !== '/')) {
       const old = LEGACY_ITEMS.filter((i) => (i.path === '/' ? path === '/' : path === i.path || path.startsWith(i.path + '/'))).sort((a, b) => b.path.length - a.path.length)[0];
       if (old) expect([path, itemOfPath(path)?.id]).toEqual([path, old.id]);   // aliases had no item before; now they have the page's
     }
@@ -47,7 +48,7 @@ describe('route table', () => {
 describe('breadcrumbs', () => {
   const text = (path: string, title?: string) => crumbsOf(path, title).map((c) => c.label).join(' > ');
   it('follow group and page', () => {
-    expect(text('/')).toBe('Overview > Dashboard');
+    expect(text('/dashboard')).toBe('Overview > Dashboard');
     expect(text('/software')).toBe('Asset Management > Software Inventory');
     expect(text('/vulnerabilities')).toBe('Security & Compliance > Vulnerability Management');
   });

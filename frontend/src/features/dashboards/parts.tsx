@@ -1,13 +1,15 @@
 // Building blocks of the four dashboards. They only read: no part changes a device, a policy or a licence.
-import { useId, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth';
 import { navState } from '../../app/access';
 import { navItem } from '../../app/nav';
+import { filterActive, readDeviceFilter, rememberedFilter, rememberFilter, setDeviceFilter, takesDeviceFilter } from '../../app/deviceFilter';
 import { Link, useRouter } from '../../app/router';
 import { EmptyState, ErrorState, Skeleton, Tooltip } from '../../components/ds';
 import { Icon } from '../../components/Icon';
 import { CategoryChart, type ChartKind, type Slice } from '../../components/charts';
 import { PageHead } from '../../components/ui';
+import { DeviceFilterBar, FilterInWords, useDeviceFilter, useDrillDown, useMayFilter } from './DeviceFilterBar';
 import { access, SOURCES, type SourceId, type SourceMap } from './sources';
 import { DashboardProvider, useDashboardStore, type Used } from './store';
 
@@ -59,19 +61,28 @@ export function DashboardPageFrame({ title, desc, icon, path, sources, filters, 
   const lic = me!.license;
   const states = sources.map((s) => access(s, lic, can));
   const usable = states.includes('ok');
+  const filter = useDeviceFilter(), may = useMayFilter();
+  const { navigate, query } = useRouter();
+  // Opened from the menu: the filter chosen on another dashboard stays.
+  const keep = may && !filterActive(readDeviceFilter(query)) ? rememberedFilter(me!.id) : {};
+  const resume = filterActive(keep);
+  useEffect(() => { if (resume) navigate(setDeviceFilter(window.location.pathname + window.location.search, keep), true); });
+  useEffect(() => { if (filterActive(filter)) rememberFilter(me!.id, filter); });   // also when a link brought it
+  if (resume) return null;
   return (
     <DashboardProvider>
       <PageHead title={title} desc={desc} icon={icon} actions={<button type="button" className="btn no-print" onClick={() => window.print()}>Print / PDF</button>} />
-      <div className="zqd-print-head"><h1>{title}</h1><div>{new Date().toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })}</div></div>
+      <div className="zqd-print-head"><h1>{title}</h1><div>{new Date().toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })}</div><FilterInWords /></div>
       <div className="zqd-bar">
         {mine.length > 1 && (
           <nav aria-label="Dashboards" className="zqd-tabs no-print">
-            {mine.map((d) => <Link key={d.nav} to={d.path} className={d.path === path ? 'on' : ''} aria-current={d.path === path ? 'page' : undefined}>{d.short}</Link>)}
+            {mine.map((d) => <Link key={d.nav} to={setDeviceFilter(d.path, filter)} className={d.path === path ? 'on' : ''} aria-current={d.path === path ? 'page' : undefined}>{d.short}</Link>)}
           </nav>
         )}
         {usable && filters}
         {usable && <Updated />}
       </div>
+      {usable && <DeviceFilterBar />}
       {usable ? <div className="zqd">{children}</div>
         : !lic.featuresEnabled ? <EmptyState icon="lock" title="Dashboards are not available under the current license" tone="warn">{lic.summary}</EmptyState>
           : states.includes('locked') ? <EmptyState icon="lock" title="Your license does not include the areas of this dashboard">{<LockedAreas sources={sources} />}</EmptyState>
@@ -113,29 +124,39 @@ function Info({ text, about }: { text: string; about: string }) {
 export type Tone = 'ok' | 'warn' | 'crit';
 const TONE_TEXT: Record<Tone, string> = { ok: 'Good', warn: 'Needs attention', crit: 'Critical' };
 
-/** The value of 30 days ago from the daily snapshots of the Executive Summary. Nothing is shown when it was not recorded. */
-export interface Before { now: number | null; before: number | null; higherIsBetter: boolean; unit?: '%' | '' }
-function Change({ c }: { c: Before }) {
-  if (c.now == null || c.before == null) return null;
-  const d = Math.round((c.now - c.before) * 10) / 10;
-  if (d === 0) return <span className="zqd-change">Same as 30 days ago</span>;
-  const better = d > 0 === c.higherIsBetter;
-  return <span className={`zqd-change ${better ? 'good' : 'bad'}`}>{d > 0 ? '▲' : '▼'} {Math.abs(d).toLocaleString()}{c.unit === '%' ? ' points' : ''} in 30 days ({better ? 'better' : 'worse'})</span>;
+/** Inside a card that does not follow the filter, links open their lists without it. */
+const Unfiltered = createContext(false);
+
+/** Lists of devices need the permission of the inventory, which a role with a dashboard may not have. */
+function useMayOpen() { const { can } = useAuth(); return (to: string) => !to.startsWith('/assets') || can('assets.view'); }
+
+/** Opens the list behind a figure, with the filter of the dashboard. Says so when that list cannot take the filter. */
+export function DrillLink({ to, ...p }: { to: string; className?: string; 'aria-label'?: string; children: ReactNode }) {
+  const drill = useDrillDown(), all = useContext(Unfiltered), on = filterActive(useDeviceFilter()), may = useMayOpen();
+  if (!may(to)) return <>{p.children}</>;
+  return <Link {...p} to={all ? to : drill(to)} title={on && !all && !to.startsWith('/assets/') && !takesDeviceFilter(to) ? 'This page shows all devices: it does not take the filter.' : undefined} />;
 }
 
+/** Beside a figure that cannot follow the device filter. */
+const NotFiltered = () => <span className="zqd-nofilter" title="This figure is not about single devices, so the device filter does not apply to it.">Not filtered</span>;
+
 export interface KpiProps {
-  label: string; /** null: there is nothing to measure yet (never shown as 0). */ value: ReactNode | null; sub?: ReactNode; /** How it is calculated. */ info: string; to?: string; tone?: Tone; /** Words next to the colour; default: needs attention / critical. */ toneText?: string; change?: Before; none?: string;
+  label: string; /** null: there is nothing to measure yet (never shown as 0). */ value: ReactNode | null; sub?: ReactNode; /** How it is calculated. */ info: string; to?: string; tone?: Tone; /** Words next to the colour; default: needs attention / critical. */ toneText?: string; none?: string;
+  /** The figure does not follow the device filter, although its API does. */ unfiltered?: boolean;
 }
 
 /** Key figure. The whole card opens the list behind it. */
-export function Kpi({ label, value, sub, info, to, tone, toneText, change, none = 'Nothing to measure yet' }: KpiProps) {
+export function Kpi({ label, value, sub, info, to, tone, toneText, none = 'Nothing to measure yet', unfiltered }: KpiProps) {
+  const on = filterActive(useDeviceFilter()), mark = on && !!unfiltered, link = useMayOpen()(to ?? '') && !!to;
   return (
-    <div className={`zqd-kpi${to ? ' link' : ''}${tone ? ` ${tone}` : ''}`}>
-      <div className="zqd-kpi-h"><h3>{to ? <Link to={to}>{label}</Link> : label}</h3><Info text={info} about={label} /></div>
+    <Unfiltered.Provider value={mark}>
+    <div className={`zqd-kpi${link ? ' link' : ''}${tone ? ` ${tone}` : ''}`}>
+      <div className="zqd-kpi-h"><h3>{to ? <DrillLink to={to}>{label}</DrillLink> : label}</h3><Info text={info} about={label} /></div>
       {value == null ? <div className="zqd-none">No data</div> : <div className="zqd-v">{value}</div>}
       <div className="zqd-s">{value == null ? none : sub}</div>
-      {(tone || change) && value != null && <div className="zqd-f">{tone && <span className={`zqd-tone ${tone}`}><i aria-hidden="true" />{toneText ?? TONE_TEXT[tone]}</span>}{change && <Change c={change} />}</div>}
+      {(mark || (tone && value != null)) && <div className="zqd-f">{tone && value != null && <span className={`zqd-tone ${tone}`}><i aria-hidden="true" />{toneText ?? TONE_TEXT[tone]}</span>}{mark && <NotFiltered />}</div>}
     </div>
+    </Unfiltered.Provider>
   );
 }
 
@@ -149,7 +170,7 @@ export function KpisOf<K extends SourceId>({ from, labels, children }: { from: U
     if (from.error && !from.loading) return <>{labels.map((l, i) => <KpiState key={l} label={l}><div className="zqd-none">Not available</div><div className="zqd-s">{i === 0 ? <>The server did not answer. <button type="button" className="link" onClick={from.retry}>Try again</button></> : 'The server did not answer.'}</div></KpiState>)}</>;
     return <>{labels.map((l) => <KpiState key={l} label={l} busy><Skeleton lines={2} /></KpiState>)}</>;
   }
-  return <>{children(from.data).map((k) => <Kpi key={k.label} {...k} />)}</>;
+  return <>{children(from.data).map((k) => <Kpi key={k.label} {...k} unfiltered={k.unfiltered || from.unfiltered} />)}</>;
 }
 
 export function KpiGrid({ children, label }: { children: ReactNode; label: string }) {
@@ -163,20 +184,23 @@ export function Part({ title, children, right }: { title: string; children: Reac
 }
 
 /** Chart or list card of one API: loading, error, not updated, and the content. */
-export function Widget<K extends SourceId>({ title, from, info, sub, to, more = 'Open', wide, top, children }: {
-  title: string; from: Used<K>; info?: string; sub?: ReactNode; to?: string; more?: string; /** Two columns; 'full': the whole row. */ wide?: boolean | 'full'; /** Above the content, also while it loads (filters). */ top?: ReactNode; children: (d: SourceMap[K]) => ReactNode;
+export function Widget<K extends SourceId>({ title, from, info, sub, to, more = 'Open', wide, top, unfiltered, children }: {
+  title: string; from: Used<K>; info?: string; sub?: ReactNode; to?: string; more?: string; /** Two columns; 'full': the whole row. */ wide?: boolean | 'full'; /** Above the content, also while it loads (filters). */ top?: ReactNode; /** The content does not follow the device filter, although its API does. */ unfiltered?: boolean; children: (d: SourceMap[K]) => ReactNode;
 }) {
   const id = useId();
+  const on = filterActive(useDeviceFilter()), mark = on && (!!unfiltered || from.unfiltered);
   if (from.access !== 'ok') return null;
   return (
+    <Unfiltered.Provider value={mark}>
     <section className={`zqd-card${wide ? (wide === 'full' ? ' full' : ' wide') : ''}`} aria-labelledby={id} aria-busy={from.loading && from.data == null ? true : undefined}>
-      <header><div><h3 id={id}>{title}</h3>{sub && <p>{sub}</p>}</div>{info && <Info text={info} about={title} />}{to && <Link to={to} className="btn sm no-print" aria-label={`${more}: ${title}`}>{more}</Link>}</header>
+      <header><div><h3 id={id}>{title}</h3>{sub && <p>{sub}</p>}{mark && <p><NotFiltered /></p>}</div>{info && <Info text={info} about={title} />}{to && <DrillLink to={to} className="btn sm no-print" aria-label={`${more}: ${title}`}>{more}</DrillLink>}</header>
       <div className="zqd-body">
         {top}
         {from.data != null ? children(from.data) : from.error && !from.loading ? <ErrorState error={from.error} onRetry={from.retry} compact /> : <Skeleton lines={5} />}
       </div>
       {from.error && from.data != null && <footer>Not updated: the server did not answer. <button type="button" className="link" onClick={from.retry}>Try again</button></footer>}
     </section>
+    </Unfiltered.Provider>
   );
 }
 
@@ -185,15 +209,16 @@ export function Nothing({ children }: { children: ReactNode }) { return <p class
 /** A chart whose bars open the list behind them. `link` returns null for a bar that has no exact list. */
 export function LinkedChart({ kind, data, link, empty = 'No data yet.', unit, max }: { kind: ChartKind; data: Slice[]; link?: (s: Slice) => string | null; empty?: ReactNode; unit: string; max?: number }) {
   const { navigate } = useRouter();
+  const drill = useDrillDown(), all = useContext(Unfiltered), may = useMayOpen();
   const rows = data.filter((d) => d.value > 0);
   if (rows.length === 0) return <Nothing>{empty}</Nothing>;
-  return <CategoryChart kind={kind} data={rows} centerLabel={unit} max={max} onSelect={link && ((s) => { const to = link(s); if (to) navigate(to); })} />;
+  return <CategoryChart kind={kind} data={rows} centerLabel={unit} max={max} onSelect={link && rows.some((r) => { const to = link(r); return to && may(to); }) ? ((s) => { const to = link(s); if (to) navigate(all ? to : drill(to)); }) : undefined} />;
 }
 
 export interface Fact { label: string; value: ReactNode; to?: string; tone?: Tone; hint?: string }
 /** Figures as rows; each can open its list. */
 export function Facts({ rows }: { rows: Fact[] }) {
-  return <dl className="zqd-facts">{rows.map((r) => <div key={r.label}><dt>{r.to ? <Link to={r.to}>{r.label}</Link> : r.label}{r.hint && <small>{r.hint}</small>}</dt><dd className={r.tone ?? ''}>{r.value}</dd></div>)}</dl>;
+  return <dl className="zqd-facts">{rows.map((r) => <div key={r.label}><dt>{r.to ? <DrillLink to={r.to}>{r.label}</DrillLink> : r.label}{r.hint && <small>{r.hint}</small>}</dt><dd className={r.tone ?? ''}>{r.value}</dd></div>)}</dl>;
 }
 
-export const facet = (f: string, value: string, label: string) => `/assets?facet=${encodeURIComponent(f)}&value=${encodeURIComponent(value)}&label=${encodeURIComponent(label)}`;
+export { facet, facetOf } from '../assets/facets';

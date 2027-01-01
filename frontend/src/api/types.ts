@@ -660,7 +660,8 @@ export interface DirectoryObject {
   assetId: string | null;
 }
 
-export interface KC { key: string; count: number }
+/** rest: the sum of the values after the largest ones (shown as Other), not a value of that name. */
+export interface KC { key: string; count: number; rest?: boolean }
 export interface Overview {
   kpi: Record<'assets' | 'servers' | 'endpoints' | 'networkDevices' | 'inventoried' | 'withAgent' | 'agentsOnline' | 'agents' | 'virtual' | 'stale' | 'newLast7' | 'retired' | 'softwareTitles' | 'softwareInstalls' | 'scans30' | 'lowDisk', number> & { offline7?: number; offline15?: number; offline30?: number; offline60?: number; offline90?: number };
   byCategory: KC[]; byOs: KC[]; byInventory: KC[]; byCriticality: KC[]; byType: KC[]; byManufacturer: KC[]; coverage: KC[]; agentHealth: KC[];

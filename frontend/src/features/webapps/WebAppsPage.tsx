@@ -76,7 +76,7 @@ export function WebAppsPage() {
       </div>
       <ErrorBox error={summary.error} />
       {tab === 'overview' && s && <Overview s={s} />}
-      {tab === 'apps' && <AppsTab key={query.get('filter') ?? ''} {...ctx} initialFilter={query.get('filter') ?? ''} openAdd={query.get('add') === '1'} />}
+      {tab === 'apps' && <AppsTab key={`${query.get('filter') ?? ''}|${query.get('owner') ?? ''}`} {...ctx} initialFilter={query.get('filter') ?? ''} initialOwner={query.get('owner') ?? ''} openAdd={query.get('add') === '1'} />}
       {tab === 'accounts' && <AccountsTable key={query.get('filter') ?? ''} {...ctx} initialFilter={query.get('filter') ?? ''} />}
       {tab === 'alerts' && <AlertsTab {...ctx} scope="webapps" />}
     </>
@@ -119,15 +119,16 @@ export function StatusPill({ s }: { s: AppStatus }) {
 
 interface Ctx { tick: number; canManage: boolean; changed: (t: string) => void; failed: (e: unknown) => void }
 
-function AppsTab({ tick, canManage, changed, failed, initialFilter, openAdd }: Ctx & { initialFilter: string; openAdd: boolean }) {
+function AppsTab({ tick, canManage, changed, failed, initialFilter, initialOwner, openAdd }: Ctx & { initialFilter: string; initialOwner: string; openAdd: boolean }) {
   const { navigate } = useRouter();
   const [status, setStatus] = useSticky('WebAppsPage.AppsTab.status', '');
   const [filter, setFilter] = useSticky('WebAppsPage.AppsTab.filter', initialFilter);
   const [q, setQ] = useSticky('WebAppsPage.AppsTab.q', '');
+  const [owner, setOwner] = useState(initialOwner);
   const [picked, setPicked] = useState<string[]>([]);
   const [edit, setEdit] = useState<WebApp | 'new' | null>(openAdd ? 'new' : null);
   const [catalog, setCatalog] = useState(false);
-  const data = useApi(() => api.get<WebApp[]>('/webapps', { status, filter, q }), [status, filter, q, tick]);
+  const data = useApi(() => api.get<WebApp[]>('/webapps', { status, filter, q, owner }), [status, filter, q, owner, tick]);
   async function setAll(st: AppStatus) {
     try { await api.post('/webapps/status', { ids: picked, status: st }); setPicked([]); changed(`${picked.length} web app(s) marked ${APP_STATUS[st][0].toLowerCase()}.`); } catch (e) { failed(e); }
   }
@@ -140,6 +141,7 @@ function AppsTab({ tick, canManage, changed, failed, initialFilter, openAdd }: C
         </select>
         <select className="in" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter">
           <option value="">All</option><option value="inuse">In Use (30 Days)</option><option value="shadow">Shadow IT in Use</option><option value="sso">With Single Sign-On</option>
+          <option value="noowner">Without an Owner</option>
           <option value="orphaned">With Orphaned Accounts</option><option value="inactive">With Inactive Accounts</option>
         </select>
         {canManage && picked.length > 0 && <>
@@ -150,6 +152,7 @@ function AppsTab({ tick, canManage, changed, failed, initialFilter, openAdd }: C
         {canManage && <button className="btn" onClick={() => setCatalog(true)}><Icon name="apps" size={14} /> From Catalogue</button>}
         {canManage && <button className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" size={14} /> Add Web App</button>}
       </div>
+      {owner && <div style={{ marginBottom: 10 }}><span className="filter-chip">Owner: {owner}<button type="button" aria-label="Clear the filter Owner" onClick={() => setOwner('')}>×</button></span></div>}
       <ErrorBox error={data.error} />
       <Panel flush>
         <DataTable rows={data.data ?? []} onRow={(a) => navigate(`/modules/webapps/${a.id}`)} rowTitle="Open the app" empty={data.loading ? 'Loading…' : 'No web apps yet.'} columns={[

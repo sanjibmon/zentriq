@@ -3,6 +3,7 @@
 // refuses it anyway and records a request for an unlicensed module as a blocked attempt.
 // Definitions: docs/modernization/phase3a-dashboard-data-audit.md.
 import { api } from '../../api/client';
+import type { DeviceFilter } from '../../app/deviceFilter';
 import type { AiSummary, LicenseSummary, Overview, Paged, Scan, SoftwareRow } from '../../api/types';
 import { navState, type Can } from '../../app/access';
 import { navItem } from '../../app/nav';
@@ -21,10 +22,17 @@ export interface PatchSummary { devices: number; scanned: number; upToDate: numb
 export interface Policy { groupId: string | null; groupName: string | null; settings: { mode?: string } }
 export interface BitLockerSummary { policies: Policy[]; kpis: { devices: number; reporting: number; protected: number; encrypting: number; unprotected: number; noTpm: number; errors: number; withoutKey: number } }
 export interface PrivilegeSummary { policies: Policy[]; kpis: { devices: number; reporting: number; toRemove: number; devicesWithExtraAdmins: number; elevations: number; refused: number; pending: number; grants: number; rules: number } }
-export interface UsbSummary { policies: Policy[]; kpis: { devices: number; usbDevices: number; blocked: number; readonly: number; files: number; allowed: number } }
+/** Devices whose agent can control USB drives, by the policy they get and by what they report about it. Unsupported: Windows devices outside that group. */
+export interface UsbCoverage { devices: number; enabled: number; disabled: number; notConfigured: number; audit: number; readonly: number; block: number; enforced: number; failed: number; unproven: number; monitoring: number; waiting: number; unsupported: number }
+export interface SecurityProblems {
+  checked: number | null; /** Different devices with at least one reason; null: the user may see none of the areas. */ affected: number | null;
+  reasons: { key: string; label: string; definition: string; devices: number; onlyReason: number }[]; /** Devices with exactly 1, 2, 3 … reasons. */ byReasons: number[]; leftOut: { key: string; label: string; why: 'license' | 'permission' }[];
+}
+export interface UsbSummary { coverage: UsbCoverage; policies: Policy[]; kpis: { devices: number; usbDevices: number; blocked: number; readonly: number; files: number; allowed: number } }
 export interface WarrantyExpiry { expired: number; d30: number; d90: number; d365: number; later: number; unknown: number; total: number; next: { id: string; name: string; warrantyEnd: string; days: number }[] }
 export interface WebAppsSummary {
   apps: number; byStatus: Record<string, number>; byCategory: { name: string; count: number }[]; inUse30d: number; unsanctionedInUse: number; usersSeen30d: number; accounts: number; orphaned: number; inactive: number;
+  owners: number; withoutOwner: number; byOwner: { owner: string; apps: number; inUse30d: number }[];
   discovery: boolean; inactiveDays: number; top: { id: string; name: string; status: string; users: number; devices: number }[];
 }
 interface Dist { high: number; medium: number; low: number; notApplicable: number }
@@ -43,10 +51,10 @@ export interface ExecutiveData { asOf: string; scoped: boolean; kpis: Kpi[] }
 interface RunResult { columns: { key: string }[]; rows: unknown[][]; total: number }
 
 /** Parameters of the sources that have filters in their API. */
-export interface Params { days?: number; department?: string; location?: string; os?: string }
+export interface Params { days?: number; department?: string; location?: string; os?: string; /** The device filter of the dashboard; only sources with device: true get it. */ device?: DeviceFilter }
 
 export interface SourceMap {
-  overview: Overview; executive: ExecutiveData; agents: AgentsSummary; recon: ReconSummary; changes: ChangesSummary; experience: ExperienceSummary; ai: AiSummary;
+  overview: Overview; executive: ExecutiveData; agents: AgentsSummary; recon: ReconSummary; changes: ChangesSummary; experience: ExperienceSummary; ai: AiSummary; problems: SecurityProblems;
   newDevices: NewDevice[]; changeRows: Paged<ChangeRow>; installedRows: Paged<ChangeRow>; activity: Paged<ActivityRow>; scans: Paged<Scan>; audit: Paged<AuditRow>;
   vuln: VulnOverview; security: SecOverview; patch: PatchSummary; scripts: ScriptsSummary; bitlocker: BitLockerSummary; privilege: PrivilegeSummary; usb: UsbSummary;
   deploy: DeploySummary; deployJobs: DeployJob[]; sam: SamSummary; samProducts: Compliance[]; webapps: WebAppsSummary; lifecycle: LcSummary; warranty: WarrantyExpiry;
@@ -54,43 +62,44 @@ export interface SourceMap {
 }
 export type SourceId = keyof SourceMap;
 
-interface SourceDef<T> { /** Navigation items whose permission and licence apply (all of them). */ nav: string[]; load: (p: Params) => Promise<T> }
-const list = (path: string, query?: Record<string, string | number | undefined>) => <T,>() => api.get<T>(path, query);
+interface SourceDef<T> { /** Navigation items whose permission and licence apply (all of them). */ nav: string[]; /** The API limits its figures to the devices of the filter. Without it the card says "Not filtered". */ device?: true; load: (p: Params) => Promise<T> }
+const list = (path: string, query?: Record<string, string | number | undefined>) => <T,>(p?: Params) => api.get<T>(path, { ...query, ...p?.device });
 
 /** Scans read for the run figures. The API has no totals by status; more runs than this are marked "at least". */
 export const SCAN_ROWS = 100;
 const WEEK = 7;
 
 export const SOURCES: { [K in SourceId]: SourceDef<SourceMap[K]> } = {
-  overview: { nav: ['dashboard', 'assets'], load: list('/dashboard/overview') },
-  executive: { nav: ['executive'], load: list('/executive') },
-  agents: { nav: ['agents'], load: list('/agents/summary') },
-  recon: { nav: ['reconciliation'], load: (p) => api.get('/reconciliation/summary', { days: p.days ?? WEEK }) },
-  changes: { nav: ['software'], load: (p) => api.get('/inventory/changes/summary', { days: p.days ?? 30 }) },
-  experience: { nav: ['experience'], load: list('/experience/summary') },
-  ai: { nav: ['aitools'], load: list('/ai/summary') },
-  newDevices: { nav: ['reconciliation'], load: list('/reconciliation/lists/new', { days: WEEK, limit: 10 }) },
-  changeRows: { nav: ['software'], load: list('/inventory/changes', { days: WEEK, pageSize: 10 }) },
-  installedRows: { nav: ['software'], load: (p) => api.get('/inventory/changes', { kind: 'software', change: 'installed', days: p.days ?? 30, pageSize: 8 }) },
-  activity: { nav: ['activity'], load: list('/activity', { pageSize: 10 }) },
+  overview: { nav: ['dashboard', 'assets'], device: true, load: list('/dashboard/overview') },
+  executive: { nav: ['executive'], device: true, load: list('/executive') },
+  agents: { nav: ['agents'], device: true, load: list('/agents/summary') },
+  recon: { nav: ['reconciliation'], device: true, load: (p) => api.get('/reconciliation/summary', { days: p.days ?? WEEK, ...p.device }) },
+  changes: { nav: ['software'], device: true, load: (p) => api.get('/inventory/changes/summary', { days: p.days ?? 30, ...p.device }) },
+  experience: { nav: ['experience'], device: true, load: list('/experience/summary') },
+  problems: { nav: ['dashboard'], device: true, load: list('/dashboard/security-problems') },
+  ai: { nav: ['aitools'], device: true, load: list('/ai/summary') },
+  newDevices: { nav: ['reconciliation'], device: true, load: list('/reconciliation/lists/new', { days: WEEK, limit: 10 }) },
+  changeRows: { nav: ['software'], device: true, load: list('/inventory/changes', { days: WEEK, pageSize: 10 }) },
+  installedRows: { nav: ['software'], device: true, load: (p) => api.get('/inventory/changes', { kind: 'software', change: 'installed', days: p.days ?? 30, pageSize: 8, ...p.device }) },
+  activity: { nav: ['activity'], device: true, load: list('/activity', { pageSize: 10 }) },
   scans: { nav: ['discovery'], load: list('/discovery/scans', { pageSize: SCAN_ROWS }) },
   audit: { nav: ['audit'], load: list('/audit', { pageSize: 8 }) },
-  vuln: { nav: ['vuln'], load: list('/vulnerabilities/overview') },
-  security: { nav: ['config'], load: list('/security/overview') },
-  patch: { nav: ['patch'], load: list('/patches/summary') },
-  scripts: { nav: ['scripts'], load: list('/scripts/summary') },
-  bitlocker: { nav: ['bitlocker'], load: list('/security-pack/bitlocker') },
-  privilege: { nav: ['privilege'], load: list('/security-pack/privilege') },
-  usb: { nav: ['usb'], load: list('/security-pack/usb') },
-  deploy: { nav: ['deploy'], load: list('/deployment/summary') },
+  vuln: { nav: ['vuln'], device: true, load: list('/vulnerabilities/overview') },
+  security: { nav: ['config'], device: true, load: list('/security/overview') },
+  patch: { nav: ['patch'], device: true, load: list('/patches/summary') },
+  scripts: { nav: ['scripts'], device: true, load: list('/scripts/summary') },
+  bitlocker: { nav: ['bitlocker'], device: true, load: list('/security-pack/bitlocker') },
+  privilege: { nav: ['privilege'], device: true, load: list('/security-pack/privilege') },
+  usb: { nav: ['usb'], device: true, load: list('/security-pack/usb') },
+  deploy: { nav: ['deploy'], device: true, load: list('/deployment/summary') },
   deployJobs: { nav: ['deploy'], load: list('/deployment/jobs') },
   sam: { nav: ['licenses'], load: list('/sam/summary') },
   samProducts: { nav: ['licenses'], load: list('/sam/products') },
   webapps: { nav: ['webapps'], load: list('/webapps/summary') },
-  lifecycle: { nav: ['lifecycle'], load: list('/lifecycle/summary') },
-  warranty: { nav: ['lifecycle'], load: list('/lifecycle/warranty/expiry') },
-  software: { nav: ['software'], load: (p) => api.get('/inventory/software', { pageSize: 10, department: p.department, location: p.location, os: p.os }) },
-  softwareCategories: { nav: ['software'], load: list('/inventory/software/categories') },
+  lifecycle: { nav: ['lifecycle'], device: true, load: list('/lifecycle/summary') },
+  warranty: { nav: ['lifecycle'], device: true, load: list('/lifecycle/warranty/expiry') },
+  software: { nav: ['software'], device: true, load: (p) => api.get('/inventory/software', { pageSize: 10, department: p.department, location: p.location, os: p.os, ...p.device }) },
+  softwareCategories: { nav: ['software'], device: true, load: list('/inventory/software/categories') },
   // The report engine groups in the database, with the caller's permissions. It only reads; the query is in the body.
   publishers: { nav: ['reports', 'software'], load: () => api.post('/reports/run', { dataset: 'software_titles', limit: 10,
     definition: { columns: [], filters: [{ column: 'publisher', op: 'not_empty' }], groupBy: ['publisher'], aggregates: [{ column: 'devices', fn: 'sum' }], sort: [{ column: 'count', dir: 'desc' }] } }) },

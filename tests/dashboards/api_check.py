@@ -50,7 +50,7 @@ north = next(x['value'] for x in f['locations'] if x['label'] == 'Example North'
 # ---- 1. Filter against row-level security ----
 APIS = ['/dashboard/overview', '/executive', '/agents/summary', '/agents', '/reconciliation/summary?days=30', '/reconciliation/lists/new?days=30&limit=1000', '/reconciliation/lists/stale?limit=1000', '/reconciliation/lists/unknown?limit=1000',
         '/inventory/changes/summary?days=90', '/inventory/changes?days=90&pageSize=200', '/inventory/software?pageSize=200', '/inventory/software/categories', '/inventory/hardware?pageSize=200', '/experience/summary', '/experience/devices',
-        '/ai/summary', '/ai/detections?pageSize=200', '/vulnerabilities/overview', '/vulnerabilities/findings?pageSize=200', '/vulnerabilities/findings?status=accepted&pageSize=200', '/security/overview', '/security/devices?pageSize=200',
+        '/ai/summary', '/ai/history', '/ai/packages', '/security/rules', '/ai/detections?pageSize=200', '/vulnerabilities/overview', '/vulnerabilities/findings?pageSize=200', '/vulnerabilities/findings?status=accepted&pageSize=200', '/security/overview', '/security/devices?pageSize=200',
         '/patches/summary', '/patches/devices', '/scripts/summary', '/deployment/summary', '/security-pack/privilege', '/security-pack/privilege/admins', '/security-pack/privilege/requests', '/security-pack/bitlocker', '/security-pack/bitlocker/volumes',
         '/security-pack/usb', '/security-pack/usb/devices', '/security-pack/usb/events?days=90', '/lifecycle/summary', '/lifecycle/assets?pageSize=200', '/lifecycle/refresh', '/lifecycle/warranty/expiry', '/assets?pageSize=200',
         '/activity?pageSize=200', '/dashboard/security-problems']

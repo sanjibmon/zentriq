@@ -4,11 +4,11 @@ import { fmt } from '../../components/ui';
 import { TrendArea } from '../../components/charts';
 import './dashboards.css';
 import { DashboardPageFrame, Facts, KpiGrid, KpisOf, LinkedChart, Nothing, num, Part, pct, pctText, plural, Widget, type Fact } from './parts';
-import { ControlsCard, execCard, execKpi, PatchCard, SeverityCard } from './shared';
+import { ControlsCard, execCard, PatchCard, ProblemsCard, ProblemsKpi, UsbCard, SeverityCard } from './shared';
 import type { Policy, SourceId } from './sources';
 import { useSource } from './store';
 
-const SOURCES: SourceId[] = ['overview', 'executive', 'vuln', 'security', 'patch', 'bitlocker', 'privilege', 'usb'];
+const SOURCES: SourceId[] = ['overview', 'executive', 'vuln', 'security', 'patch', 'bitlocker', 'privilege', 'usb', 'problems'];
 const BAND: Record<string, string> = { '0–49': 'var(--crit)', '50–69': '#e8590c', '70–89': 'var(--warn)', '90–100': 'var(--ok)' };
 const MODE: Record<string, string> = { off: 'Off', audit: 'Audit', readonly: 'Read-only', block: 'Block', report: 'Report', enforce: 'Enforce' };
 
@@ -31,16 +31,17 @@ function Content() {
   const { navigate } = useRouter();
   const { can } = useAuth();
   const ov = useSource('overview'), ex = useSource('executive'), vu = useSource('vuln'), se = useSource('security'), pa = useSource('patch');
-  const bl = useSource('bitlocker'), pr = useSource('privilege'), us = useSource('usb');
+  const bl = useSource('bitlocker'), pr = useSource('privilege'), us = useSource('usb'), sp = useSource('problems');
   const noAgents = 'No device with a Security Pack agent yet';
   return (
     <>
       {ex.data?.scoped && <p className="zqd-note">Your access is limited to part of the devices: figures about devices cover your devices only.</p>}
       <KpiGrid label="Security key figures">
+        <ProblemsKpi from={sp} />
         <KpisOf from={vu} labels={['Open findings', 'Critical findings', 'High findings', 'Affected devices', 'Known exploited', 'Overdue findings']}>
           {(v) => [
             { label: 'Open findings', value: num(v.kpi.open), sub: `${num(v.kpi.cves)} different vulnerabilities · ${num(v.kpi.inProgress)} in progress`, to: '/vulnerabilities?tab=findings', info: 'Findings that are open or in progress on active devices. A finding is one vulnerability on one device.' },
-            { label: 'Critical findings', value: num(v.kpi.critical), sub: 'open or in progress', to: '/vulnerabilities?tab=findings&severity=critical', tone: v.kpi.critical > 0 ? 'crit' : undefined, change: ex.data ? execKpi(ex.data, 'critical_vulns')?.change : undefined, info: 'Open findings whose vulnerability is rated critical.' },
+            { label: 'Critical findings', value: num(v.kpi.critical), sub: 'open or in progress', to: '/vulnerabilities?tab=findings&severity=critical', tone: v.kpi.critical > 0 ? 'crit' : undefined, info: 'Open findings whose vulnerability is rated critical.' },
             { label: 'High findings', value: num(v.kpi.high), sub: 'open or in progress', to: '/vulnerabilities?tab=findings&severity=high', tone: v.kpi.high > 0 ? 'warn' : undefined, info: 'Open findings whose vulnerability is rated high.' },
             { label: 'Affected devices', value: num(v.kpi.affectedAssets), sub: `of ${plural(v.kpi.assets, 'device')}`, to: '/vulnerabilities', info: 'Different active devices with at least one open finding. This counts devices, not findings.' },
             { label: 'Known exploited', value: num(v.kpi.exploited), sub: 'open findings', to: '/vulnerabilities?tab=findings&kev=true', tone: v.kpi.exploited > 0 ? 'crit' : undefined, info: 'Open findings whose vulnerability is in the CISA list of exploited vulnerabilities, or that Microsoft reports as exploited.' },
@@ -62,6 +63,8 @@ function Content() {
           {(b) => [{ label: 'System drives protected', value: b.kpis.reporting > 0 ? pctText(pct(b.kpis.protected, b.kpis.reporting)) : null, sub: `${num(b.kpis.protected)} of ${num(b.kpis.reporting)} that report`, none: b.kpis.devices === 0 ? noAgents : 'No device has reported yet', to: '/security-pack/bitlocker', info: 'Share of the devices that report BitLocker whose system drive is protected. Devices that do not report are shown in the encryption card.' }]}
         </KpisOf>
       </KpiGrid>
+
+      <Part title="Devices with security problems"><ProblemsCard from={sp} wide="full" /></Part>
 
       <Part title="Vulnerabilities">
         <SeverityCard from={vu} />
@@ -113,9 +116,9 @@ function Content() {
             ...policyFacts(p.policies, '/security-pack/privilege?tab=policy'),
           ]} />)}
         </Widget>
-        <Widget title="USB device control" from={us} to="/security-pack/usb" info="USB storage on devices with a Security Pack agent. How many devices each policy covers is not available yet.">
+        <UsbCard from={us} />
+        <Widget title="USB activity" from={us} to="/security-pack/usb" info="USB storage seen on devices with a Security Pack agent.">
           {(u) => (u.kpis.devices === 0 ? <Nothing>{noAgents}.</Nothing> : <Facts rows={[
-            ...policyFacts(u.policies, '/security-pack/usb?tab=policy'),
             { label: 'USB devices seen in 30 days', value: num(u.kpis.usbDevices), to: '/security-pack/usb?tab=devices' },
             { label: 'Blocked in 7 days', value: num(u.kpis.blocked), to: '/security-pack/usb?tab=activity' },
             { label: 'Files written in 7 days', value: num(u.kpis.files), to: '/security-pack/usb?tab=activity' },

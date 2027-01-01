@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import type { Asset, Paged } from '../../api/types';
 import { useAuth } from '../../app/auth';
+import { readDeviceFilter } from '../../app/deviceFilter';
 import { Link, useRouter } from '../../app/router';
 import { useSticky } from '../../app/sticky';
 import { useApi } from '../../app/useApi';
@@ -57,6 +58,10 @@ function AgentCell({ a }: { a: Asset }) {
   return <span title={tip}><Pill tone="ok">Installed</Pill>{a.agentVersion && <>{' '}<div className="faint mono" style={{ fontSize: 11.5 }}>{a.agentVersion}</div></>}</span>;
 }
 
+/** Names of the filters that the dashboards set (SecurityProblems.cs and UsbCoverage.cs on the server). */
+const PROBLEM: Record<string, string> = { any: 'any', vuln_critical: 'critical vulnerability', vuln_high: 'high vulnerability', vuln_exploited: 'exploited vulnerability', config: 'insecure configuration', patch: 'urgent update missing', encryption: 'disk not encrypted', firewall: 'firewall off', antivirus: 'no active antivirus', admins: 'administrators to remove' };
+const USB_POLICY: Record<string, string> = { enabled: 'enabled', disabled: 'switched off', notconfigured: 'not configured', audit: 'report only', readonly: 'read-only', block: 'block', enforced: 'enforcement proven', failed: 'enforcement failed', unproven: 'received, not proven', monitoring: 'report only', waiting: 'waiting for the policy', unsupported: 'not supported by the device' };
+
 export function AssetsPage() {
   const { query } = useRouter();
   const { can } = useAuth();
@@ -78,13 +83,18 @@ export function AssetsPage() {
   const [status, setStatus] = useSticky('AssetsPage.AssetsPage.status', '', 'status');
   const [agent, setAgent] = useSticky('AssetsPage.AssetsPage.agent', '', 'agent');
   const [inventory, setInventory] = useSticky('AssetsPage.AssetsPage.inventory', '', 'inventory');
+  // From the dashboards: whether "Other" is a name or the sum of the smaller values, devices by security problem, and by USB policy.
+  const [rest, setRest] = useState(query.get('rest') ?? '');
+  const [problem, setProblem] = useState(query.get('securityProblem') ?? '');
+  const [usb, setUsb] = useState(query.get('usbPolicy') ?? '');
+  const device = readDeviceFilter(query), deviceKey = JSON.stringify(device);
   const [facet, setFacet] = useState<{ facet: string; value: string; label: string } | null>(
     query.get('facet') && query.get('value') != null ? { facet: query.get('facet')!, value: query.get('value')!, label: query.get('label') ?? `${query.get('facet')}: ${query.get('value')}` } : null);
   const [offline, setOffline] = useSticky('AssetsPage.AssetsPage.offline', '', 'offlineDays');
   // Back from a device page: stay on the page of the list that Previous / Next reached.
   const [page, setPage] = useState(() => {
     const b = loadBrowse('/assets');
-    const now = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
+    const now = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, rest: facet ? rest : '', securityProblem: problem, usbPolicy: usb, ...device, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
     return b && JSON.stringify(b.params) === JSON.stringify(now) ? b.page : 1;
   });
   const [picked, setPicked] = useState<string[]>([]);
@@ -95,8 +105,8 @@ export function AssetsPage() {
   // Availability (online / no contact) changes within seconds for agents with a live connection.
   const [refresh, setRefresh] = useState(0);
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) setRefresh((x) => x + 1); }, 30000); return () => clearInterval(t); }, []);
-  const listParams = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
-  const data = useApi(() => api.get<Paged<Asset>>('/assets', { ...listParams, page, pageSize }), [search, category, deviceType, department, location, status, agent, inventory, facet, offline, page, refresh]);
+  const listParams = { q: search, category, deviceType, department, location, status, agent, inventory, facet: facet?.facet, value: facet?.value, rest: facet ? rest : '', securityProblem: problem, usbPolicy: usb, ...device, offlineDays: offline, sort: offline ? 'offline' : 'hostname' };
+  const data = useApi(() => api.get<Paged<Asset>>('/assets', { ...listParams, page, pageSize }), [search, category, deviceType, department, location, status, agent, inventory, facet, rest, problem, usb, deviceKey, offline, page, refresh]);
   // Remember this list, so a device opened from it can step to the previous and next device.
   useEffect(() => {
     if (data.data) saveBrowse({ path: '/assets', params: listParams, page, pageSize, total: data.data.total }, data.data.items);
@@ -227,9 +237,11 @@ export function AssetsPage() {
       </form>
       {facet && (
         <div style={{ marginBottom: 10 }}>
-          <span className="filter-chip">Filtered from dashboard: {facet.label}<button type="button" aria-label="Clear dashboard filter" onClick={() => { reset(); setFacet(null); }}>×</button></span>
+          <span className="filter-chip">Filtered from dashboard: {facet.label}<button type="button" aria-label="Clear dashboard filter" onClick={() => { reset(); setFacet(null); setRest(''); }}>×</button></span>
         </div>
       )}
+      {problem && <div style={{ marginBottom: 10 }}><span className="filter-chip">Security problem: {PROBLEM[problem] ?? problem}<button type="button" aria-label="Clear the filter Security problem" onClick={() => { reset(); setProblem(''); }}>×</button></span></div>}
+      {usb && <div style={{ marginBottom: 10 }}><span className="filter-chip">USB policy: {USB_POLICY[usb] ?? usb}<button type="button" aria-label="Clear the filter USB policy" onClick={() => { reset(); setUsb(''); }}>×</button></span></div>}
       <ErrorBox error={data.error} />
       <Panel flush>
         {data.data && <Pager top page={page} pageSize={pageSize} total={data.data.total} onPage={(p) => { setPage(p); setPicked([]); }} />}

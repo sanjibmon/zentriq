@@ -1,16 +1,15 @@
 import { fmt } from '../../components/ui';
-import { TrendArea } from '../../components/charts';
 import { Icon } from '../../components/Icon';
 import type { IconName } from '../../components/icons';
 import { Link } from '../../app/router';
 import './dashboards.css';
 import { ActivityFeed } from './ActivityFeed';
 import { DashboardPageFrame, facet, Facts, KpiGrid, KpisOf, LinkedChart, num, Nothing, Part, pct, pctText, plural, Widget } from './parts';
-import { categoryLabel, DepartmentCard, encryption, execCard, execKpi, healthSlices, LocationCard, OsCard, PatchCard, SeverityCard, slices, StagesCard, count } from './shared';
+import { categoryLabel, DepartmentCard, encryption, execCard, healthSlices, LocationCard, OsCard, PatchCard, ProblemsCard, ProblemsKpi, SeverityCard, slices, StagesCard, count } from './shared';
 import { useSource } from './store';
 import type { SourceId } from './sources';
 
-const SOURCES: SourceId[] = ['overview', 'agents', 'executive', 'vuln', 'security', 'patch', 'sam', 'lifecycle', 'newDevices', 'changeRows', 'activity', 'scans', 'audit'];
+const SOURCES: SourceId[] = ['overview', 'agents', 'executive', 'vuln', 'security', 'patch', 'sam', 'lifecycle', 'newDevices', 'changeRows', 'activity', 'scans', 'audit', 'problems'];
 
 /** Executive Dashboard: the state of the IT environment on one page. Goals and trends are on the Executive Summary. */
 export function ExecutiveDashboardPage() {
@@ -23,7 +22,7 @@ export function ExecutiveDashboardPage() {
 
 function Content() {
   const ov = useSource('overview'), ag = useSource('agents'), ex = useSource('executive');
-  const vu = useSource('vuln'), se = useSource('security'), pa = useSource('patch'), sam = useSource('sam'), lc = useSource('lifecycle'), audit = useSource('audit');
+  const vu = useSource('vuln'), se = useSource('security'), pa = useSource('patch'), sam = useSource('sam'), lc = useSource('lifecycle'), audit = useSource('audit'), sp = useSource('problems');
   return (
     <>
       {ex.data?.scoped && <p className="zqd-note">Your access is limited to part of the devices: figures about devices cover your devices only.</p>}
@@ -48,15 +47,13 @@ function Content() {
         </KpisOf>
       </KpiGrid>
       <KpiGrid label="Security, updates and licences">
+        <ProblemsKpi from={sp} />
         <KpisOf from={vu} labels={['Critical vulnerabilities', 'High vulnerabilities', 'Devices with vulnerabilities']}>
-          {(v) => {
-            const before = ex.data ? execKpi(ex.data, 'critical_vulns')?.change : undefined;
-            return [
-              { label: 'Critical vulnerabilities', value: num(v.kpi.critical), sub: `${num(v.kpi.exploited)} open findings are known to be exploited`, to: '/vulnerabilities?tab=findings&severity=critical', tone: v.kpi.critical > 0 ? 'crit' : undefined, change: before, info: 'Open findings of critical severity on active devices. A finding is one vulnerability on one device.' },
-              { label: 'High vulnerabilities', value: num(v.kpi.high), sub: 'Open findings', to: '/vulnerabilities?tab=findings&severity=high', tone: v.kpi.high > 0 ? 'warn' : undefined, info: 'Open findings of high severity on active devices. A finding is one vulnerability on one device.' },
-              { label: 'Devices with vulnerabilities', value: num(v.kpi.affectedAssets), sub: `of ${plural(v.kpi.assets, 'device')}`, to: '/vulnerabilities', info: 'Different active devices with at least one open finding of any severity.' },
-            ];
-          }}
+          {(v) => [
+            { label: 'Critical vulnerabilities', value: num(v.kpi.critical), sub: `${num(v.kpi.exploited)} open findings are known to be exploited`, to: '/vulnerabilities?tab=findings&severity=critical', tone: v.kpi.critical > 0 ? 'crit' : undefined, info: 'Open findings of critical severity on active devices. A finding is one vulnerability on one device.' },
+            { label: 'High vulnerabilities', value: num(v.kpi.high), sub: 'Open findings', to: '/vulnerabilities?tab=findings&severity=high', tone: v.kpi.high > 0 ? 'warn' : undefined, info: 'Open findings of high severity on active devices. A finding is one vulnerability on one device.' },
+            { label: 'Devices with vulnerabilities', value: num(v.kpi.affectedAssets), sub: `of ${plural(v.kpi.assets, 'device')}`, to: '/vulnerabilities', info: 'Different active devices with at least one open finding of any severity.' },
+          ]}
         </KpisOf>
         {se.access === 'ok' && <KpisOf from={ex} labels={['Security score']}>{(d) => execCard(d, 'security_score', 'Security score', 'Average score of the assessed devices against the default security baseline, from 0 to 100.', '/security')}</KpisOf>}
         <KpisOf from={ov} labels={['Disk encryption']}>
@@ -69,7 +66,7 @@ function Content() {
             { label: 'Failed updates', value: p.devices === 0 ? null : num(p.failed), sub: `${num(p.installed30d)} installed in 30 days`, to: '/modules/patch?tab=deployments', none: 'No device can be patched yet', info: 'Updates whose last installation failed, counted for each device.' },
           ]}
         </KpisOf>
-        {sam.access === 'ok' && <KpisOf from={ex} labels={['Products with enough licences']}>{(d) => execCard(d, 'license_compliance', 'Products with enough licences', 'Products that need a licence and have enough of them for their use, of the products that can be measured. Products without a measured use are left out.', '/modules/licenses?tab=products')}</KpisOf>}
+        {sam.access === 'ok' && <KpisOf from={ex} labels={['Products with enough licences']}>{(d) => execCard(d, 'license_compliance', 'Products with enough licences', 'Products that need a licence and have enough of them for their use, of the products that can be measured. Products without a measured use are left out.', '/modules/licenses?tab=products', true)}</KpisOf>}
         <KpisOf from={sam} labels={['Licences ending soon']}>
           {(s) => [{ label: 'Licences ending soon', value: s.detail.licenses === 0 ? null : num(s.detail.expiring30), sub: `in ${s.expiryDays} days · ${num(s.detail.expired)} already ended`, none: 'No licences entered yet', to: '/modules/licenses?tab=licenses&filter=expiring', tone: s.detail.expiring30 + s.detail.expired > 0 ? 'warn' : undefined, info: 'Active licence records whose end date is within the number of days set in the licence settings.' }]}
         </KpisOf>
@@ -86,12 +83,10 @@ function Content() {
         <DepartmentCard from={ov} />
         <LocationCard from={ov} />
         <StagesCard from={lc} />
-        <Widget title="Asset growth" from={ov} wide="full" sub="Active devices per day, last 30 days" info="Rebuilt from the dates on which each device was first seen and retired. Deleted or merged devices are not in the past values. Bars show new devices.">
-          {(o) => <TrendArea points={o.trend.map((t) => ({ label: new Date(`${t.day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), total: t.total, added: t.new }))} />}
-        </Widget>
       </Part>
 
       <Part title="Security, updates and licences">
+        <ProblemsCard from={sp} />
         <SeverityCard from={vu} />
         <PatchCard from={pa} />
         <Widget title="Licence position" from={sam} to="/modules/licenses?tab=products" info="Products that need a licence, by their position.">
@@ -111,7 +106,7 @@ function Content() {
             <li key={r.id}><Icon name={'log' as IconName} size={15} /><span>{fmt.label(r.action)}<small>{[r.actorName, r.target !== r.actorName ? r.target : null, r.outcome !== 'Success' ? r.outcome : null].filter(Boolean).join(' · ')}</small></span><time dateTime={r.occurredAt}>{fmt.ago(r.occurredAt)}</time></li>))}</ul>)}
         </Widget>
       </Part>
-      <p className="zqd-note no-print">Goals and 12-month trends are on the <Link to="/executive">Executive Summary</Link>.</p>
+      <p className="zqd-note no-print">Goals, targets and trends are on the <Link to="/executive">Executive Summary</Link>.</p>
     </>
   );
 }

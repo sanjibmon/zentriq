@@ -3,6 +3,7 @@
 // may read or change is decided by the server on every request.
 import type { ReactNode } from 'react';
 import { lazyPage } from './lazyPage';
+import { StartPage } from './StartPage';
 import { groupOf, navItem, navOfPath, type NavItem } from './nav';
 
 const DashboardPage = lazyPage(() => import('../features/dashboard/DashboardPage'), 'DashboardPage');
@@ -71,7 +72,9 @@ export interface RouteDef {
 
 export const ROUTES: RouteDef[] = [
   // Overview
-  { path: '/', aliases: ['/dashboard'], title: 'Dashboard', nav: 'dashboard', landing: true, render: () => <DashboardPage /> },
+  // The start page chooses a dashboard. Without a navigation item: it opens for every signed-in user and checks the rights itself.
+  { path: '/', title: 'Start page', render: () => <StartPage /> },
+  { path: '/dashboard', title: 'Dashboard', nav: 'dashboard', landing: true, render: () => <DashboardPage /> },
   { path: '/executive', title: 'Executive Summary', nav: 'executive', landing: true, render: () => <ExecutivePage /> },
   { path: '/dashboards', title: 'Dashboards', render: () => <DashboardsStart /> },
   { path: '/dashboards/executive', title: 'Executive Dashboard', nav: 'dash-executive', render: () => <ExecutiveDashboardPage /> },

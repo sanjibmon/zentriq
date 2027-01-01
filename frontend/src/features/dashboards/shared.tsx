@@ -6,13 +6,14 @@ import { Icon } from '../../components/Icon';
 import { fmt } from '../../components/ui';
 import { deviceTypeLabel } from '../assets/deviceTypes';
 import { STAGE_ORDER } from '../lifecycle/types';
-import type { ExecutiveData } from './sources';
-import { facet, LinkedChart, Nothing, num, pct, pctText, Widget, type Before, type KpiProps, type Tone } from './parts';
+import type { ExecutiveData, SecurityProblems } from './sources';
+import { kcSlice } from '../assets/facets';
+import { DrillLink, facet, facetOf, Facts, KpisOf, LinkedChart, Nothing, num, pct, pctText, plural, Widget, type KpiProps } from './parts';
 import { useSource, type Used } from './store';
 
 export const count = (rows: KC[] | undefined, key: string) => rows?.find((r) => r.key === key)?.count ?? 0;
 export const slices = (rows: KC[] | undefined, label: (k: string) => string = (k) => k, color?: (k: string) => string | undefined): Slice[] =>
-  (rows ?? []).map((r) => ({ key: r.key, label: label(r.key), value: r.count, color: color?.(r.key) }));
+  (rows ?? []).map((r) => kcSlice(r, label, color));
 
 const size = (k: string) => { const n = parseFloat(k); return Number.isNaN(n) ? Number.MAX_VALUE : /TB/i.test(k) ? n * 1024 : n; };
 /** "8 GB", "1.9 TB", "12 cores" in ascending order. */
@@ -37,44 +38,30 @@ export function encryption(o: Overview) {
 }
 
 const CONTROL_FACET: Record<string, string> = { 'Disk encryption': 'encryption', 'Firewall on': 'firewall', 'Secure Boot': 'secureboot', 'TPM present': 'tpm', 'Antivirus active': 'antivirus' };
-const GOAL: Record<string, [Tone, string] | undefined> = { met: ['ok', 'Goal met'], close: ['warn', 'Close to the goal'], behind: ['crit', 'Behind the goal'] };
-
-/** A figure of the Executive Summary: same value, goal and value of 30 days ago. Undefined when the server left it out. */
-export function execKpi(d: ExecutiveData, key: string) {
-  const k = d.kpis.find((x) => x.key === key);
-  if (!k) return undefined;
-  const unit = k.unit === '%' ? '%' as const : '' as const;
-  const change: Before = { now: k.value, before: k.monthAgo, higherIsBetter: k.higherIsBetter, unit };
-  return {
-    value: k.value == null ? null : unit ? pctText(k.value) : num(Math.round(k.value)),
-    detail: k.detail, change, tone: GOAL[k.status]?.[0], toneText: GOAL[k.status]?.[1],
-    goal: k.goal ? `Goal\u00a0${k.higherIsBetter ? '≥' : '≤'}\u00a0${num(k.goal.target)}${unit}` : null,
-  };
-}
-/** The same as a card. */
-export function execCard(d: ExecutiveData, key: string, label: string, info: string, to: string): KpiProps[] {
-  const k = execKpi(d, key);
-  return k ? [{ label, value: k.value, sub: [k.detail, k.goal].filter(Boolean).join(' · '), none: k.detail ?? undefined, info, to, tone: k.tone, toneText: k.toneText, change: k.change }] : [];
+/** A figure of the Executive Summary: the same value, without its goal and history, which are only shown there. */
+export function execCard(d: ExecutiveData, key: string, label: string, info: string, to: string, unfiltered?: boolean): KpiProps[] {
+  const k = d.kpis.find((x) => x.key === key);   // the server leaves out what the user may not see
+  return k ? [{ label, value: k.value == null ? null : k.unit === '%' ? pctText(k.value) : num(Math.round(k.value)), sub: k.detail, none: k.detail ?? undefined, info, to, unfiltered }] : [];
 }
 
-/** Devices for each value of one property. The chart's "Other" opens no list: for departments and locations the server groups it differently there. */
+/** Devices for each value of one property. */
 export function FacetCard({ from, title, facetKey, rows, label, kind = 'bar', unit = 'devices', info, sub, empty, prefix }: {
   from: Used<'overview'>; title: string; facetKey: string; rows: (o: Overview) => KC[] | undefined; label?: (k: string) => string; kind?: 'bar' | 'column' | 'share'; unit?: string; info: string; sub?: string; empty?: string; prefix?: string;
 }) {
   return (
     <Widget title={title} from={from} info={info} sub={sub}>
-      {(o) => <LinkedChart kind={kind} unit={unit} empty={empty} data={slices(rows(o), label)} link={(s) => (s.key === 'Other' ? null : facet(facetKey, s.key, `${prefix ?? title}: ${s.label}`))} />}
+      {(o) => <LinkedChart kind={kind} unit={unit} empty={empty} data={slices(rows(o), label)} link={(s) => facetOf(facetKey, s, prefix ?? title)} />}
     </Widget>
   );
 }
 
 const unassigned = (rows: KC[] | undefined) => !rows?.length || (rows.length === 1 && rows[0]!.key === 'Unassigned');
 export const DepartmentCard = ({ from }: { from: Used<'overview'> }) =>
-  <FacetCard from={from} title="Assets by department" prefix="Department" facetKey="department" rows={(o) => (unassigned(o.byDepartment) ? [] : o.byDepartment)} empty="No departments assigned yet." info="Active devices per department. Departments after the 12 largest are added up as Other." />;
+  <FacetCard from={from} title="Assets by department" prefix="Department" facetKey="department" rows={(o) => (unassigned(o.byDepartment) ? [] : o.byDepartment)} empty="No departments assigned yet." info="Active devices per department. Departments after the 12 largest are added up as All others. Devices without one are Unassigned." />;
 export const LocationCard = ({ from }: { from: Used<'overview'> }) =>
-  <FacetCard from={from} title="Assets by location" prefix="Location" facetKey="location" rows={(o) => (unassigned(o.byLocation) ? [] : o.byLocation)} empty="No locations assigned yet." info="Active devices per location. Locations after the 12 largest are added up as Other." />;
+  <FacetCard from={from} title="Assets by location" prefix="Location" facetKey="location" rows={(o) => (unassigned(o.byLocation) ? [] : o.byLocation)} empty="No locations assigned yet." info="Active devices per location. Locations after the 12 largest are added up as All others. Devices without one are Unassigned." />;
 export const OsCard = ({ from }: { from: Used<'overview'> }) =>
-  <FacetCard from={from} title="Operating systems" prefix="OS" facetKey="os" rows={(o) => o.byOs} info="Active devices per operating system. Systems after the 7 most used are added up as Other." />;
+  <FacetCard from={from} title="Operating systems" prefix="OS" facetKey="os" rows={(o) => o.byOs} info="Active devices per operating system. Systems after the 7 most used are added up as All others." />;
 
 /** Windows security controls from the inventory: on, off, unknown. */
 export function ControlsCard({ from, go }: { from: Used<'overview'>; go: (to: string) => void }) {
@@ -129,6 +116,56 @@ export function RecentSoftware({ days = 30 }: { days?: number }) {
     <Widget title="Recently installed software" from={from} to="/software?tab=changes" more="All changes" sub={`Last ${days} days`} info="Newest installations found between two inventories of the same device. The first inventory of a device is not a change.">
       {(c) => (c.items.length === 0 ? <Nothing>Nothing was installed in this period.</Nothing> : <ul className="zqd-feed">{c.items.map((r) => (
         <li key={r.id}><Icon name="apps" size={15} /><span><Link to={`/software?q=${encodeURIComponent(r.item)}`}>{r.item}</Link><small>{[r.newValue, r.hostname].filter(Boolean).join(' · ')}</small></span><time dateTime={r.detectedAt}>{fmt.ago(r.detectedAt)}</time></li>))}</ul>)}
+    </Widget>
+  );
+}
+
+// ---- Devices with security problems (phase 3.1) -----------------------------------------------------------------------------
+const AREAS = 'Each device counts once, however many problems it has. The reasons and what was left out are in the card "Devices with security problems".';
+export function ProblemsKpi({ from }: { from: Used<'problems'> }) {
+  if (from.data && from.data.affected == null) return null;
+  return (
+    <KpisOf from={from} labels={['Devices with security problems']}>
+      {(p) => [{ label: 'Devices with security problems', value: p.checked ? num(p.affected!) : null, sub: `${pctText(pct(p.affected!, p.checked ?? 0))} of ${num(p.checked ?? 0)} devices`, none: 'No devices yet', to: '/assets?securityProblem=any',
+        tone: p.affected! > 0 ? 'warn' : undefined, info: `Different active devices with at least one security problem. ${AREAS}` }]}
+    </KpisOf>
+  );
+}
+export function ProblemsCard({ from, wide = true }: { from: Used<'problems'>; wide?: boolean | 'full' }) {
+  if (from.data && from.data.affected == null) return null;
+  const out = (p: SecurityProblems, why: string) => p.leftOut.filter((x) => x.why === why).map((x) => x.label).join(', ');
+  return (
+    <Widget title="Devices with security problems" from={from} wide={wide} to="/assets?securityProblem=any" more="All affected devices" sub={from.data?.checked ? `${num(from.data.affected!)} of ${num(from.data.checked)} active devices` : undefined}
+      info="A device with several problems is in several rows, so the rows add up to more than the number of devices. “Only this” counts the devices that would have no problem left if this one were solved.">
+      {(p) => (p.affected === 0 ? <Nothing>No device has a problem in the areas that are checked.</Nothing> : <>
+        <div className="zqd-tbl" role="group" aria-label="Table" tabIndex={0}><table><thead><tr><th>Reason</th><th className="n">Devices</th><th className="n">Only this</th></tr></thead><tbody>
+          {p.reasons.map((r) => <tr key={r.key}><td>{r.devices > 0 ? <DrillLink to={`/assets?securityProblem=${r.key}`}>{r.label}</DrillLink> : r.label}<small className="zqd-def">{r.definition}</small></td><td className="n">{num(r.devices)}</td><td className="n">{num(r.onlyReason)}</td></tr>)}
+        </tbody></table></div>
+        <p className="zqd-note">{p.byReasons.map((n, i) => (n > 0 ? `${plural(n, 'device')} with ${plural(i + 1, 'reason')}` : '')).filter(Boolean).join(' · ')}</p>
+        {p.leftOut.length > 0 && <p className="zqd-note">Not checked, so the figure can be higher: {[out(p, 'license') && `${out(p, 'license')} (not in your license)`, out(p, 'permission') && `${out(p, 'permission')} (not in your role)`].filter(Boolean).join('; ')}.</p>}</>)}
+    </Widget>
+  );
+}
+
+// ---- USB policy coverage (phase 3.1) --------------------------------------------------------------------------------------------
+/** What the policy says and what the devices prove are two different things, so they are two charts. */
+export function UsbCard({ from }: { from: Used<'usb'> }) {
+  const list = (state: string) => `/assets?usbPolicy=${state}`;
+  return (
+    <Widget title="USB policy coverage" wide from={from} to="/security-pack/usb?tab=policy" more="Policies" sub={from.data ? `${num(from.data.coverage.devices)} devices that can control USB drives` : undefined}
+      info="Windows devices whose agent can control USB drives, by the policy that applies to them: the one of their device group, or the one for all devices. Enabled: the policy reports, allows reading only, or blocks. A policy on its own does not prove that it works, so enforcement is shown separately.">
+      {({ coverage: c }) => (c.devices === 0 ? <Nothing>No device with a Security Pack agent yet.{c.unsupported > 0 && ` ${plural(c.unsupported, 'Windows device')} cannot control USB drives.`}</Nothing> : <>
+        <LinkedChart kind="share" unit="devices" data={[
+          { key: 'enabled', label: 'Enabled', value: c.enabled, color: 'var(--ok)' }, { key: 'disabled', label: 'Switched off', value: c.disabled, color: 'var(--warn)' }, { key: 'notconfigured', label: 'Not configured', value: c.notConfigured, color: 'var(--line-strong)' },
+        ]} link={(s) => list(s.key)} />
+        <p className="zqd-note">Enabled: {num(c.block)} block, {num(c.readonly)} read-only, {num(c.audit)} report only.{c.unsupported > 0 && <> <DrillLink to={list('unsupported')}>{plural(c.unsupported, 'more Windows device')}</DrillLink> cannot control USB drives.</>}</p>
+        {c.enabled > 0 && <><h4 className="zqd-h4">Enforcement on the {num(c.enabled)} enabled devices</h4><Facts rows={[
+          { label: 'Proven', value: num(c.enforced), to: list('enforced'), tone: c.enforced ? 'ok' as const : undefined, hint: 'The device reported that it applied the current policy to a USB drive' },
+          { label: 'Failed', value: num(c.failed), to: list('failed'), tone: c.failed ? 'crit' as const : undefined, hint: 'The last attempt to apply the current policy failed' },
+          { label: 'Received, not proven', value: num(c.unproven), to: list('unproven'), hint: 'No USB drive was connected since the policy last changed' },
+          { label: 'Waiting for the policy', value: num(c.waiting), to: list('waiting'), tone: c.waiting ? 'warn' as const : undefined, hint: 'The device has not fetched the current policy' },
+          { label: 'Report only', value: num(c.monitoring), to: list('monitoring'), hint: 'Nothing to enforce' },
+        ]} /></>}</>)}
     </Widget>
   );
 }

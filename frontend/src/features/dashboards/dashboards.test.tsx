@@ -117,7 +117,7 @@ describe('access', () => {
     me = user(LICENCES['Trial']!, ['dashboard.view', 'vuln.view']);
     await open('/dashboards/security', 'Security & Compliance Dashboard');
     await waitFor(() => expect(asked()).toContain('GET /vulnerabilities/overview'));
-    expect(asked().filter((c) => !/vulnerabilities|executive/.test(c))).toEqual([]);
+    expect(asked().filter((c) => !/vulnerabilities|executive|security-problems/.test(c))).toEqual([]);
     expect(screen.queryByRole('heading', { name: 'BitLocker' })).toBeNull();
     expect(screen.getByText(/your role does not include them/)).toBeInTheDocument();
   });
@@ -174,6 +174,96 @@ describe('refresh', () => {
     await waitFor(() => expect(agents()).toBe(2));
     hidden.mockRestore(); now.mockRestore();
   });
+});
+
+const OPTIONS = {
+  departments: [{ value: 'd1', label: 'Finance', devices: 7 }, { value: 'none', label: 'Not assigned', devices: 2 }], locations: [{ value: 'l1', label: 'Pune', devices: 9 }],
+  categories: [{ value: 'endpoint', label: 'endpoint', devices: 8 }], osFamilies: [{ value: 'windows', label: 'windows', devices: 6 }], os: [{ value: 'Windows 11 Pro', label: 'Windows 11 Pro', devices: 5 }],
+};
+const USB = { policies: [], kpis: { devices: 10, usbDevices: 1, blocked: 1, files: 0, allowed: 0 }, coverage: { devices: 10, enabled: 6, disabled: 1, notConfigured: 3, audit: 1, readonly: 2, block: 3, enforced: 2, failed: 1, unproven: 1, monitoring: 1, waiting: 1, unsupported: 4 } };
+const PROBLEMS = { checked: 10, affected: 3, byReasons: [2, 1], leftOut: [{ key: 'patch', label: 'Urgent updates missing', why: 'license' }],
+  reasons: [{ key: 'firewall', label: 'Firewall off', definition: 'The firewall is off.', devices: 2, onlyReason: 1 }, { key: 'encryption', label: 'Disk not encrypted', definition: 'Not encrypted.', devices: 2, onlyReason: 1 }] };
+
+describe('device filter', () => {
+  beforeEach(() => { answers['/dashboard/filters'] = OPTIONS; answers['/agents/summary'] = AGENTS; });
+  const idle = () => waitFor(() => expect(document.querySelector('[aria-busy=true]')).toBeNull());
+
+  it('goes to every API that can follow it, marks the others, and is cleared', async () => {
+    await open('/dashboards/operations', 'IT Operations Dashboard'); await idle();
+    calls = [];
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Department' }), 'd1'); await idle();
+    expect(window.location.search).toBe('?deviceDepartment=d1');
+    expect(calls).toContain('GET /agents/summary?deviceDepartment=d1');
+    expect(calls).toContain('GET /reconciliation/summary?days=30&deviceDepartment=d1');
+    expect(calls.filter((c) => /discovery/.test(c) && /device/.test(c))).toEqual([]);
+    expect(card('Discovery runs')).toHaveTextContent('Not filtered');
+    expect(card('Scan results')).toHaveTextContent('Not filtered');
+    expect(card('Registered agents')).not.toHaveTextContent('Not filtered');
+    expect(within(card('Registered agents')).getByRole('link', { name: 'Registered agents' })).toHaveAttribute('href', '/agents?deviceDepartment=d1');
+    expect(screen.getByRole('link', { name: 'Executive' })).toHaveAttribute('href', '/dashboards/executive?deviceDepartment=d1');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' })); await idle();
+    expect(window.location.search).toBe('');
+    expect(screen.queryByText('Not filtered')).toBeNull();
+  });
+
+  it('is read from the address, and a list says which devices it shows', async () => {
+    answers['/agents'] = [];
+    await open('/agents?deviceDepartment=d1&deviceOs=windows', 'Endpoint Agents');
+    await screen.findByText('Department: Finance · Operating system: All Windows');
+    expect(calls).toContain('GET /agents?deviceDepartment=d1&deviceOs=windows');
+    await userEvent.click(screen.getByRole('button', { name: 'Show all devices' }));
+    await waitFor(() => expect(calls).toContain('GET /agents'));
+    expect(window.location.search).toBe('');
+  });
+
+  it('is not offered to roles without the inventory', async () => {
+    me = user(LICENCES['Trial']!, ['dashboard.view', 'vuln.view']);
+    await open('/dashboards/security?deviceDepartment=d1', 'Security & Compliance Dashboard'); await idle();
+    expect(screen.queryByRole('group', { name: 'Filter devices' })).toBeNull();
+    expect(calls.filter((c) => c.includes('device'))).toEqual([]);
+  });
+});
+
+describe('new cards of phase 3.1', () => {
+  it('counts a device with several problems once, and names what was not checked', async () => {
+    answers['/dashboard/security-problems'] = PROBLEMS;
+    await open('/dashboards/security', 'Security & Compliance Dashboard');
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 3, name: 'Devices with security problems' })).toHaveLength(2));
+    const [kpi, table] = screen.getAllByRole('heading', { level: 3, name: 'Devices with security problems' }).map((h) => h.closest<HTMLElement>('.zqd-kpi, .zqd-card')!);
+    expect(kpi!.querySelector('.zqd-v')).toHaveTextContent(/^3$/);
+    expect(table).toHaveTextContent('2 devices with 1 reason · 1 device with 2 reasons');
+    expect(table).toHaveTextContent('Not checked, so the figure can be higher: Urgent updates missing (not in your license)');
+    expect(within(table!).getByRole('link', { name: 'Firewall off' })).toHaveAttribute('href', '/assets?securityProblem=firewall');
+  });
+
+  it('shows USB policies and their proven enforcement as different figures', async () => {
+    answers['/security-pack/usb'] = USB;
+    await open('/dashboards/security', 'Security & Compliance Dashboard');
+    await waitFor(() => expect(card('USB policy coverage')).toHaveTextContent('Not configured'));
+    const rows = Object.fromEntries([...card('USB policy coverage').querySelectorAll('.zqd-facts > div')].map((d) => [d.querySelector('dt')!.firstChild!.textContent, d.querySelector('dd')!.textContent]));
+    expect(rows).toEqual({ Proven: '2', Failed: '1', 'Received, not proven': '1', 'Waiting for the policy': '1', 'Report only': '1' });
+    expect(card('USB policy coverage')).toHaveTextContent('3 block, 2 read-only, 1 report only');
+  });
+
+  it('adds up the SaaS owners to all applications', async () => {
+    answers['/webapps/summary'] = { apps: 15, inUse30d: 0, discovery: false, byStatus: {}, unsanctionedInUse: 0, accounts: 0, orphaned: 0, inactive: 0, inactiveDays: 30, top: [], owners: 10, withoutOwner: 2,
+      byOwner: [{ owner: 'Asha', apps: 4, inUse30d: 0 }, ...Array.from({ length: 9 }, (_, i) => ({ owner: `P${i}`, apps: 1, inUse30d: 0 }))] };
+    await open('/dashboards/assets', 'Asset Intelligence Dashboard');
+    await waitFor(() => expect(card('SaaS applications by owner')).toHaveTextContent('Asha'));
+    const n = [...card('SaaS applications by owner').querySelectorAll('.hbars .n')].map((x) => Number(x.textContent));
+    expect(n.reduce((a, b) => a + b, 0)).toBe(15);
+    expect(card('SaaS applications by owner')).toHaveTextContent('2 other owners');
+    await userEvent.click(within(card('SaaS applications by owner')).getByRole('button', { name: /Asha/ }));
+    expect(window.location.pathname + window.location.search).toBe('/modules/webapps?tab=apps&owner=Asha');
+  });
+});
+
+it('shows neither goals nor history on the Executive Dashboard: they are on the Executive Summary', async () => {
+  answers['/executive'] = { scoped: false, kpis: [{ key: 'security_score', value: 71, monthAgo: 60, goal: { target: 80 }, unit: '', status: 'behind', higherIsBetter: true, detail: '40 devices' }] };
+  await open('/dashboards/executive', 'Executive Dashboard');
+  await waitFor(() => expect(card('Security score')).toHaveTextContent('71'));
+  expect(card('Security score')).not.toHaveTextContent(/Goal|30 days/);
+  expect(screen.queryByRole('heading', { name: 'Asset growth' })).toBeNull();
 });
 
 it('has no detectable accessibility violations, with figures, failures and locked areas', async () => {

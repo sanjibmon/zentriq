@@ -2,7 +2,9 @@
 // the others. Loaded when a card needs it, on Refresh, and every five minutes while the browser tab is visible.
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth';
+import { filterActive } from '../../app/deviceFilter';
 import { usePageRefresh } from '../../app/useApi';
+import { useDeviceFilter } from './DeviceFilterBar';
 import { access, SOURCES, type Access, type Params, type SourceId, type SourceMap } from './sources';
 
 /** The figures change with agent check-ins and inventories (minutes to hours), and the overview runs about 50 queries. */
@@ -71,16 +73,18 @@ export function useDashboardStore() {
   return store;
 }
 
-export interface Used<K extends SourceId> extends Entry<SourceMap[K]> { access: Access; retry: () => void }
+export interface Used<K extends SourceId> extends Entry<SourceMap[K]> { access: Access; retry: () => void; /** A filter is set and this API cannot follow it. */ unfiltered: boolean }
 
 /** The answer of one API for this user, or why it is not asked. */
 export function useSource<K extends SourceId>(id: K, params: Params = {}): Used<K> {
   const store = useDashboardStore();
   const { me, can } = useAuth();
   const a = access(id, me!.license, can);
-  const key = `${id}?${JSON.stringify(params)}`;
-  const latest = useRef(params);
-  latest.current = params;
+  const device = useDeviceFilter(), on = filterActive(device);
+  const all: Params = on && SOURCES[id].device ? { ...params, device } : params;
+  const key = `${id}?${JSON.stringify(all)}`;
+  const latest = useRef(all);
+  latest.current = all;
   useEffect(() => (a === 'ok' ? store.use(key, () => SOURCES[id].load(latest.current)) : undefined), [store, key, id, a]);
-  return { ...(store.get(key) as Entry<SourceMap[K]>), access: a, retry: () => void store.load(key) };
+  return { ...(store.get(key) as Entry<SourceMap[K]>), access: a, retry: () => void store.load(key), unfiltered: on && !SOURCES[id].device };
 }

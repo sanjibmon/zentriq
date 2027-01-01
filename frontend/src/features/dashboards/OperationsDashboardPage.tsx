@@ -84,7 +84,7 @@ function Content({ days }: { days: number }) {
       <Part title="Hardware and systems">
         <FacetCard from={ov} title="Device types" prefix="Type" facetKey="type" rows={(o) => o.byType} label={typeLabel} info="Active devices per type, from discovery and inventory." />
         <OsCard from={ov} />
-        <FacetCard from={ov} title="Manufacturers" prefix="Manufacturer" facetKey="vendor" rows={(o) => o.byManufacturer} empty="No hardware inventory yet." info="Devices with a hardware inventory. Manufacturers after the 7 most frequent are added up as Other." />
+        <FacetCard from={ov} title="Manufacturers" prefix="Manufacturer" facetKey="vendor" rows={(o) => o.byManufacturer} empty="No hardware inventory yet." info="Devices with a hardware inventory. Manufacturers after the 7 most frequent are added up as All others." />
         <FacetCard from={ov} title="Processors" prefix="CPU" facetKey="cpu" rows={(o) => o.cpu.slice(0, 10)} empty="No hardware inventory yet." sub="10 most frequent models" info="Devices with a hardware inventory, per processor model." />
         <FacetCard from={ov} title="Memory" prefix="Memory" facetKey="ram" kind="column" rows={(o) => bySize(o.ram)} empty="No hardware inventory yet." info="Devices per installed memory, rounded to whole GB." />
         <FacetCard from={ov} title="Disk capacity" prefix="Disk capacity" facetKey="disk" kind="column" rows={(o) => bySize(o.disk)} empty="No hardware inventory yet." info="Devices per total size of their disks." />
@@ -120,7 +120,7 @@ function Content({ days }: { days: number }) {
 
       <Part title="Discovery">
         <ScanCard scans={sc} />
-        <Widget title="Scan results" from={ov} to="/discovery" sub="Addresses scanned in 30 days" info="Result of each address that answered, in the scans of the last 30 days. An address scanned twice counts twice.">
+        <Widget title="Scan results" from={ov} unfiltered to="/discovery" sub="Addresses scanned in 30 days" info="Result of each address that answered, in the scans of the last 30 days. An address scanned twice counts twice.">
           {(o) => <LinkedChart kind="share" unit="results" empty="No scan results in 30 days." data={o.scanResults.map((r): Slice => ({ key: r.key, label: RESULT[r.key]?.[0] ?? fmt.label(r.key), value: r.count, color: RESULT[r.key]?.[1] }))} link={() => '/discovery'} />}
         </Widget>
         <Widget title="Found and changed" from={rc} to="/reconciliation" sub={`Last ${days} days`} info="Active devices from Asset Reconciliation.">
@@ -142,7 +142,7 @@ function DeploymentCard({ deploy }: { deploy: ReturnType<typeof useSource<'deplo
     <Widget title="Software deployments" wide from={deploy} to="/modules/deploy?tab=deployments" info="Deployments from Software Deployment. Failed includes expired.">
       {(d) => <>
         <Facts rows={[{ label: 'Waiting or running on devices', value: num(d.deploymentsOpen) }, { label: 'Failed on devices in 7 days', value: num(d.deploymentsFailed7d), tone: d.deploymentsFailed7d ? 'crit' : undefined }, { label: 'Requests waiting for approval', value: num(d.pendingRequests), to: '/modules/deploy?tab=requests', tone: d.pendingRequests ? 'warn' : undefined }]} />
-        {(jobs.data?.length ?? 0) > 0 && <div className="zqd-tbl" role="group" aria-label="Table" tabIndex={0}><table><thead><tr><th>Latest deployments</th><th className="n">Done</th><th className="n">Failed</th></tr></thead><tbody>
+        {(jobs.data?.length ?? 0) > 0 && <div className="zqd-tbl" role="group" aria-label="Table" tabIndex={0}><table><thead><tr><th>Latest deployments{jobs.unfiltered && ' (not filtered)'}</th><th className="n">Done</th><th className="n">Failed</th></tr></thead><tbody>
           {jobs.data!.slice(0, 4).map((j) => <tr key={j.id}><td><Link to={`/modules/deploy?tab=deployments&job=${j.id}`}>{[j.package, j.version].filter(Boolean).join(' ')}</Link></td><td className="n">{num(j.succeeded)} of {num(j.devices)}</td><td className="n">{num(j.failed)}</td></tr>)}
         </tbody></table></div>}
       </>}

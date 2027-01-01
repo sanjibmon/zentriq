@@ -14,6 +14,7 @@ import { GlobalSearch } from './GlobalSearch';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
 import { LogoMark, PRODUCT } from './Logo';
+import { DeviceFilterNotice } from '../features/dashboards/DeviceFilterBar';
 import { useDialogFocus } from './Modal';
 import { Popover } from './Popover';
 
@@ -70,6 +71,7 @@ function Frame({ children }: { children: ReactNode }) {
         )}
         <main className="page" id="zq-main" tabIndex={-1}>
           {narrow && crumbs}
+          <DeviceFilterNotice />
           {children}
         </main>
         <AssistantLauncher />

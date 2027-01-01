@@ -164,7 +164,7 @@ public static class AiEndpoints
             return json is null ? Results.NotFound() : Results.Text(json, "application/json");
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/history", async (NpgsqlDataSource ds, int? days, CancellationToken ct) =>
+        g.MapGet("/history", async (NpgsqlDataSource ds, int? days, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
                 SELECT COALESCE(jsonb_agg(jsonb_build_object('assetId', h.asset_id, 'device', COALESCE(a.hostname, host(a.primary_ip)), 'key', h.signature_key, 'name', h.name,
@@ -173,10 +173,11 @@ public static class AiEndpoints
                   JOIN zentriq.assets a ON a.id = h.asset_id AND a.status = 'active'
                 """);
             cmd.Parameters.AddWithValue("d", Math.Clamp(days ?? 30, 1, 365));
+            device.Filter.Apply(cmd);
             return await Json(cmd, ct);
         }).RequireAuthorization(Permissions.AssetsView);
 
-        g.MapGet("/packages", async (NpgsqlDataSource ds, string? ecosystem, string? q, CancellationToken ct) =>
+        g.MapGet("/packages", async (NpgsqlDataSource ds, string? ecosystem, string? q, DeviceQuery device, CancellationToken ct) =>
         {
             await using var cmd = ds.CreateCommand("""
                 SELECT COALESCE(jsonb_agg(x), '[]') FROM (
@@ -188,6 +189,7 @@ public static class AiEndpoints
                 """);
             cmd.Parameters.Add(new NpgsqlParameter("e", NpgsqlDbType.Text) { Value = ecosystem is "pypi" or "npm" or "appx" or "vscode" ? ecosystem : DBNull.Value });
             cmd.Parameters.Add(new NpgsqlParameter("q", NpgsqlDbType.Text) { Value = string.IsNullOrWhiteSpace(q) ? DBNull.Value : "%" + q.Trim().Replace("%", "") + "%" });
+            device.Filter.Apply(cmd);
             return await Json(cmd, ct);
         }).RequireAuthorization(Permissions.AssetsView);
 

@@ -33,7 +33,7 @@ describe('the nine navigation groups', () => {
     const pick = (i: { id: string; path: string; permission?: string; admin?: boolean; section: string }) => ({ id: i.id, path: i.path, permission: i.permission, admin: i.admin, section: i.section });
     const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
     expect(ALL_NAV).toHaveLength(38);
-    expect(ALL_NAV.filter((i) => !DASH.includes(i.id)).map(pick).sort(byId)).toEqual(LEGACY_ITEMS.map(pick).sort(byId));
+    expect(ALL_NAV.filter((i) => !DASH.includes(i.id)).map(pick).sort(byId)).toEqual(LEGACY_ITEMS.map(pick).map((i) => (i.id === 'dashboard' ? { ...i, path: '/dashboard' } : i)).sort(byId));   // phase 3.1: `/` is the start page
   });
 });
 

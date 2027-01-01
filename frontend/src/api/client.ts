@@ -2,6 +2,7 @@
 // request carries the anti-CSRF header the API requires, and every request the seconds since the user's last activity
 // (sign-out after inactivity: background refreshes do not keep a session alive).
 
+import { listFilter } from '../app/deviceFilter';
 import { idleSeconds, noteRequest } from '../app/idle';
 
 /** Headers every request carries. */
@@ -62,7 +63,8 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
 }
 
 export const api = {
-  get: <T>(path: string, query?: Query) => request<T>('GET', path, { query }),
+  // A list opened from a filtered dashboard asks for the same devices (deviceFilter.ts).
+  get: <T>(path: string, query?: Query) => request<T>('GET', path, { query: { ...listFilter(path), ...query } }),
   post: <T>(path: string, body?: unknown, allow401 = false) => request<T>('POST', path, { body: body ?? {}, allow401 }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body: body ?? {} }),
