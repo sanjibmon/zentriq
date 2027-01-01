@@ -80,7 +80,7 @@ async function a11y(page) {
 // ---- 1. Every address ----
 const routes = await readFile(join(here, '../src/app/routes.tsx'), 'utf8');
 const table = routes.slice(routes.indexOf('export const ROUTES'), routes.indexOf('const GUID'));
-const paths = [...table.matchAll(/\{ path: '([^']+)'(?:, aliases: \[([^\]]*)\])?/g)].flatMap((m) => [m[1], ...(m[2] ?? '').split(',').map((a) => a.trim().replace(/'/g, '')).filter(Boolean)]).map((p) => p.replace(':id', '0f8fad5b-d9cb-469f-a165-70867728950e'));
+const paths = [...new Set([...table.matchAll(/\{ path: '([^']+)'(?:, aliases: \[([^\]]*)\])?/g)].flatMap((m) => [m[1], ...(m[2] ?? '').split(',').map((a) => a.trim().replace(/'/g, '')).filter(Boolean)]).map((p) => p.replace(':id', '0f8fad5b-d9cb-469f-a165-70867728950e')))];
 {
   const page = await open();
   let ok = 0;

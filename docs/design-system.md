@@ -1,7 +1,8 @@
 # Zentriq design system
 
-The Zentriq console's design foundation (Phase 1 of the modernization). It covers the tokens, the shared components,
-themes, responsive rules, accessibility and the frontend tests. Every page uses it already: the older variables and
+The Zentriq console's design foundation (Phase 1 of the modernization) and its application shell (Phase 2). It covers the
+tokens, the shared components, themes, the shell, navigation and routing, responsive rules, accessibility and the
+frontend tests. Every page uses it already: the older variables and
 class names are mapped onto the tokens, so no feature page had to change.
 
 ## Files
@@ -15,12 +16,13 @@ class names are mapped onto the tokens, so no feature page had to change.
 | `frontend/src/components/ui.tsx`, `Form.tsx`, `Modal.tsx`, `Confirm.tsx` | Existing components, extended without changing how they are called |
 | `frontend/src/assets/fonts/Inter-*.woff` | Inter 4.000, weights 400, 500, 600, 700 (Latin subsets) |
 | `frontend/public/licenses/Inter-OFL.txt` | The font licence, served with the console |
+| `frontend/src/styles/shell.css` | The application shell: navigation, top bar, menus, search, drawer, breadcrumbs |
 | `frontend/src/design/contrast.ts` | WCAG contrast helpers and the token pairs that must stay readable |
 | `frontend/src/dev/design-system.tsx` | The component gallery (developers and CI only) |
 | `frontend/scripts/ds-check.mjs` | Browser checks of the gallery: axe-core, contrast, fonts, overflow, screenshot comparison |
 
-Stylesheet order (`main.tsx`): `zentriq.css`, `app.css`, `modern.css`, then `tokens.css` and `components.css`. The last
-two win by order; they use the same selectors as the older sheets for the themes.
+Stylesheet order (`main.tsx`): `zentriq.css`, `app.css`, `modern.css`, then `tokens.css`, `components.css` and `shell.css`. The last
+three win by order; they use the same selectors as the older sheets for the themes.
 
 ## Colour
 
@@ -108,7 +110,7 @@ All components render the class names that pages already write by hand, so both 
 | `SearchInput`, `PasswordInput` | | Escape clears search; show / hide password |
 | `RadioGroup`, `Switch`, `Check` (existing) | disabled | Fieldset with legend; switch is a checkbox with `role="switch"` |
 | `Field` (existing) | new `error` prop | The error replaces the hint and is announced; required fields announce "(required)" |
-| `Modal` (existing) | | Same props; now labelled by its title, focus moves in, Tab stays inside, focus returns to the opener |
+| `Modal` (existing) | | Same props; now labelled by its title, focus moves in, Tab stays inside, focus returns to the opener (since Phase 2 also when a field has `autoFocus`) |
 | `useConfirm` (existing) | | Same calling convention and results; same focus handling as Modal |
 | `Toast` (`useToast().show`) | info, ok, warn, crit; title; duration | Polite `status`, critical `alert` kept until dismissed; at most 4; pauses on hover and focus |
 | `Spinner`, `Skeleton`, `Loading` (existing) | | `Loading` now shows a spinner and is `role="status"` |
@@ -124,9 +126,40 @@ Layout primitives: `.zq-stack` (vertical), `.zq-cluster` (wrapping row), `.zq-gr
 - Light by default. Dark when the operating system prefers dark and `<html>` has no `data-theme`, or when
   `<html data-theme="dark">`. `data-theme="light"` forces light.
 - `tokens.css` holds the dark values twice (OS preference and `data-theme`); a unit test keeps the two identical.
-- Phase 2 (user theme selector): set `document.documentElement.dataset.theme` to `light`, `dark`, or remove it for
-  "System". Nothing else is needed; no component reads the theme. Storing the choice per user is part of Phase 2.
+- The user chooses Light, Dark or System in the top bar or the account menu (`src/app/theme.ts`). The choice is kept in
+  this browser only, in `localStorage` under `zq.theme` (`light` or `dark`; no entry means System). It is not stored on
+  the server and does not follow the user to another browser.
+- `public/theme-init.js` sets `data-theme` before the first paint. It is a file because the Content Security Policy
+  allows no inline script. Its rules must stay the same as `theme.ts`; a unit test and the browser check compare them.
+- No component reads the theme. Printing always uses light.
 - Embedded Grafana (Phase 4) should follow the same value (`theme=light|dark` in its URL).
+
+## Application shell, navigation and routing
+
+| File (`frontend/src/`) | Contents |
+| --- | --- |
+| `app/nav.ts` | The nine groups and 34 pages: label, address, permission, licence section, server module, search keywords |
+| `app/access.ts` | What licence and permissions mean for a page: open, locked or hidden |
+| `app/routes.tsx` | The route table: every address and alias, its page, title and navigation item; breadcrumbs and tab titles |
+| `app/lazyPage.ts` | Loads a page's script when it is opened; reloads once when an upgrade replaced the files |
+| `components/Shell.tsx` | Navigation, top bar, breadcrumbs, drawer |
+| `components/GlobalSearch.tsx` | Search dialog (Ctrl+K) |
+| `components/Popover.tsx`, `PageBoundary.tsx` | Menus of the top bar; keeps an error inside its page |
+
+Rules:
+
+- **Groups are presentation only.** No permission or licence rule may depend on a group. `section` and `module` belong to
+  the page and use the licence's fixed identifiers; never rename them.
+- **The console shows, the server decides.** Locks and hidden pages are a help for the user. Every request is checked by
+  `RequireAuthorization` and `RequireModule` in the API.
+- **To add a page:** add it to `NAV` in `nav.ts` and to `LANDING_ORDER`, add its address to `ROUTES` in `routes.tsx` with
+  `lazyPage(...)`, and give it a `PageHead` with the page's title. Breadcrumbs, tab title, menu state, search by name and
+  the licence check follow from these entries. The tests fail when a page has no route or an address exists twice.
+- **Old addresses stay.** Move a page by making the old address an alias.
+- **Breadcrumbs** come from the route table. A page does not draw its own; on record pages the title given to `PageHead`
+  becomes the last breadcrumb.
+- **Search** asks existing list APIs, and only those that the role allows and the licence includes, because the server
+  records a request for an unlicensed module as a blocked attempt.
 
 ## Responsive rules
 
@@ -137,6 +170,8 @@ Breakpoints: mobile below 640 px, tablet 640–1023 px, laptop 1024–1439 px, d
 - Below 640 px: modals become bottom sheets at full width, form grids use one column, footer buttons fill the row,
   toasts span the screen.
 - On touch screens (`pointer: coarse`) buttons, inputs and tabs are at least 44 px high.
+- Navigation: full menu from 1024 px, icon bar from 640 to 1023 px (the user can open it), drawer below 640 px. The
+  drawer holds the focus and closes with Escape, a tap outside it, or after choosing a page.
 - No enterprise data is hidden to fit a small screen. Page-specific mobile layouts are Phase 5 (read-only dashboards
   first).
 
@@ -168,15 +203,21 @@ not part of `frontend/dist`, the API's `wwwroot` or the MSI, so installed server
 | --- | --- | --- |
 | Unit and component tests (Vitest 3.2, React Testing Library 16, jsdom 26, axe-core 4.10) | `npm test` (once), `npm run test:watch` | `src/**/*.test.ts(x)`; setup `src/test/setup.ts`; JUnit file `test-results/frontend-junit.xml` |
 | Type check (includes the tests) | `npm run typecheck` | also part of `npm run build` |
+| Browser check of the console | `npm run build && node scripts/shell-check.mjs dist out` | every address, four widths, both themes, menus, first paint, size; example data, the product's CSP; needs `playwright` |
 | Browser checks of the gallery | `npm run gallery:build && node scripts/ds-check.mjs dist-gallery out [baseline]` | needs `playwright` (and `pixelmatch`, `pngjs` for comparison) |
 
 Tests: `src/design/tokens.test.ts` (palette, contrast in both themes, dark-block parity, self-hosted fonts, older
 variables mapped), `src/components/ds.test.tsx` (buttons, status, form controls, tabs, loading, empty and error states,
 cards, tooltips, theme), `src/components/ui.test.tsx` (DataTable old and new behaviour, statusTone, Pill, Loading,
-ErrorBox, Field, PageHead), `src/components/overlays.test.tsx` (Modal, Confirm, Toast). Accessibility checks use
+ErrorBox, Field, PageHead), `src/components/overlays.test.tsx` (Modal, Confirm, Toast). `src/app/access.test.ts` and
+`routes.test.tsx` (navigation, licence states, permissions and every address compared with the rules of build 185, frozen
+in `src/test/fixtures/legacy.ts`; the module of each page compared with the server source), `src/app/App.test.tsx` (the
+running console: routing, locks, drawer, menus, notifications, theme, search). Accessibility checks use
 axe-core in jsdom (`src/test/a11y.ts`); colour contrast is checked from the tokens and in the browser.
 
-CI (`ci-quick`, every push to `dev/**`): step "Web console unit tests (Vitest)" fails the job on a failing test. Step
+CI (`ci-quick`, every push to `dev/**`): step "Web console unit tests (Vitest)" fails the job on a failing test. Step "Console
+shell browser checks" fails the job when an address, width, theme or menu fails, or when the first script exceeds
+400 kB (`shell/` on `ci-quick-logs`). Step
 "Design system browser checks" (report only) screenshots the gallery in light and dark at 1440, 820 and 390 px, runs
 axe-core with WCAG 2.2 AA rules including colour contrast, checks that all four Inter weights load and that nothing
 overflows, and compares the screenshots with the `ci-visual-baseline` branch (pixelmatch, threshold 0.1 % of pixels;
