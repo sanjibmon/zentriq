@@ -185,11 +185,54 @@ printable and e-mailed monthly. See [Executive Summary](executive-summary.md).
 - **No data** means that there is nothing to measure yet. **Not available** means that the server did not answer; *Try
   again* asks once more. 0 always means zero.
 - **Updated:** the figures load when the page opens, with *Refresh*, and every 5 minutes while the browser tab is visible.
-- **Filters:** IT Operations has a period for changes and new devices; the software list on Asset Intelligence can be
-  filtered by department, location and platform.
+- **Filters (build 188):** *Department*, *Location*, *Category* and *Operating system* above every dashboard. They work together,
+  apply to all four dashboards, and are in the address, so a filtered page can be shared. *Clear filters* shows all devices again. They need
+  *IT Asset Inventory: see* and never show more than the role allows.
+  - A card marked **Not filtered** is not about single devices: licences, SaaS, scans, the audit log. It always shows everything.
+  - Lists opened from a filtered dashboard show the same devices and say so at the top. *Show all devices* removes the filter there. Exports of the
+    activity log and of vulnerabilities contain all devices.
+  - IT Operations also has a period for changes and new devices; the software list on Asset Intelligence has its own three filters.
 - **Print / PDF** prints the page in light colours.
 
-The start page is still the Dashboard above. Goals, 12-month trends and the monthly e-mail are on the Executive Summary.
+**Start page (build 188).** After signing in, the **Executive Dashboard** opens. Users without its areas start on the first dashboard their role and
+licence allow, then on the Dashboard above, and without any dashboard on the first page they may open. The Dashboard is unchanged, in the menu and
+at `/dashboard`.
+
+**Two executive pages.** The *Executive Dashboard* shows the state now. Goals, targets, changes and 12-month trends are only on the
+*Executive Summary*.
+
+#### Devices with security problems (build 188)
+
+Counts different active devices. A device with several problems counts **once** in the total and once in each of its reasons, so the reasons add up to more
+than the total. *Only this* is the number of devices that would have no problem left if that one were solved.
+
+| Reason | Counted when | Area |
+| --- | --- | --- |
+| Critical / high vulnerability | at least one open or in-progress finding of that severity | Vulnerabilities |
+| Known exploited vulnerability | an open finding, of any severity, that is known to be exploited | Vulnerabilities |
+| Failed high-severity check | fails a high-severity check of the default baseline | Security configuration |
+| Missing security update | misses a critical or security update, or its installation failed | Patches |
+| Disk encryption off, firewall off, antivirus not active | the inventory of a Windows device says so. Unknown is not a problem | Assets |
+| Administrator to remove | a local administrator that the privilege policy does not allow | Endpoint privilege |
+
+The figure covers only the areas of your role and licence. The card names the others, because the real number can then be higher. Two users can therefore
+see different numbers.
+
+#### USB policy coverage (build 188)
+
+*Security & Compliance* shows the Windows devices whose agent can control USB drives: policy **enabled** (block, read-only, report only), **switched off** or
+**not configured**. **A policy is not proof that it works**, so enforcement is counted separately: *proven* (the device reported that it applied the current policy to
+a drive), *failed*, *received, not proven* (no drive was connected since the policy changed), *waiting* for the policy, and *report only*.
+
+#### "Other" and "All others" (build 188)
+
+*Other* is a department, location or system with that name (for systems also: unknown). **All others** adds up the smaller ones that have no bar of their own.
+*Unassigned* has none. Each opens exactly its devices. Before build 188 the first two were one bar.
+
+#### SaaS applications by owner (build 188)
+
+On *Asset Intelligence*: applications for each owner and without an owner, as in *SaaS & Application Inventory*, which has the filter *Without an owner*. Names that
+differ only in capitals or outer spaces count as one owner.
 
 ## Offline devices
 

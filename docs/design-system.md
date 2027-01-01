@@ -172,7 +172,11 @@ The building blocks are in `frontend/src/features/dashboards/parts.tsx`; all sty
 - **Values:** pass `null` when there is nothing to measure. Never pass 0 for a missing value.
 - **Status** is always a word next to the colour: Good, Needs attention, Critical.
 - **Links:** link a figure only to a list that shows what it counts. If the list is wider, say so in the hint.
-- **Check:** `tests/dashboards/server.py` starts a real server with test data, and `scripts/dashboard-check.mjs` compares the
+- **Device filter:** `app/deviceFilter.ts` (address, links, requests of lists) and `DeviceFilterBar.tsx`. A source follows it with `device: true` in
+  `sources.ts`; the others are marked *Not filtered* by themselves. A figure that does not follow it although its API does gets `unfiltered`. Links go through
+  `DrillLink`, `facet()` or `facetOf()`. A new list that takes the filter is added to `PAGES` and `APIS`, and on the server it gets a `DeviceQuery`.
+- **No goals, changes or history** on the four dashboards: they belong to the Executive Summary.
+- **Check:** `tests/dashboards/api_check.py` compares the filter with the data scope of PostgreSQL, `tests/dashboards/scale.sql` makes 20,000 test devices, and `tests/dashboards/server.py` starts a real server with test data, and `scripts/dashboard-check.mjs` compares the
   figures with independent counts. Add a line there for every new figure.
 
 ## Responsive rules

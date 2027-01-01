@@ -60,9 +60,11 @@ CREATE TABLE asset_daily_snapshots (
     score_devices           integer NOT NULL,
     score_sum               integer NOT NULL,    -- average = score_sum / score_devices
     encryption_known        integer NOT NULL,
-    encryption_on           integer NOT NULL,
-    CONSTRAINT ux_asset_daily_snapshots UNIQUE NULLS NOT DISTINCT (day, department_id, location_id, category, os_family)
+    encryption_on           integer NOT NULL
 );
+-- An expression index, so that a missing department or location is also unique. Works from PostgreSQL 14.
+CREATE UNIQUE INDEX ux_asset_daily_snapshots ON asset_daily_snapshots (day,
+    COALESCE(department_id, '00000000-0000-0000-0000-000000000000'), COALESCE(location_id, '00000000-0000-0000-0000-000000000000'), category, os_family);
 CREATE INDEX ix_asset_daily_snapshots_location   ON asset_daily_snapshots (location_id, day);
 CREATE INDEX ix_asset_daily_snapshots_department ON asset_daily_snapshots (department_id, day);
 ```
@@ -86,8 +88,8 @@ Rules:
 1. The job key `asset-snapshot:<day>` lets the queue accept one job for each day.
 2. An advisory lock in the transaction stops two workers from writing at once.
 3. The primary key of `asset_snapshot_runs` refuses a second finished run of a day.
-4. `UNIQUE NULLS NOT DISTINCT` also covers rows without a department or location. A normal unique constraint would let those in twice. It needs
-   PostgreSQL 15 or later; Zentriq installs 17. **An installation that uses its own older server must be checked before the migration.**
+4. The unique index also covers rows without a department or location. A normal unique constraint would let those in twice. PostgreSQL 15 has
+   `UNIQUE NULLS NOT DISTINCT` for this, but Zentriq supports customers' own servers from version 14, where the migration would fail.
 
 ## Failure and recovery
 
@@ -125,7 +127,8 @@ Test database with 20,580 devices, 15 departments, 5 locations. PostgreSQL 16 in
 | One year for the organisation | 26 ms |
 | One year for one department | 5 ms |
 
-The prototype used the columns above, with the encryption columns empty: they come from the inventory document and add time. The number of rows depends on
+The prototype used the columns above, with `UNIQUE NULLS NOT DISTINCT` in place of the expression index, without the table of runs, and with the encryption columns
+empty: they come from the inventory document and add time. The number of rows depends on
 how many departments and locations are used together, not on the number of devices. With 200 departments and 50 locations expect several thousand rows a
 day. Partitions are not needed at this size. They would be worth a look above about 20 million rows.
 

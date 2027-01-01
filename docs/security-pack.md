@@ -78,6 +78,9 @@ Also in the Audit Log (`privilege.*`).
 
 ## USB device control
 
+**How many devices are covered (build 188):** the *Security & Compliance Dashboard* counts devices with the policy enabled, switched off and not configured, and
+separately those whose enforcement is proven. See the [administrator guide](administrator-guide.md#usb-policy-coverage-build-188).
+
 | Mode | USB storage (drives, card readers, phones in mass-storage mode) |
 |---|---|
 | Off | Not checked |
