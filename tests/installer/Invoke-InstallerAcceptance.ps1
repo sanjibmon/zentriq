@@ -1225,18 +1225,22 @@ if (-not $installed) {
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($o.kpi.windowsDevices -ge 1) 'no Windows device with an inventory document (T28 agentless inventory of this server)'
         Assert ($o.kpi.windowsNoBuild -lt $o.kpi.windowsDevices) "no Windows device reports a full build (UBR): $($o.kpi.windowsNoBuild) of $($o.kpi.windowsDevices) without"
-        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022, 10.0.20348).
+        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022 or 2025).
+        $osBuild = [Environment]::OSVersion.Version.Build
+        $osName = @{ 20348 = 'Windows Server 2022'; 26100 = 'Windows Server 2025' }[$osBuild]
+        Assert $osName "no test data for Windows build $osBuild"
+        $osFixed = "10.0.$osBuild.99999"
         $cvrf = @{
             DocumentTitle = @{ Value = 'Zentriq CI Security Updates' }
             DocumentTracking = @{ Identification = @{ ID = @{ Value = '2099-Dec' } }; CurrentReleaseDate = '2099-12-08T08:00:00Z' }
-            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = 'Windows Server 2022' }, @{ ProductID = '90002'; Value = 'Windows Server 2022 (Server Core installation)' }) }
+            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = $osName }, @{ ProductID = '90002'; Value = "$osName (Server Core installation)" }) }
             Vulnerability = @(@{
                 Title = @{ Value = 'Zentriq CI Windows Kernel Elevation of Privilege Vulnerability' }
                 CVE = 'CVE-2099-5050'
                 Notes = @(@{ Title = 'Description'; Type = 2; Value = '<p>CI test vulnerability.</p>' })
                 Threats = @(@{ Type = 3; Description = @{ Value = 'Important' }; ProductID = @('90001') }, @{ Type = 1; Description = @{ Value = 'Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected' } })
                 CVSSScoreSets = @(@{ BaseScore = 7.8; Vector = 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'; ProductID = @('90001') })
-                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = '10.0.20348.99999'; RestartRequired = @{ Value = 'Yes' } })
+                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = $osFixed; RestartRequired = @{ Value = 'Yes' } })
                 RevisionHistory = @(@{ Number = '1.0'; Date = '2099-12-08T08:00:00' })
             })
         } | ConvertTo-Json -Depth 12
@@ -1249,7 +1253,7 @@ if (-not $installed) {
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($f.total -ge 1) "no Windows finding (Windows devices $($o.kpi.windowsDevices), without build $($o.kpi.windowsNoBuild); evaluation: $(($o.feeds | Where-Object source -eq 'evaluate').message))"
         $x = $f.items[0]
-        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq '10.0.20348.99999') "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
+        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq $osFixed) "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
         Assert ($x.priority -eq 'P1' -and $x.exploited) "priority $($x.priority) (Microsoft 'exploited' must give P1)"
         $cve = Api GET '/vulnerabilities/cves/CVE-2099-5050' -Session $s
         Assert ($cve.cve.msExploited -and $cve.cve.msSeverity -eq 'Important' -and @($cve.windows).Count -eq 2) 'CVE detail lacks the Microsoft data'
@@ -1268,7 +1272,7 @@ if (-not $installed) {
         Start-Sleep 20
         Assert ((Api GET "/vulnerabilities/findings/$($x.id)" -Session $s).finding.status -eq 'in_progress') 're-evaluation reset the status'
         $plan = Api GET '/vulnerabilities/remediations?source=os' -Session $s
-        $line = @($plan.items) | Where-Object { $_.product -eq 'Windows Server 2022' } | Select-Object -First 1
+        $line = @($plan.items) | Where-Object { $_.product -eq $osName } | Select-Object -First 1
         Assert ($line -and $line.kb -eq '5999999' -and $line.action -match 'KB5999999') "remediation plan: $(@($plan.items).Count) line(s)"
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($o.kpi.osOpen -ge 1 -and $o.kpi.inProgress -ge 1 -and @($o.aging).Count -ge 1) 'overview lacks OS / workflow / aging figures'
@@ -2693,8 +2697,9 @@ if (-not $installed) {
                 $tests = @(Api GET "/patches/staging/items/$uid/tests" -Session $s | ForEach-Object { $_ })
                 $agentLog = if (Test-Path $log) { (Get-Content $log -Tail 2000) -join "`n" } else { '' }
                 Assert ($agentLog -match 'downloaded from the staging server, SHA-256 verified') "the test machine did not take the file from the staging server: $($tested.state) - $($tested.message); agent: $(Log106)"
-                Assert ($agentLog -match 'DISM exit code') "DISM did not run: $(Log106)"
-                Assert ($tested.state -eq 'test_failed' -and $tested.message -match 'Not applicable|DISM|0x8') "test: $($tested.state) - $($tested.message); tests: $($tests | ConvertTo-Json -Compress -Depth 4)"
+                Assert ($agentLog -match 'wusa exit code -2145124329') "Windows was not asked whether the update fits: $(Log106)"
+                # Exactly this reason: DISM of Server 2025 answers 0 for this file, and DISM of Server 2022 refuses every .msu file.
+                Assert ($tested.state -eq 'test_failed' -and $tested.message -match 'Not applicable') "test: $($tested.state) - $($tested.message); tests: $($tests | ConvertTo-Json -Compress -Depth 4)"
 
                 # A health check on the test machine.
                 Api POST '/patches/staging/health' @{ assetIds = @($script:agentAsset) } -Session $s | Out-Null
@@ -2713,9 +2718,34 @@ if (-not $installed) {
                 $prod = Api POST '/patches/jobs' @{ patchIds = @($uid); assetIds = @($script:agentAsset); reboot = 'never'; source = 'staging' } -Session $s
                 Assert ($prod.sent -eq 1) "after approval: $($prod | ConvertTo-Json -Compress)"
                 Api POST "/patches/jobs/$($prod.id)/cancel" -Session $s | Out-Null
-                "staging server ready at $($ov.server.url) (pin $($ov.server.pin.Substring(0, 12))…, firewall rule, store SYSTEM/Administrators only); $($pick.Title) ($([math]::Round($pick.Mb, 1)) MB): blocked by the command-line scanner, stored after Microsoft Defender ($($f.signer)); download without a ticket 401; test machine: $($tested.message); health: $($hm.message); production: skipped before approval, sent after fast-track"
+
+                # An update that fits this Windows: the newest one for .NET Framework. It must pass, and Windows must list it.
+                $ver = @{ 20348 = '21H2'; 26100 = '24H2' }[[Environment]::OSVersion.Version.Build]
+                Assert $ver 'no update that fits is known for this Windows'
+                $q = "Cumulative Update .NET Framework Microsoft server operating system version $ver x64"
+                $html = Body (Invoke-WebRequest "https://www.catalog.update.microsoft.com/Search.aspx?q=$([uri]::EscapeDataString($q))" -UseBasicParsing)
+                $fit = [regex]::Matches($html, "id=['`"]([0-9a-f-]{36})_link['`"][^>]*>\s*([^<]+?)\s*</a>", 'IgnoreCase') | ForEach-Object { [pscustomobject]@{ Id = $_.Groups[1].Value.ToLower(); Title = [Net.WebUtility]::HtmlDecode($_.Groups[2].Value) } } |
+                    Where-Object { $_.Title -match "^\d{4}-\d\d Cumulative Update for .NET Framework.*$ver for x64" } | Sort-Object Title -Descending | Select-Object -First 1
+                Assert $fit 'the catalog lists no .NET Framework update for this Windows'
+                function Rollups106 { @(dism.exe /Online /English /Get-Packages /Format:Table | Where-Object { $_ -match 'DotNetRollup\S* *\| Install' } | ForEach-Object { ($_ -split '\|')[0].Trim() }) }
+                $was = Rollups106
+                Api POST '/patches/staging/catalog' @{ updateId = $fit.Id; title = $fit.Title; classification = 'security'; product = 'Microsoft Server operating system' } -Session $s | Out-Null
+                try { $st = Dep-Wait { $i = Item106 $fit.Id; if ($i.state -notin 'queued', 'downloading', 'scanning') { $i } } 1200 'the fitting update to be stored' }
+                catch { throw "$($_.Exception.Message); item: $((Item106 $fit.Id) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
+                Assert ($st.state -notin 'blocked', 'failed') "fitting update: $($st.state) - $($st.message)"
+                $scan.updates = @(@{ id = $fit.Id; title = $fit.Title; classification = 'Security Updates'; severity = 'Important'; product = 'Microsoft Server operating system'; released = '2026-12-08'; size = 1000; reboot = $true; cves = @() })
+                Invoke-RestMethod 'https://localhost:8444/api/agent/v1/patches' -Method Post -Certificate $cert -SkipCertificateCheck -ContentType 'application/json' -Body ($scan | ConvertTo-Json -Depth 6) | Out-Null
+                if ((Item106 $fit.Id).state -eq 'untested') { Api POST '/patches/staging/decide' @{ ids = @($fit.Id); action = 'retry' } -Session $s | Out-Null }
+                Wake-Agent $s
+                try { $good = Dep-Wait { $i = Item106 $fit.Id; if ($i.state -in 'test_failed', 'passed', 'untested') { $i } } 1800 'the test of the fitting update' }
+                catch { throw "$($_.Exception.Message); item: $((Item106 $fit.Id) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
+                $is = Rollups106; $new = @($is | Where-Object { $_ -notin $was })
+                Assert ($good.state -eq 'passed') "fitting update $($fit.Title): $($good.state) - $($good.message); agent: $(Log106)"
+                Assert ($is.Count -gt 0) 'Windows lists no .NET Framework update'
+                $fitNote = "$($fit.Title): passed, $(if ($new.Count) { "newly installed by Zentriq: $($new -join ', ')" } else { 'was already installed on this machine' })"
+                "$fitNote; staging server ready at $($ov.server.url) (pin $($ov.server.pin.Substring(0, 12))…, firewall rule, store SYSTEM/Administrators only); $($pick.Title) ($([math]::Round($pick.Mb, 1)) MB): blocked by the command-line scanner, stored after Microsoft Defender ($($f.signer)); download without a ticket 401; test machine: $($tested.message); health: $($hm.message); production: skipped before approval, sent after fast-track"
             } finally {
-                try { Api POST '/patches/staging/decide' @{ ids = @($uid); action = 'reject' } -Session $s | Out-Null } catch { }
+                foreach ($one in @($uid, $(if ($fit) { $fit.Id })) | Where-Object { $_ }) { try { Api POST '/patches/staging/decide' @{ ids = @($one); action = 'reject' } -Session $s | Out-Null } catch { } }
                 try { Api DELETE '/patches/staging/server' -Session $s | Out-Null; Wake-Agent $s } catch { }
                 try { Dep-Wait { -not (Get-NetFirewallRule -DisplayName 'Zentriq Patch Staging' -ErrorAction SilentlyContinue) } 300 'the firewall rule removed with the role' | Out-Null } catch { }
             }
