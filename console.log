@@ -1,0 +1,95 @@
+
+> zentriq-console@1.0.0 build
+> tsc --noEmit -p tsconfig.json && vite build
+
+[36mvite v6.3.5 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 214 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                  [39m[1m[2m  0.67 kB[22m[1m[22m[2m │ gzip:  0.37 kB[22m
+[2mdist/[22m[2massets/[22m[32mInter-Regular-BAGOWWui.woff          [39m[1m[2m 30.38 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mInter-Medium-BcZuE60E.woff           [39m[1m[2m 32.76 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mInter-SemiBold-BS2UPRFe.woff         [39m[1m[2m 33.05 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mInter-Bold-DVJiiSg9.woff             [39m[1m[2m 33.42 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mshared-BcLcVFTY.css                  [39m[1m[2m  9.71 kB[22m[1m[22m[2m │ gzip:  2.27 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-TmCw7Zde.css                   [39m[1m[2m177.09 kB[22m[1m[22m[2m │ gzip: 34.95 kB[22m
+[2mdist/[22m[2massets/[22m[36mDashboardsStart-BPrb6dv1.js          [39m[1m[2m  0.46 kB[22m[1m[22m[2m │ gzip:  0.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mfacets-C_Xhoujt.js                   [39m[1m[2m  0.50 kB[22m[1m[22m[2m │ gzip:  0.30 kB[22m
+[2mdist/[22m[2massets/[22m[36mCopyBox-D2Hs95pI.js                  [39m[1m[2m  0.63 kB[22m[1m[22m[2m │ gzip:  0.43 kB[22m
+[2mdist/[22m[2massets/[22m[36mremote-CoBZKGes.js                   [39m[1m[2m  0.87 kB[22m[1m[22m[2m │ gzip:  0.42 kB[22m
+[2mdist/[22m[2massets/[22m[36msticky-BoskXHL8.js                   [39m[1m[2m  0.90 kB[22m[1m[22m[2m │ gzip:  0.48 kB[22m
+[2mdist/[22m[2massets/[22m[36mtypes-DX7D8b6U.js                    [39m[1m[2m  0.91 kB[22m[1m[22m[2m │ gzip:  0.48 kB[22m
+[2mdist/[22m[2massets/[22m[36mtypes-C1Ie5SN1.js                    [39m[1m[2m  1.30 kB[22m[1m[22m[2m │ gzip:  0.66 kB[22m
+[2mdist/[22m[2massets/[22m[36mDepartments-BxCJm4qr.js              [39m[1m[2m  1.30 kB[22m[1m[22m[2m │ gzip:  0.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mtypes-BHvs3ZYp.js                    [39m[1m[2m  1.34 kB[22m[1m[22m[2m │ gzip:  0.67 kB[22m
+[2mdist/[22m[2massets/[22m[36mdeviceTypes-pkCWaDOs.js              [39m[1m[2m  1.56 kB[22m[1m[22m[2m │ gzip:  0.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mHelp-BToKpBMv.js                     [39m[1m[2m  2.14 kB[22m[1m[22m[2m │ gzip:  0.94 kB[22m
+[2mdist/[22m[2massets/[22m[36mtypes-okgVXstY.js                    [39m[1m[2m  2.19 kB[22m[1m[22m[2m │ gzip:  1.18 kB[22m
+[2mdist/[22m[2massets/[22m[36mResetPasswordPage-DIqEMVJF.js        [39m[1m[2m  2.54 kB[22m[1m[22m[2m │ gzip:  1.11 kB[22m
+[2mdist/[22m[2massets/[22m[36mAuditPage-g3ubYerz.js                [39m[1m[2m  2.73 kB[22m[1m[22m[2m │ gzip:  1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mActivityFeed-Cwy_a9vn.js             [39m[1m[2m  2.82 kB[22m[1m[22m[2m │ gzip:  1.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mTargets-DGE01Fw3.js                  [39m[1m[2m  2.83 kB[22m[1m[22m[2m │ gzip:  1.10 kB[22m
+[2mdist/[22m[2massets/[22m[36mDeviceSearch-C94L-ngV.js             [39m[1m[2m  3.14 kB[22m[1m[22m[2m │ gzip:  1.51 kB[22m
+[2mdist/[22m[2massets/[22m[36mScheduleDialog-CliRYh0L.js           [39m[1m[2m  3.48 kB[22m[1m[22m[2m │ gzip:  1.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mcolumns-DE-8f11l.js                  [39m[1m[2m  3.52 kB[22m[1m[22m[2m │ gzip:  1.55 kB[22m
+[2mdist/[22m[2massets/[22m[36mtypes-DiJXAa2y.js                    [39m[1m[2m  3.53 kB[22m[1m[22m[2m │ gzip:  1.29 kB[22m
+[2mdist/[22m[2massets/[22m[36mForm-HIX6xYD_.js                     [39m[1m[2m  3.65 kB[22m[1m[22m[2m │ gzip:  1.50 kB[22m
+[2mdist/[22m[2massets/[22m[36mcommon-BikRwJRl.js                   [39m[1m[2m  3.73 kB[22m[1m[22m[2m │ gzip:  1.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mActivityPage-DQ1qcuG1.js             [39m[1m[2m  5.29 kB[22m[1m[22m[2m │ gzip:  2.06 kB[22m
+[2mdist/[22m[2massets/[22m[36mPrintPages-Bf82d8CY.js               [39m[1m[2m  5.46 kB[22m[1m[22m[2m │ gzip:  1.77 kB[22m
+[2mdist/[22m[2massets/[22m[36mChanges-DuV2n-4G.js                  [39m[1m[2m  5.60 kB[22m[1m[22m[2m │ gzip:  1.97 kB[22m
+[2mdist/[22m[2massets/[22m[36mExperiencePage-B1CXWu_Z.js           [39m[1m[2m  5.69 kB[22m[1m[22m[2m │ gzip:  2.44 kB[22m
+[2mdist/[22m[2massets/[22m[36mLocations-FM667PLQ.js                [39m[1m[2m  6.35 kB[22m[1m[22m[2m │ gzip:  2.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mAccountPage-Cjv_jpE8.js              [39m[1m[2m  6.60 kB[22m[1m[22m[2m │ gzip:  2.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mHardwarePage-BSdrrRUT.js             [39m[1m[2m  6.87 kB[22m[1m[22m[2m │ gzip:  2.31 kB[22m
+[2mdist/[22m[2massets/[22m[36mReportsPage-rbrHnUS3.js              [39m[1m[2m  7.15 kB[22m[1m[22m[2m │ gzip:  2.68 kB[22m
+[2mdist/[22m[2massets/[22m[36mCloudResourcePage-Db128ZLB.js        [39m[1m[2m  7.98 kB[22m[1m[22m[2m │ gzip:  3.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mSoftwarePage-w2tKagdT.js             [39m[1m[2m  8.99 kB[22m[1m[22m[2m │ gzip:  3.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mExecutiveDashboardPage-B0N_GLZ-.js   [39m[1m[2m  9.08 kB[22m[1m[22m[2m │ gzip:  3.21 kB[22m
+[2mdist/[22m[2massets/[22m[36mDeviceManagement-7aKaaXeZ.js         [39m[1m[2m  9.55 kB[22m[1m[22m[2m │ gzip:  3.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mProductPage-CKyN4hl0.js              [39m[1m[2m  9.97 kB[22m[1m[22m[2m │ gzip:  3.64 kB[22m
+[2mdist/[22m[2massets/[22m[36mcharts-ClMxwMkO.js                   [39m[1m[2m 10.56 kB[22m[1m[22m[2m │ gzip:  3.62 kB[22m
+[2mdist/[22m[2massets/[22m[36mshared-C2xTaQyz.js                   [39m[1m[2m 11.42 kB[22m[1m[22m[2m │ gzip:  4.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mSecurityDashboardPage-CckqBWHF.js    [39m[1m[2m 11.44 kB[22m[1m[22m[2m │ gzip:  3.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mBitLockerPage-2X47_UhU.js            [39m[1m[2m 11.46 kB[22m[1m[22m[2m │ gzip:  4.11 kB[22m
+[2mdist/[22m[2massets/[22m[36mWebAppPage-BnPDdaqw.js               [39m[1m[2m 11.88 kB[22m[1m[22m[2m │ gzip:  3.97 kB[22m
+[2mdist/[22m[2massets/[22m[36mLoginPage-BJVjcwlb.js                [39m[1m[2m 12.11 kB[22m[1m[22m[2m │ gzip:  4.13 kB[22m
+[2mdist/[22m[2massets/[22m[36mLogRetention-DRVcRTcM.js             [39m[1m[2m 12.21 kB[22m[1m[22m[2m │ gzip:  3.97 kB[22m
+[2mdist/[22m[2massets/[22m[36mUsbPage-Cdqrq7BS.js                  [39m[1m[2m 12.40 kB[22m[1m[22m[2m │ gzip:  4.18 kB[22m
+[2mdist/[22m[2massets/[22m[36mReconciliationPage-CrwhRyru.js       [39m[1m[2m 13.44 kB[22m[1m[22m[2m │ gzip:  4.66 kB[22m
+[2mdist/[22m[2massets/[22m[36mparts-CYYtMPnr.js                    [39m[1m[2m 13.55 kB[22m[1m[22m[2m │ gzip:  4.98 kB[22m
+[2mdist/[22m[2massets/[22m[36mOperationsDashboardPage-C0xFou-4.js  [39m[1m[2m 13.64 kB[22m[1m[22m[2m │ gzip:  4.82 kB[22m
+[2mdist/[22m[2massets/[22m[36mDirectoryPanel-787SV2nb.js           [39m[1m[2m 15.26 kB[22m[1m[22m[2m │ gzip:  5.05 kB[22m
+[2mdist/[22m[2massets/[22m[36mLicensingPage-B30sdtmA.js            [39m[1m[2m 15.89 kB[22m[1m[22m[2m │ gzip:  5.49 kB[22m
+[2mdist/[22m[2massets/[22m[36mAssetDashboardPage-Bk39pFgJ.js       [39m[1m[2m 17.10 kB[22m[1m[22m[2m │ gzip:  5.44 kB[22m
+[2mdist/[22m[2massets/[22m[36mWebAppsPage-b6Jb4WK5.js              [39m[1m[2m 17.87 kB[22m[1m[22m[2m │ gzip:  5.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mReportBuilder-C3ltoBjz.js            [39m[1m[2m 17.98 kB[22m[1m[22m[2m │ gzip:  5.70 kB[22m
+[2mdist/[22m[2massets/[22m[36mSettingsPage-DDnPDmVd.js             [39m[1m[2m 18.97 kB[22m[1m[22m[2m │ gzip:  6.28 kB[22m
+[2mdist/[22m[2massets/[22m[36mExecutivePage-DArWIJq4.js            [39m[1m[2m 19.90 kB[22m[1m[22m[2m │ gzip:  6.67 kB[22m
+[2mdist/[22m[2massets/[22m[36mDeploymentDialogs-C2zhHUwz.js        [39m[1m[2m 20.22 kB[22m[1m[22m[2m │ gzip:  5.67 kB[22m
+[2mdist/[22m[2massets/[22m[36mAiToolsPage-DZFgnMcj.js              [39m[1m[2m 22.56 kB[22m[1m[22m[2m │ gzip:  7.13 kB[22m
+[2mdist/[22m[2massets/[22m[36mAssetsPage-DruDnMev.js               [39m[1m[2m 23.91 kB[22m[1m[22m[2m │ gzip:  8.11 kB[22m
+[2mdist/[22m[2massets/[22m[36mPrivilegePage-BQa1duvL.js            [39m[1m[2m 24.53 kB[22m[1m[22m[2m │ gzip:  6.91 kB[22m
+[2mdist/[22m[2massets/[22m[36mScriptsPage-B1rp7Hf3.js              [39m[1m[2m 26.25 kB[22m[1m[22m[2m │ gzip:  7.88 kB[22m
+[2mdist/[22m[2massets/[22m[36mSecurityPage-BtXDg2CM.js             [39m[1m[2m 27.13 kB[22m[1m[22m[2m │ gzip:  8.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mIntegrationsPage-BmNGswrv.js         [39m[1m[2m 32.50 kB[22m[1m[22m[2m │ gzip:  9.41 kB[22m
+[2mdist/[22m[2massets/[22m[36mBackupPage-mms8KJZo.js               [39m[1m[2m 34.70 kB[22m[1m[22m[2m │ gzip: 10.19 kB[22m
+[2mdist/[22m[2massets/[22m[36mAccessoriesPage-DJXbvVuk.js          [39m[1m[2m 36.22 kB[22m[1m[22m[2m │ gzip:  9.98 kB[22m
+[2mdist/[22m[2massets/[22m[36mDashboardPage-v2vuoo_b.js            [39m[1m[2m 39.80 kB[22m[1m[22m[2m │ gzip: 12.42 kB[22m
+[2mdist/[22m[2massets/[22m[36mUsersPage-wzuWYj9V.js                [39m[1m[2m 41.11 kB[22m[1m[22m[2m │ gzip: 11.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mRemotePage-CbfmFRyZ.js               [39m[1m[2m 43.07 kB[22m[1m[22m[2m │ gzip: 13.13 kB[22m
+[2mdist/[22m[2massets/[22m[36mCloudPage-BhIqJPbH.js                [39m[1m[2m 45.97 kB[22m[1m[22m[2m │ gzip: 13.39 kB[22m
+[2mdist/[22m[2massets/[22m[36mAgentsPage-BYkgTTLa.js               [39m[1m[2m 47.48 kB[22m[1m[22m[2m │ gzip: 13.82 kB[22m
+[2mdist/[22m[2massets/[22m[36mNonItPage-BaOhxLA1.js                [39m[1m[2m 49.07 kB[22m[1m[22m[2m │ gzip: 14.87 kB[22m
+[2mdist/[22m[2massets/[22m[36mLifecyclePage-CYTrtf82.js            [39m[1m[2m 51.56 kB[22m[1m[22m[2m │ gzip: 13.85 kB[22m
+[2mdist/[22m[2massets/[22m[36mDeploymentPage-BuuwKSGf.js           [39m[1m[2m 56.99 kB[22m[1m[22m[2m │ gzip: 14.18 kB[22m
+[2mdist/[22m[2massets/[22m[36mDiscoveryPage-C-hN1UBV.js            [39m[1m[2m 58.97 kB[22m[1m[22m[2m │ gzip: 15.80 kB[22m
+[2mdist/[22m[2massets/[22m[36mNetworkPage-Dz8N3qcj.js              [39m[1m[2m 60.98 kB[22m[1m[22m[2m │ gzip: 18.04 kB[22m
+[2mdist/[22m[2massets/[22m[36mLifecyclePanel-Qkx_sT0o.js           [39m[1m[2m 61.36 kB[22m[1m[22m[2m │ gzip: 17.14 kB[22m
+[2mdist/[22m[2massets/[22m[36mAssetDetailPage-BapA9YXQ.js          [39m[1m[2m 63.54 kB[22m[1m[22m[2m │ gzip: 18.60 kB[22m
+[2mdist/[22m[2massets/[22m[36mVulnerabilitiesPage-BobwDU9M.js      [39m[1m[2m 72.14 kB[22m[1m[22m[2m │ gzip: 19.52 kB[22m
+[2mdist/[22m[2massets/[22m[36mPatchPage-CudCRzhW.js                [39m[1m[2m 76.20 kB[22m[1m[22m[2m │ gzip: 20.68 kB[22m
+[2mdist/[22m[2massets/[22m[36mLicensesPage-C50d4YYf.js             [39m[1m[2m108.56 kB[22m[1m[22m[2m │ gzip: 28.12 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CUbiq4JO.js                    [39m[1m[2m291.61 kB[22m[1m[22m[2m │ gzip: 92.44 kB[22m
+[32m✓ built in 3.52s[39m

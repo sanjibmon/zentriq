@@ -1,0 +1,7 @@
+# Design system browser checks
+
+Generated 2027-01-02T12:05:25.800Z
+
+Summary: 6 screenshots; 0 accessibility rule violation(s); 0 page(s) overflowing; 0 page(s) without all Inter weights; 0 screenshot(s) changed more than 0.1 %.
+
+dark-desktop.diff.png dark-desktop.png dark-mobile.diff.png dark-mobile.png dark-tablet.diff.png dark-tablet.png light-desktop.diff.png light-desktop.png light-mobile.diff.png light-mobile.png light-tablet.diff.png light-tablet.png

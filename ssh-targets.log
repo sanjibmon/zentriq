@@ -1,0 +1,42 @@
+runner sshd: up
+Unable to find image 'debian:12' locally
+12: Pulling from library/debian
+7a0f09ed50fc: Pulling fs layer
+f585701d295d: Download complete
+7a0f09ed50fc: Download complete
+7a0f09ed50fc: Pull complete
+Digest: sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+Status: Downloaded newer image for debian:12
+f9bc1284e34e1a7372145dc751884f79676b90c7c35c05636b619b767dd4beff
+Unable to find image 'rockylinux:9' locally
+9: Pulling from library/rockylinux
+a6e1651b4352: Pulling fs layer
+f6674dd2e393: Download complete
+a6e1651b4352: Download complete
+a6e1651b4352: Pull complete
+Digest: sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4
+Status: Downloaded newer image for rockylinux:9
+233b7911c7350a369c554ce327ed55f5de0bd92f5ecd309e8c4fc9fb0ec3690d
+Unable to find image 'almalinux:9' locally
+9: Pulling from library/almalinux
+ef535f2a6c41: Pulling fs layer
+605e4c15f3ff: Download complete
+e96ac8cb05fc: Download complete
+ef535f2a6c41: Download complete
+ef535f2a6c41: Pull complete
+Digest: sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
+Status: Downloaded newer image for almalinux:9
+e1fea3d645b46c14a3828bfcfc1a5e3aee8fb71668a890576ebd0cd31f17e2d5
+Unable to find image 'opensuse/leap:15.6' locally
+15.6: Pulling from opensuse/leap
+ef34389a9be2: Pulling fs layer
+ef34389a9be2: Download complete
+ef34389a9be2: Pull complete
+Digest: sha256:79be7751205ea84559990fb76b1bec71e38d6fad41c70a4f6c921b803b58f421
+Status: Downloaded newer image for opensuse/leap:15.6
+1d6f07e3d3ea706c3f4d3ddab6866552b2dc750d19fbf7bc532196c7d44d47f4
+debian12 sshd: up (SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10)
+rocky9 sshd: up (SSH-2.0-OpenSSH_9.9)
+alma9 sshd: up (SSH-2.0-OpenSSH_9.9)
+leap15 sshd: up (SSH-2.0-OpenSSH_9.6)
+SSH targets: runner=127.0.0.1:22,debian12=127.0.0.1:2201,rocky9=127.0.0.1:2202,alma9=127.0.0.1:2203,leap15=127.0.0.1:2204

@@ -1,0 +1,553 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="265" failures="0" errors="0" time="23.911485023">
+    <testsuite name="src/components/ds.test.tsx" timestamp="2027-01-02T12:04:28.766Z" hostname="runnervmtxfie" tests="30" failures="0" errors="0" skipped="0" time="0.720215176">
+        <testcase classname="src/components/ds.test.tsx" name="Button &gt; renders the variant classes used by existing pages" time="0.092841227">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Button &gt; calls onClick and is a non-submitting button by default" time="0.038343198">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Button &gt; does not fire while disabled or loading, and announces loading as busy" time="0.0362571">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Button &gt; gives icon buttons an accessible name" time="0.040154939">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for success (not colour alone)" time="0.00537776">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for warning (not colour alone)" time="0.002209274">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for critical (not colour alone)" time="0.001944574">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for info (not colour alone)" time="0.00146645">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for pending (not colour alone)" time="0.00185632">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for disabled (not colour alone)" time="0.001399328">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; shows a text label for unknown (not colour alone)" time="0.001152654">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; lets a page supply its own label" time="0.001402422">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Status components &gt; renders badges and alerts with the right roles" time="0.009744482">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Form controls &gt; marks invalid inputs for assistive technology" time="0.005006067">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Form controls &gt; supports read-only and disabled states" time="0.002740589">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Form controls &gt; clears the search box with Escape" time="0.035905207">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Form controls &gt; shows and hides a password without changing its value" time="0.025583043">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Form controls &gt; selects, radio groups and switches report changes" time="0.164257642">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Tabs &gt; follows the ARIA tabs pattern" time="0.047467698">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Tabs &gt; points tabs at their panels only when panels exist" time="0.017365817">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Tabs &gt; moves with arrow keys, skipping disabled tabs" time="0.060926577">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; announces spinners unless they are decoration" time="0.006226454">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; shows empty states with their action" time="0.038346633">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; classifies errors without reading their details" time="0.00056814">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; never shows server error details" time="0.014483522">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; shows the API title for rejected requests and offers a retry" time="0.027868393">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Loading, empty and error states &gt; explains network and permission errors in plain words" time="0.007569557">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Cards and tooltips &gt; labels a card region by its title" time="0.007341172">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Cards and tooltips &gt; shows the tooltip on focus and links it to the trigger" time="0.016734059">
+        </testcase>
+        <testcase classname="src/components/ds.test.tsx" name="Theme &gt; renders the same markup in both themes (styles come from tokens only)" time="0.004732313">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/overlays.test.tsx" timestamp="2027-01-02T12:04:28.779Z" hostname="runnervmtxfie" tests="9" failures="0" errors="0" skipped="0" time="0.706856245">
+        <testcase classname="src/components/overlays.test.tsx" name="Modal &gt; opens with its title, labelled for screen readers" time="0.136977208">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Modal &gt; closes on Escape and on the close button, and returns focus to the opener" time="0.119962543">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Modal &gt; returns focus to the opener also when a field takes the focus at once (autoFocus)" time="0.041216991">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Modal &gt; keeps Tab inside the dialog" time="0.068053979">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Confirm &gt; resolves with &quot;yes&quot; when confirmed and null when cancelled (calling convention unchanged)" time="0.122752443">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Toast &gt; shows a polite status toast that closes by itself" time="0.023713013">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Toast &gt; keeps critical toasts until dismissed, announced as alerts" time="0.042089641">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Toast &gt; shows at most four toasts" time="0.141787427">
+        </testcase>
+        <testcase classname="src/components/overlays.test.tsx" name="Toast &gt; requires the provider" time="0.007994778">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/ui.test.tsx" timestamp="2027-01-02T12:04:28.784Z" hostname="runnervmtxfie" tests="12" failures="0" errors="0" skipped="0" time="0.359735702">
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; renders rows, the empty text and clickable rows as before" time="0.126971867">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; keeps the column filters of build 170" time="0.020351867">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; aligns cells and marks the selected row" time="0.009069655">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; shows the sort state and reports header clicks" time="0.024541326">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; shows loading skeletons, then errors with a retry" time="0.041359575">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="DataTable (existing interface) &gt; has no detectable accessibility violations" time="0.083823607">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Existing status and feedback components &gt; keeps statusTone mappings" time="0.000614279">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Existing status and feedback components &gt; renders the new pill tones" time="0.004973166">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Existing status and feedback components &gt; announces Loading with its text" time="0.007993196">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Existing status and feedback components &gt; explains unreachable servers and keeps the licence message" time="0.011971045">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Field &gt; shows the hint, or the error in its place" time="0.010310222">
+        </testcase>
+        <testcase classname="src/components/ui.test.tsx" name="Page header &gt; still renders inside the router" time="0.015975432">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/design/tokens.test.ts" timestamp="2027-01-02T12:04:28.793Z" hostname="runnervmtxfie" tests="7" failures="0" errors="0" skipped="0" time="0.008645885">
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; uses the approved brand palette" time="0.001904653">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; meets WCAG 2.2 AA contrast in the light theme" time="0.001417636">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; meets WCAG 2.2 AA contrast in the dark theme" time="0.000381387">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; defines the same dark values in the OS-preference block and the data-theme block" time="0.000709784">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; keeps the dark theme distinct from the light theme (not an inversion)" time="0.000564194">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; loads Inter from self-hosted files only" time="0.001703708">
+        </testcase>
+        <testcase classname="src/design/tokens.test.ts" name="design tokens &gt; maps the older variables used by existing pages onto tokens" time="0.000488359">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/App.test.tsx" timestamp="2027-01-02T12:04:28.795Z" hostname="runnervmtxfie" tests="29" failures="0" errors="0" skipped="0" time="7.802393073">
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; opens a page by its address, marks it in the menu and names it in the tab" time="0.529673115">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; opens aliases as the same page, with the same breadcrumbs and menu entry" time="0.771010562">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; follows links, and the browser back and forward buttons" time="0.74655776">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; opens nested addresses directly (reload)" time="0.064526697">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; says so when the page does not exist" time="0.067535443">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; refuses pages outside the role, also through an alias, without asking the page’s API" time="0.062220519">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; starts users without the dashboard on their first page" time="0.067445217">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="routing &gt; asks signed-out users to sign in, whatever the address" time="0.332526125">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; keeps locked pages visible with a lock and the reason, and explains the upgrade without loading data" time="0.274342963">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; /patch stays closed on a Standard licence when opened by address" time="0.07741049">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; /modules/vuln stays closed on a Standard licence when opened by address" time="0.063083994">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; /lifecycle/labels stays closed on a Standard licence when opened by address" time="0.068005648">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; /remote stays closed on a Standard licence when opened by address" time="0.036659945">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="licence-aware navigation &gt; shows all nine groups and 38 pages (34 and the four dashboards) to an administrator" time="0.179051263">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="shell &gt; has no detectable accessibility violations, with menus open and on a phone" time="1.098364898">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="shell &gt; opens one group at a time and closes it again" time="0.1830805">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="shell &gt; becomes a drawer on phones that holds the focus and closes with Escape, the overlay and navigation" time="0.280649928">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="shell &gt; starts as an icon bar on tablets and can be opened" time="0.124195745">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="shell &gt; lets keyboard users skip the navigation" time="0.050002115">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="account menu and notifications &gt; shows the signed-in user and signs out through the existing logout" time="0.109868056">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="account menu and notifications &gt; shows only the server’s notifications, counts the unread ones and marks them as read" time="0.601557694">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="account menu and notifications &gt; says when there are none, and when they cannot be loaded" time="0.118764487">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="theme &gt; follows the system until the user chooses, keeps the choice, and returns to the system" time="0.128136481">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="theme &gt; applies the same theme before the first paint as the running console (no flash)" time="0.004004801">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="theme &gt; follows a change in another tab, and prints light" time="0.001350914">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="search &gt; opens with Ctrl+K, finds pages by name and former name, and opens one with Enter" time="0.519162931">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="search &gt; shows real devices and software, links to the full list, and reports areas that failed" time="0.437123058">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="search &gt; says when nothing matches, and clears" time="0.45856288">
+        </testcase>
+        <testcase classname="src/app/App.test.tsx" name="search &gt; asks only areas the role allows and the licence includes" time="0.344022765">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/StartPage.test.tsx" timestamp="2027-01-02T12:04:28.804Z" hostname="runnervmtxfie" tests="7" failures="0" errors="0" skipped="0" time="1.068047799">
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; is the Executive Dashboard" time="0.170764397">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; is the Executive Dashboard for roles that see at least one of its areas" time="0.053108062">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; is the next dashboard the role allows" time="0.128785511">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; falls back to the customizable Dashboard" time="0.048038353">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; is the customizable Dashboard while the licence pauses features" time="0.101020898">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="start page &gt; stays the first permitted page for roles without any dashboard" time="0.157699155">
+        </testcase>
+        <testcase classname="src/app/StartPage.test.tsx" name="keeps the Dashboard at its address and in the menu" time="0.405423377">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/access.test.ts" timestamp="2027-01-02T12:04:28.805Z" hostname="runnervmtxfie" tests="63" failures="0" errors="0" skipped="0" time="0.079864055">
+        <testcase classname="src/app/access.test.ts" name="the nine navigation groups &gt; has the approved groups and pages in the approved order" time="0.002501997">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the nine navigation groups &gt; keeps the 34 earlier pages, next to the four dashboards, with their address, permission, licence section and admin flag" time="0.007823552">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Trial: the same pages open and the same pages stay closed" time="0.001057661">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Trial on a Standard installation: the same pages open and the same pages stay closed" time="0.001117511">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Free: the same pages open and the same pages stay closed" time="0.00066763">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard: the same pages open and the same pages stay closed" time="0.000919972">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard on a Standard installation: the same pages open and the same pages stay closed" time="0.000994986">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard + Remote Support: the same pages open and the same pages stay closed" time="0.000614179">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard issued before build 142: the same pages open and the same pages stay closed" time="0.00075254">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Advanced: the same pages open and the same pages stay closed" time="0.000568891">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Advanced + Remote Support: the same pages open and the same pages stay closed" time="0.000491054">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; All modules (*): the same pages open and the same pages stay closed" time="0.000488699">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Expired: the same pages open and the same pages stay closed" time="0.000540688">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Own module list (patch only): the same pages open and the same pages stay closed" time="0.000724987">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Trial: the menu shows, locks and hides the same pages" time="0.000945721">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Trial on a Standard installation: the menu shows, locks and hides the same pages" time="0.000571054">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Free: the menu shows, locks and hides the same pages" time="0.000529502">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard: the menu shows, locks and hides the same pages" time="0.000467358">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard on a Standard installation: the menu shows, locks and hides the same pages" time="0.000491875">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard + Remote Support: the menu shows, locks and hides the same pages" time="0.000667791">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard issued before build 142: the menu shows, locks and hides the same pages" time="0.00049521">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Advanced: the menu shows, locks and hides the same pages" time="0.000525626">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Advanced + Remote Support: the menu shows, locks and hides the same pages" time="0.000531294">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; All modules (*): the menu shows, locks and hides the same pages" time="0.000485685">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Expired: the menu shows, locks and hides the same pages" time="0.000487498">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Standard: locked pages stay visible with the offer that includes them" time="0.001359077">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Advanced: locked pages stay visible with the offer that includes them" time="0.000223027">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Free: locked pages stay visible with the offer that includes them" time="0.000301446">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Trial: locked pages stay visible with the offer that includes them" time="0.000079711">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; All modules (*): locked pages stay visible with the offer that includes them" time="0.000063997">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; Expired: locked pages stay visible with the offer that includes them" time="0.000065139">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; names the right offer: add-on, Advanced, or Standard for the Free edition" time="0.000188786">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; locks pages of one group independently of each other" time="0.000128124">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="licence access, before and after &gt; marks modules that a licence with its own module list leaves out, without closing the page" time="0.000134363">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="permissions, before and after &gt; needs the same permission for every page" time="0.016592398">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="permissions, before and after &gt; shows a dashboard to roles that may see the dashboard and at least one of its areas" time="0.00202202">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="permissions, before and after &gt; starts users without the dashboard on the same page as before" time="0.015555902">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; uses the sections, titles and modules of ProductSections" time="0.001128177">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; executive: names the module that RequireModule checks on /executive" time="0.00062148">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; discovery: names the module that RequireModule checks on /discovery" time="0.000395338">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; network: names the module that RequireModule checks on /network" time="0.000498694">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; assets: names the module that RequireModule checks on /assets" time="0.00020516">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; reconciliation: names the module that RequireModule checks on /reconciliation" time="0.000513146">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; nonit: names the module that RequireModule checks on /nonit" time="0.000467037">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; accessories: names the module that RequireModule checks on /accessories" time="0.000106221">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; aitools: names the module that RequireModule checks on /ai" time="0.000171419">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; lifecycle: names the module that RequireModule checks on /lifecycle" time="0.000496712">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; licenses: names the module that RequireModule checks on /sam" time="0.000318401">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; webapps: names the module that RequireModule checks on /webapps" time="0.000613748">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; cloud: names the module that RequireModule checks on /cloud" time="0.00025112">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; experience: names the module that RequireModule checks on /experience" time="0.000321166">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; patch: names the module that RequireModule checks on /patches" time="0.000532566">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; scripts: names the module that RequireModule checks on /scripts" time="0.000777236">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; deploy: names the module that RequireModule checks on /deployment" time="0.000453116">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; vuln: names the module that RequireModule checks on /vulnerabilities" time="0.000886642">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; config: names the module that RequireModule checks on /security" time="0.000643083">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; privilege: names the module that RequireModule checks on /security-pack" time="0.000592536">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; bitlocker: names the module that RequireModule checks on /security-pack" time="0.000617414">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; usb: names the module that RequireModule checks on /security-pack" time="0.00051548">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; remote: names the module that RequireModule checks on /remote" time="0.000727501">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; reports: names the module that RequireModule checks on /reports" time="0.000774862">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; integrations: names the module that RequireModule checks on /integrations" time="0.000503141">
+        </testcase>
+        <testcase classname="src/app/access.test.ts" name="the mapping matches the server source &gt; names no module where the server checks only the permission" time="0.002380121">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/deviceFilter.test.ts" timestamp="2027-01-02T12:04:28.816Z" hostname="runnervmtxfie" tests="4" failures="0" errors="0" skipped="0" time="0.019294571">
+        <testcase classname="src/app/deviceFilter.test.ts" name="device filter in addresses &gt; is written, read and removed without touching other parameters" time="0.010242962">
+        </testcase>
+        <testcase classname="src/app/deviceFilter.test.ts" name="device filter in addresses &gt; goes along to lists that take it, and only there" time="0.003398814">
+        </testcase>
+        <testcase classname="src/app/deviceFilter.test.ts" name="device filter in addresses &gt; stays when a page opens another of its tabs, and goes with the plain address" time="0.002214191">
+        </testcase>
+        <testcase classname="src/app/deviceFilter.test.ts" name="device filter in addresses &gt; is added to the list requests of the page, never to others" time="0.002168112">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/routes.test.tsx" timestamp="2027-01-02T12:04:28.817Z" hostname="runnervmtxfie" tests="77" failures="0" errors="0" skipped="0" time="3.413095072">
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /dashboard still opens DashboardPage" time="0.037404901">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /executive still opens ExecutivePage" time="0.070114882">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /assets still opens AssetsPage" time="0.019794832">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /assets/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage" time="0.840895617">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /hardware still opens HardwarePage" time="0.016658388">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /hardware/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage" time="0.000878759">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /software still opens SoftwarePage" time="0.038032822">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /software/devices/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage" time="0.000886161">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /network still opens NetworkPage" time="0.001072253">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /network/devices/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage" time="0.000547208">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /ai-tools still opens AiToolsPage" time="0.000461959">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /ai-tools/devices/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage" time="0.000409319">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /reconciliation still opens ReconciliationPage" time="0.000291">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /accessories still opens AccessoriesPage" time="0.223159751">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /lifecycle still opens LifecyclePage" time="0.143250651">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/lifecycle still opens LifecyclePage" time="0.000409459">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /lifecycle/labels still opens LabelsPage" time="0.031233243">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /lifecycle/handover still opens HandoverPage" time="0.000552236">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /lifecycle/assets/0f8fad5b-d9cb-469f-a165-70867728950e still opens LifecycleAssetPage" time="0.000618116">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /cloud still opens CloudPage" time="0.159560651">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/cloud still opens CloudPage" time="0.000577955">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /cloud/resources/0f8fad5b-d9cb-469f-a165-70867728950e still opens CloudResourcePage" time="0.031981827">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /experience still opens ExperiencePage" time="0.000656824">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /security-pack/privilege still opens PrivilegePage" time="0.081059063">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /security-pack/bitlocker still opens BitLockerPage" time="0.056587229">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /security-pack/usb still opens UsbPage" time="0.044214366">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /non-it still opens NonItPage" time="0.124057056">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /agents still opens AgentsPage" time="0.008761196">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /activity still opens ActivityPage" time="0.004041426">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /discovery still opens DiscoveryPage" time="0.162421701">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /licensing still opens LicensingPage" time="0.063784632">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /users still opens UsersPage" time="0.185142192">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /audit still opens AuditPage" time="0.00839897">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /settings still opens SettingsPage" time="0.126249875">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /backup still opens BackupPage" time="0.013416249">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /account still opens AccountPage" time="0.124519847">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /reports still opens ReportsPage" time="0.079254991">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/reports still opens ReportsPage" time="0.002732515">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /reports/new still opens ReportBuilder" time="0.008395705">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /reports/0f8fad5b-d9cb-469f-a165-70867728950e still opens ReportBuilder" time="0.000597755">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /vulnerabilities still opens VulnerabilitiesPage" time="0.000472796">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/vuln still opens VulnerabilitiesPage" time="0.000175745">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /security still opens SecurityPage" time="0.000338672">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/config still opens SecurityPage" time="0.000168876">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /integrations still opens IntegrationsPage" time="0.092996275">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/integrations still opens IntegrationsPage" time="0.000360025">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /remote still opens RemotePage" time="0.129684852">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/remote still opens RemotePage" time="0.000259292">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /deployment still opens DeploymentPage" time="0.149968186">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/deploy still opens DeploymentPage" time="0.000303068">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /patch still opens PatchPage" time="0.012236526">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/patch still opens PatchPage" time="0.00023175">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /scripts still opens ScriptsPage" time="0.096298773">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/scripts still opens ScriptsPage" time="0.00082471">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /licenses still opens LicensesPage" time="0.03422476">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/licenses still opens LicensesPage" time="0.000444222">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/licenses/licenses/0f8fad5b-d9cb-469f-a165-70867728950e still opens LicensesPage" time="0.000243679">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/licenses/products/0f8fad5b-d9cb-469f-a165-70867728950e still opens ProductPage" time="0.059377773">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /webapps still opens WebAppsPage" time="0.006210528">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/webapps still opens WebAppsPage" time="0.000344171">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/webapps/0f8fad5b-d9cb-469f-a165-70867728950e still opens WebAppPage" time="0.036606053">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; has the earlier addresses, the dashboards, and no address twice" time="0.001006743">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; covers every navigation item with its own address" time="0.001227678">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; belongs to the same navigation item as before" time="0.001932314">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /nope is not a page" time="0.000160773">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /assets/not-an-id is not a page" time="0.000084117">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /modules/unknown is not a page" time="0.000079079">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /assets/ is not a page" time="0.000061413">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /dashboard/x is not a page" time="0.000097668">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; /assets/0f8fad5b-d9cb-469f-a165-70867728950e/more is not a page" time="0.000074443">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="route table &gt; accepts record ids in capitals" time="0.000135815">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="breadcrumbs &gt; follow group and page" time="0.003620969">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="breadcrumbs &gt; are the same for an alias and its page" time="0.001087566">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="breadcrumbs &gt; show every page under its own group" time="0.001150241">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="breadcrumbs &gt; name the record on detail pages and link back to the list" time="0.000293294">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="breadcrumbs &gt; cover pages without a navigation item and unknown addresses" time="0.000527007">
+        </testcase>
+        <testcase classname="src/app/routes.test.tsx" name="page files after an upgrade &gt; reloads the console once when a page file is gone, then reports the error" time="0.063112434">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/dashboards/dashboards.test.tsx" timestamp="2027-01-02T12:04:28.828Z" hostname="runnervmtxfie" tests="27" failures="0" errors="0" skipped="0" time="9.733337445">
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="figures &gt; shows the API’s numbers, a real zero as 0 and an API that fails as not available" time="1.005074777">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="figures &gt; says &quot;No data&quot; when there is nothing to measure, never 0" time="0.391870545">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="figures &gt; loads an area again on request" time="0.397456129">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="figures &gt; opens the list behind a figure, and explains its calculation" time="0.317520577">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; executive: asks every API once, and only reads" time="0.438899612">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; operations: asks every API once, and only reads" time="0.239210531">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; security: asks every API once, and only reads" time="0.414537599">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; assets: asks every API once, and only reads" time="0.446575982">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; Standard licence: no dashboard asks an API the licence does not include" time="0.486024486">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; Free licence: no dashboard asks an API the licence does not include" time="0.491049612">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; Advanced licence: no dashboard asks an API the licence does not include" time="0.661091011">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; names the areas the licence leaves out" time="0.124429427">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; asks nothing when the licence has ended" time="0.334299261">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; asks only the areas of the role" time="0.145131568">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; refuses a dashboard without any area of the role, also by address" time="0.024868281">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; opens the first dashboard the role allows" time="0.36066531">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="access &gt; uses for every API the page whose permission and module the server checks" time="0.003647329">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="refresh &gt; asks once for many cards, keeps the last figures when a refresh fails, and ignores a late older answer" time="0.053973264">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="refresh &gt; asks again after five minutes, but not while the browser tab is hidden" time="0.261546111">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="device filter &gt; goes to every API that can follow it, marks the others, and is cleared" time="0.54291965">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="device filter &gt; is read from the address, and a list says which devices it shows" time="0.394675313">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="device filter &gt; is not offered to roles without the inventory" time="0.065810166">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="new cards of phase 3.1 &gt; counts a device with several problems once, and names what was not checked" time="0.208134838">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="new cards of phase 3.1 &gt; shows USB policies and their proven enforcement as different figures" time="0.32948322">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="new cards of phase 3.1 &gt; adds up the SaaS owners to all applications" time="0.319594579">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="shows neither goals nor history on the Executive Dashboard: they are on the Executive Summary" time="0.216895113">
+        </testcase>
+        <testcase classname="src/features/dashboards/dashboards.test.tsx" name="has no detectable accessibility violations, with figures, failures and locked areas" time="1.054499711">
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,100 @@
+agent-venv: langchain-core installed
+idle-venv: langgraph installed
+rt-venv: gpt4all installed
+langchain process: pid 10758
+
+added 2 packages in 4s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   @anthropic-ai/claude-code@2.1.358 (postinstall: node -e "require('./install.cjs')")
+npm warn install-scripts
+npm warn install-scripts Run `npm install -g --allow-scripts=@anthropic-ai/claude-code` to allow these scripts once, or `npm config set allow-scripts=@anthropic-ai/claude-code --location=user` to allow them for all global installs.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+claude-code: claude-code
+Unable to find image 'ollama/ollama:latest' locally
+latest: Pulling from ollama/ollama
+af72ab9ede75: Pulling fs layer
+3c4274e520ab: Pulling fs layer
+94b94c61c1dd: Pulling fs layer
+3c4274e520ab: Download complete
+af72ab9ede75: Download complete
+af72ab9ede75: Pull complete
+3c4274e520ab: Pull complete
+94b94c61c1dd: Download complete
+94b94c61c1dd: Pull complete
+Digest: sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+Status: Downloaded newer image for ollama/ollama:latest
+3f15c792a710974fd0360f0ec4614d37c0f6ca46c30a7beb87a174dc0d07708d
+Unable to find image 'n8nio/n8n:latest' locally
+latest: Pulling from n8nio/n8n
+11686d570dbc: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+a9ce286f14d6: Pulling fs layer
+49bf9a73fc9b: Pulling fs layer
+d38cd5a3e9da: Pulling fs layer
+75b515ca5656: Pulling fs layer
+b6338304f3ea: Pulling fs layer
+985c2ba177fa: Pulling fs layer
+ef9866ddda4c: Pulling fs layer
+950ea485379d: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+74b5c1be1fe3: Pulling fs layer
+dbee1fb7d168: Pulling fs layer
+ded89e4268d8: Pulling fs layer
+ea619f99449e: Pulling fs layer
+49bf9a73fc9b: Download complete
+985c2ba177fa: Download complete
+ded89e4268d8: Download complete
+ea619f99449e: Download complete
+4f4fb700ef54: Already exists
+d38cd5a3e9da: Download complete
+dbee1fb7d168: Download complete
+a9ce286f14d6: Download complete
+11686d570dbc: Download complete
+b6338304f3ea: Download complete
+ef9866ddda4c: Download complete
+950ea485379d: Download complete
+d38cd5a3e9da: Pull complete
+a9ce286f14d6: Pull complete
+75b515ca5656: Download complete
+4f4fb700ef54: Pull complete
+ef9866ddda4c: Pull complete
+75b515ca5656: Pull complete
+74b5c1be1fe3: Download complete
+b6338304f3ea: Pull complete
+985c2ba177fa: Pull complete
+49bf9a73fc9b: Pull complete
+74b5c1be1fe3: Pull complete
+dbee1fb7d168: Pull complete
+950ea485379d: Pull complete
+ded89e4268d8: Pull complete
+ea619f99449e: Pull complete
+11686d570dbc: Pull complete
+Digest: sha256:99c1425f3661ec39acabcb81d0155957a928e4b56a484c29cf15272bb1153bdc
+Status: Downloaded newer image for n8nio/n8n:latest
+32afa53ab5ea8eeb94d3276b5f7a7b06095df72c3da0b58824b4fc9980ea70e8
+ollama api: yes {"version":"0.40.26"}
+[?2026h[?25l[1Gpulling manifest ⠋ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠙ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠹ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠸ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠼ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠴ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest [K
+pulling 797b70c4edf8:   1% ▕                  ▏ 299 KB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  20% ▕███               ▏ 9.3 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  60% ▕██████████        ▏  27 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K
+pulling 548455b72658: 100% ▕██████████████████▏  407 B                         [K
+verifying sha256 digest ⠋ [K[?25h[?2026l[?2026h[?25l[A[A[A[1Gpulling manifest [K
+pulling 797b70c4edf8:  83% ▕███████████████   ▏  38 MB/ 45 MB                  [K
+pulling 548455b72658: 100% ▕██████████████████▏  407 B                         [K
+verifying sha256 digest [K
+writing manifest [K
+success [K[?25h[?2026l
+ollama: all-minilm pulled
+embed 200
+ollama ps: {"models":[{"name":"all-minilm:latest","model":"all-minilm:latest","size":49450843,"digest":"1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef","details":{"parent_model":"","format":"gg
+n8n: yes 
+AI test installations ready

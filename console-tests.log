@@ -1,0 +1,53 @@
+
+> zentriq-console@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.4 [39m[90m/home/runner/work/zentriq/zentriq/frontend[39m
+
+ [32m✓[39m src/components/ds.test.tsx [2m([22m[2m30 tests[22m[2m)[22m[33m 720[2mms[22m[39m
+ [32m✓[39m src/app/access.test.ts [2m([22m[2m63 tests[22m[2m)[22m[32m 80[2mms[22m[39m
+ [32m✓[39m src/components/overlays.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 707[2mms[22m[39m
+ [32m✓[39m src/components/ui.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 360[2mms[22m[39m
+ [32m✓[39m src/app/App.test.tsx [2m([22m[2m29 tests[22m[2m)[22m[33m 7802[2mms[22m[39m
+   [33m[2m✓[22m[39m routing[2m > [22mopens a page by its address, marks it in the menu and names it in the tab [33m 530[2mms[22m[39m
+   [33m[2m✓[22m[39m routing[2m > [22mopens aliases as the same page, with the same breadcrumbs and menu entry [33m 771[2mms[22m[39m
+   [33m[2m✓[22m[39m routing[2m > [22mfollows links, and the browser back and forward buttons [33m 747[2mms[22m[39m
+   [33m[2m✓[22m[39m routing[2m > [22masks signed-out users to sign in, whatever the address [33m 333[2mms[22m[39m
+   [33m[2m✓[22m[39m shell[2m > [22mhas no detectable accessibility violations, with menus open and on a phone [33m 1098[2mms[22m[39m
+   [33m[2m✓[22m[39m account menu and notifications[2m > [22mshows only the server’s notifications, counts the unread ones and marks them as read [33m 602[2mms[22m[39m
+   [33m[2m✓[22m[39m search[2m > [22mopens with Ctrl+K, finds pages by name and former name, and opens one with Enter [33m 519[2mms[22m[39m
+   [33m[2m✓[22m[39m search[2m > [22mshows real devices and software, links to the full list, and reports areas that failed [33m 437[2mms[22m[39m
+   [33m[2m✓[22m[39m search[2m > [22msays when nothing matches, and clears [33m 459[2mms[22m[39m
+   [33m[2m✓[22m[39m search[2m > [22masks only areas the role allows and the licence includes [33m 344[2mms[22m[39m
+ [32m✓[39m src/features/dashboards/dashboards.test.tsx [2m([22m[2m27 tests[22m[2m)[22m[33m 9733[2mms[22m[39m
+   [33m[2m✓[22m[39m figures[2m > [22mshows the API’s numbers, a real zero as 0 and an API that fails as not available [33m 1005[2mms[22m[39m
+   [33m[2m✓[22m[39m figures[2m > [22msays "No data" when there is nothing to measure, never 0 [33m 392[2mms[22m[39m
+   [33m[2m✓[22m[39m figures[2m > [22mloads an area again on request [33m 397[2mms[22m[39m
+   [33m[2m✓[22m[39m figures[2m > [22mopens the list behind a figure, and explains its calculation [33m 318[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22mexecutive: asks every API once, and only reads [33m 439[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22msecurity: asks every API once, and only reads [33m 415[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22massets: asks every API once, and only reads [33m 447[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22mStandard licence: no dashboard asks an API the licence does not include [33m 486[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22mFree licence: no dashboard asks an API the licence does not include [33m 491[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22mAdvanced licence: no dashboard asks an API the licence does not include [33m 661[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22masks nothing when the licence has ended [33m 334[2mms[22m[39m
+   [33m[2m✓[22m[39m access[2m > [22mopens the first dashboard the role allows [33m 361[2mms[22m[39m
+   [33m[2m✓[22m[39m device filter[2m > [22mgoes to every API that can follow it, marks the others, and is cleared [33m 543[2mms[22m[39m
+   [33m[2m✓[22m[39m device filter[2m > [22mis read from the address, and a list says which devices it shows [33m 395[2mms[22m[39m
+   [33m[2m✓[22m[39m new cards of phase 3.1[2m > [22mshows USB policies and their proven enforcement as different figures [33m 329[2mms[22m[39m
+   [33m[2m✓[22m[39m new cards of phase 3.1[2m > [22madds up the SaaS owners to all applications [33m 320[2mms[22m[39m
+   [33m[2m✓[22m[39m has no detectable accessibility violations, with figures, failures and locked areas [33m 1054[2mms[22m[39m
+ [32m✓[39m src/app/StartPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1068[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps the Dashboard at its address and in the menu [33m 405[2mms[22m[39m
+ [32m✓[39m src/app/routes.test.tsx [2m([22m[2m77 tests[22m[2m)[22m[33m 3413[2mms[22m[39m
+   [33m[2m✓[22m[39m route table[2m > [22m/assets/0f8fad5b-d9cb-469f-a165-70867728950e still opens AssetDetailPage [33m 841[2mms[22m[39m
+ [32m✓[39m src/app/deviceFilter.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/design/tokens.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m265 passed[39m[22m[90m (265)[39m
+[2m   Start at [22m 12:04:15
+[2m   Duration [22m 12.92s[2m (transform 5.70s, setup 1.93s, collect 3.51s, tests 23.91s, environment 4.93s, prepare 1.26s)[22m
+
+JUNIT report written to /home/runner/work/zentriq/zentriq/frontend/test-results/frontend-junit.xml
