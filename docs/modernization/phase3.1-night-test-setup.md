@@ -8,7 +8,7 @@ Times are India time. **Start the installation before 23:00.** The nights count 
 
 | | |
 | --- | --- |
-| Virtual machine | Windows Server 2022 (*Standard, Desktop Experience*), **8 GB memory, 60 GB disk, 2 processors or more** |
+| Virtual machine | **Windows Server 2025**, as your server, or 2022 (*Standard, Desktop Experience*), **8 GB memory, 60 GB disk, 2 processors or more** |
 | Host | A computer that stays on for the whole time. No sleep, no shutdown |
 | Separate | Not in your domain, no Zentriq, no agent, no company data, not a copy of an existing server |
 | Network | NAT is enough. Internet is useful (Windows activation, vulnerability data), but not required. No connection from outside is needed |
@@ -24,7 +24,7 @@ Times are India time. **Start the installation before 23:00.** The nights count 
 
 ## 3. Create the virtual machine
 
-1. Get the Windows Server 2022 evaluation from Microsoft (ISO file) and accept Microsoft's terms yourself.
+1. Get the Windows Server 2025 evaluation from Microsoft (ISO file) and accept Microsoft's terms yourself.
 2. Create a new, empty virtual machine with the values of section 1. VMware: answer *I will install the operating system later*, so that it does not install by itself; network *NAT*.
 3. Install Windows and sign in as *Administrator*.
 4. Check date and time. They must be right; the time zone does not matter, the kit sets it.
@@ -121,14 +121,14 @@ above the first quarter. Worker: at least 20 hours. API: at least 48 hours; ther
 
 | | |
 | --- | --- |
-| Download | [Run 53276530155](https://github.com/sanjibmon/zentriq/actions/runs/53276530155), *Artifacts*, **zentriq-night-test**. Available until **9 January 2027**; later we build it again and send new values |
+| Download | [Run 53280076297](https://github.com/sanjibmon/zentriq/actions/runs/53280076297), *Artifacts*, **zentriq-night-test**. Available until **9 January 2027**; later we build it again and send new values |
 | Product | Version 1.1.1, build 65001 (never published), code of commit `e3bd6ef` |
 | `Measure-Vm.ps1` | `EC01B99D46F5AA38A14C67C951626986765392E7A8BE0329ED6B46176A4739CE` |
-| `Survey.ps1` | `24A694664F79F2AE3ADA750F90F68F6B5D36F31D9F55906AB020708C3C0B67E5` |
+| `Survey.ps1` | `C5228BA10FCCC0BC0DF842EB514E927D53B1C75FB2A98A8C0CEC56E86114672F` |
 | `Clear-Copy.ps1` | `DCACB1755375FCAB604319BB6329A4802B44061E97EE487BAC405F204D8C206E` |
 | `TestBuild.ps1` | `4DA7331F50989F99892FEB750D9A15253526E00138F6A7986788DE494EA5BC73` |
-| `NightTest.ps1` | `15940E1A32B710DFD1DFC4F872A9CF36667FD777C01E694AD5DD3CF1095CC7D8` |
-| `Zentriq-Setup-x64.exe.enc` | `D18D11BFA982EC0C70875D462B53055FD7529902FA371030CA2333F85B6E7F8B` |
+| `NightTest.ps1` | `8D911595C4CFF6979C2DD61ECA5C37A51668FF684F973D2FC1105B5AEF637A70` |
+| `Zentriq-Setup-x64.exe.enc` | `951E237D7BD90652E1715A8501449CC6F98C148E445B1E62C536A4156A765AF9` |
 | **Installer, opened** (`Zentriq-Setup-x64.exe`) | `A238F27F1A83926189C7C1BC58B7CE7A9E7A79FDC7975E6F30B52CFE1F5C7800` |
 
 All values are SHA-256. They replace earlier ones; the product and the opened installer are the same as before. The installer is not signed, so Windows shows *Unknown publisher*. That is expected for a test build; the checksum replaces the

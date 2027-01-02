@@ -6,7 +6,7 @@ Approved on 2027-01-02. Unpublished test build, own database, invented devices. 
 
 | | A: fresh Windows machines at GitHub | B: one virtual machine, several nights |
 | --- | --- | --- |
-| System | Windows Server 2022, new for every night | Windows Server 2022 or 2025, or Windows 11, empty |
+| System | Windows Server 2022 or 2025, new for every night | Windows Server 2022 or 2025, or Windows 11, empty |
 | Product | The real installer, real services, PostgreSQL 17 | The same file |
 | Midnight | Real, Asia/Kolkata | Real, Asia/Kolkata |
 | Several nights | The database is carried to the next night | The same machine runs all the time |
@@ -88,7 +88,12 @@ Repeated on the same day, unattended and complete to the end, with the checks ad
 
 **Corrected in the kit:** this check, the new check of the sums, the hand-over with a single recorded date, and the number of the night in the report. No product change.
 
-**Under observation:** the open handles of the API rose steadily without use, from 734 to 926 in 55 minutes, then the test restarted it. Memory did not rise. A run of five hours without disturbance was started to see whether this stops.
+**Handles of the API, first indication:** they rose from 734 to 926 in 55 minutes. So a run of almost five hours without disturbance followed ([run](https://github.com/sanjibmon/zentriq/actions/runs/53248283501), Windows Server 2022): they go up and down between **640 and 821**, memory 90 to 97 MB. Worker: 656 to 722 handles, memory falling from 446 to 74 MB.
+**No sign of a leak.** The official result stays **OPEN** until the five nights.
+
+### Windows Server 2025, 2027-01-02
+
+All six rehearsals and the unattended one passed: 226 checks, 0 failed. Acceptance, update and recovery: [go or no-go, section 2](phase3.1-go-no-go.md).
 
 ### Existing installation, 2027-01-02
 

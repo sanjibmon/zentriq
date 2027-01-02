@@ -1,5 +1,7 @@
 # Phase 3.1: acceptance status
 
+**2027-01-02, afternoon:** [go or no-go](phase3.1-go-no-go.md): five-night test not started, copy not approved. Handles: almost five hours without a sign of a leak, B2 stays OPEN. Windows Server 2025: night work passed; two faults found in Patch Staging, which is not part of Phase 3.1 (TD-14, TD-15).
+
 As of 2027-01-02. Branch `feature/phase-3.1-daily-asset-snapshot`. Product code: commit `e3bd6ef`, unchanged since the accepted reports.
 
 **NOT READY TO MERGE.**
