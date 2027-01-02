@@ -1,0 +1,155 @@
+name: night-test
+
+# Night test of the daily asset snapshots on a fresh Windows machine with the installed services (tests/night, Phase 3.1).
+#   rehearse  all scenarios, with the next full hour as midnight
+#   night     one real midnight of Asia/Kolkata; the database comes from the night before
+#   installer the test installer, encrypted, for the virtual machine of the real test
+# Nothing is published: no release, read access only, and the installer leaves this workflow encrypted (the repository is public).
+# It starts when tests/night/run.json changes on a feature branch, or by hand.
+
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['tests/night/run.json']
+  workflow_dispatch:
+    inputs:
+      mode: { type: choice, options: [rehearse, night, installer], default: night }
+      night: { description: Number of the night, default: '1' }
+      scenario: { type: choice, options: [undisturbed, dbstop, failing], default: undisturbed }
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  NUGET_XMLDOC_MODE: skip
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    outputs:
+      code: ${{ steps.what.outputs.code }}
+      mode: ${{ steps.what.outputs.mode }}
+      night: ${{ steps.what.outputs.night }}
+      plan: ${{ steps.what.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: what
+        shell: pwsh
+        env:
+          MODE: ${{ inputs.mode }}
+          NIGHT: ${{ inputs.night }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          $r = Get-Content tests/night/run.json -Raw | ConvertFrom-Json
+          if ($env:MODE) { $r = [pscustomobject]@{ mode = $env:MODE; night = $env:NIGHT; scenario = $env:SCENARIO } }
+          # The last commit that changed the product: every night tests the same installer.
+          $code = git log -1 --format=%H -- backend agent frontend database installer deployment package-windows.ps1 build.ps1 global.json
+          $plan = if ($r.mode -eq 'rehearse') { @('undisturbed', 'dbstop', 'failing', 'late', 'missed') } elseif ($r.mode -eq 'night') { @($r.scenario) } else { @() }
+          "code=$code", "mode=$($r.mode)", "night=$($r.night)", "plan=$(ConvertTo-Json @($plan) -Compress)" | Out-File $env:GITHUB_OUTPUT -Append
+          "Code $code, $($r.mode) $($r.night) $($plan -join ', ')"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: setup
+          key: night-setup-${{ steps.what.outputs.code }}
+      - uses: actions/setup-dotnet@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { global-json-file: global.json }
+      - uses: actions/setup-node@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { node-version: '22' }
+      - name: Unpublished test build
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          git checkout --quiet ${{ steps.what.outputs.code }}
+          ./build.ps1 -Version 1.1.1
+          # Build number 65001: no released build can be mistaken for it.
+          ./package-windows.ps1 -Version 1.1.1 -Build 65001
+          New-Item -ItemType Directory -Force setup | Out-Null
+          Copy-Item artifacts/release/Zentriq-Setup-x64.exe setup/
+          git checkout --quiet ${{ github.sha }}
+      - name: Encrypt the installer
+        if: steps.what.outputs.mode == 'installer'
+        shell: pwsh
+        run: ./tests/night/TestBuild.ps1 protect -File setup/Zentriq-Setup-x64.exe -Key tests/night/test-build.pub.xml
+      - uses: actions/upload-artifact@v4
+        if: steps.what.outputs.mode == 'installer'
+        with:
+          name: zentriq-night-test
+          retention-days: 7
+          compression-level: 0
+          path: |
+            setup/Zentriq-Setup-x64.exe.enc
+            tests/night/NightTest.ps1
+            tests/night/TestBuild.ps1
+
+  night:
+    needs: build
+    if: needs.build.outputs.mode != 'installer'
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJson(needs.build.outputs.plan) }}
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      MODE: ${{ needs.build.outputs.mode }}
+      NIGHT: ${{ needs.build.outputs.night }}
+      SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: setup
+          key: night-setup-${{ needs.build.outputs.code }}
+          fail-on-cache-miss: true
+      - name: Number of the night before
+        shell: pwsh
+        run: '"BEFORE=$([int]$env:NIGHT - 1)" | Out-File $env:GITHUB_ENV -Append'
+      - name: Database of the night before
+        if: env.MODE == 'night' && env.BEFORE != '0'
+        uses: actions/cache/restore@v4
+        with:
+          path: night-db
+          key: night-db-${{ env.BEFORE }}-none
+          restore-keys: night-db-${{ env.BEFORE }}-
+          fail-on-cache-miss: true
+      - name: Remove the PostgreSQL 17 of the build image
+        shell: pwsh
+        run: |
+          Get-ItemProperty 'HKLM:\SOFTWARE\PostgreSQL\Installations\*' -ErrorAction SilentlyContinue | Where-Object Version -like '17*' | ForEach-Object {
+            Start-Process (Join-Path $_.'Base Directory' 'uninstall-postgresql.exe') -ArgumentList '--mode', 'unattended' -Wait
+            Remove-Item $_.'Data Directory' -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Get-Service postgresql-x64-17 -ErrorAction SilentlyContinue) { sc.exe delete postgresql-x64-17 }
+      - name: Install the test build
+        shell: powershell
+        run: ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe
+      - name: The night
+        shell: powershell
+        run: |
+          $a = @{ Night = [int]$env:NIGHT; Scenario = $env:SCENARIO; Export = "$PWD\night-db-new" }
+          if ($env:MODE -eq 'rehearse') { $a.Rehearsal = $true; $a.LateSeconds = 1200 }
+          elseif ($env:BEFORE -ne '0') { $a.Import = "$PWD\night-db" }
+          ./tests/night/NightTest.ps1 run @a
+      - name: Report
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path C:\ZentriqNightTest\reports) { Get-ChildItem C:\ZentriqNightTest\reports\*.md | ForEach-Object { Get-Content $_; Get-Content $_ | Out-File $env:GITHUB_STEP_SUMMARY -Append } }
+          '--- samples'; Get-Content C:\ZentriqNightTest\samples.tsv -ErrorAction SilentlyContinue
+          '--- setup'; Get-Content C:\ZentriqNightTest\setup.log -Tail 15 -ErrorAction SilentlyContinue
+          '--- worker'; Get-ChildItem C:\ProgramData\Zentriq\Logs\worker-*.log -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content -Tail 25
+      - name: Keep the database for the next night
+        if: always() && env.MODE == 'night'
+        shell: pwsh
+        run: if (Test-Path night-db-new) { Remove-Item night-db -Recurse -Force -ErrorAction SilentlyContinue; Rename-Item night-db-new night-db }
+      - uses: actions/cache/save@v4
+        if: always() && env.MODE == 'night'
+        with:
+          path: night-db
+          key: night-db-${{ env.NIGHT }}-${{ github.run_id }}
