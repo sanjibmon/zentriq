@@ -15,7 +15,7 @@ on:
     inputs:
       mode: { type: choice, options: [rehearse, unattended, night, installer], default: night }
       night: { description: Number of the night, default: '1' }
-      scenario: { type: choice, options: [undisturbed, dbstop, failing, soak], default: undisturbed }
+      scenario: { type: choice, options: [undisturbed, dbstop, failing, soak, missed, none], default: undisturbed }
 
 permissions:
   contents: read
@@ -112,7 +112,7 @@ jobs:
         shell: pwsh
         run: '"BEFORE=$([int]$env:NIGHT - 1)" | Out-File $env:GITHUB_ENV -Append'
       - name: Database of the night before
-        if: env.MODE == 'night' && env.BEFORE != '0'
+        if: env.MODE == 'night' && env.BEFORE != '0' && env.SCENARIO != 'missed' && env.SCENARIO != 'soak'
         uses: actions/cache/restore@v4
         with:
           path: night-db
@@ -154,7 +154,7 @@ jobs:
         shell: powershell
         run: |
           $a = @{ Night = [int]$env:NIGHT; Scenario = $env:SCENARIO; Export = "$PWD\night-db-new" }
-          if ($env:MODE -eq 'rehearse') { $a.Rehearsal = $true; $a.LateSeconds = 1200 }
+          if ($env:MODE -eq 'rehearse' -or $env:SCENARIO -eq 'missed') { $a.Rehearsal = $true; $a.LateSeconds = 1200 }
           elseif ($env:BEFORE -ne '0' -and $env:SCENARIO -ne 'soak') { $a.Import = "$PWD\night-db" }
           ./tests/night/NightTest.ps1 run @a
       - name: Report

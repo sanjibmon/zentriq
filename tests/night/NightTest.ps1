@@ -72,7 +72,7 @@ function PgBin { $k = Get-ItemProperty 'HKLM:\SOFTWARE\PostgreSQL\Installations\
 function PgService { (Get-Service 'postgresql-x64-17').Name }
 function Invoke-Pg([string] $Exe, [string[]] $Arguments) {
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $env:PGPASSWORD = Unprotect 'db'; $env:PGCLIENTENCODING = 'UTF8'; $env:PGOPTIONS = '-c search_path=zentriq,public -c client_min_messages=warning'
+    $env:PGPASSWORD = Unprotect 'db'; $env:PGCLIENTENCODING = 'UTF8'; $env:PGOPTIONS = '-c search_path=zentriq,public -c client_min_messages=warning -c timezone=UTC'
     try { $out = & (Join-Path (PgBin) $Exe) -h 127.0.0.1 -U zq_night @Arguments 2>&1; $code = $LASTEXITCODE }
     finally { $env:PGPASSWORD = $null; $env:PGOPTIONS = $null; $ErrorActionPreference = $old }
     $text = (@($out) | ForEach-Object { [string]$_ }) -join "`n"
