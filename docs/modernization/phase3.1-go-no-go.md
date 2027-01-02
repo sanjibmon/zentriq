@@ -21,7 +21,7 @@ Your VM has Windows Server 2025. The earlier tests ran on 2022. These ran on **W
 
 | Area | Result on Windows Server 2025 | Evidence |
 | --- | --- | --- |
-| Application, services, PostgreSQL 17.10: installation, sign-in, restart of the services, repair, backup, restore, removal | Passed | [Acceptance](https://github.com/sanjibmon/zentriq/actions/runs/53278401400): 103 passed, **3 failed**, 1 blocked, 13 not run |
+| Application, services, PostgreSQL 17.11: installation, sign-in, restart of the services, repair, backup, restore, removal | Passed | [Acceptance](https://github.com/sanjibmon/zentriq/actions/runs/53278401400): 103 passed, **3 failed**, 1 blocked, 13 not run |
 | Agent: registration, inventory, deployment, updates, scripts, revocation | Passed, except Patch Staging below | The same run |
 | Worker and nightly work | Passed: undisturbed, unattended, database stopped, failing work, late start, missed night | [Rehearsals](https://github.com/sanjibmon/zentriq/actions/runs/53278417027): 194 checks passed, 0 failed |
 | The night test as in the VM (scheduled task, continues after an interruption) | Passed, 32 checks, 0 failed | [Run](https://github.com/sanjibmon/zentriq/actions/runs/53278411953) |
