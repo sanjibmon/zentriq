@@ -9,11 +9,12 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    outputs: { mode: '${{ steps.m.outputs.mode }}', part: '${{ steps.m.outputs.part }}' }
+    outputs: { mode: '${{ steps.m.outputs.mode }}', part: '${{ steps.m.outputs.part }}', os: '${{ steps.m.outputs.os }}' }
     steps:
       - uses: actions/checkout@v4
       - id: m
         run: |
+          echo "os=$(jq -c '.os // ["windows-2022","windows-2025"]' tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
           echo "mode=$(jq -r .mode tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"; echo "part=$(jq -r '.part // ""' tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
   measure:
     needs: plan
@@ -65,8 +66,8 @@ jobs:
           ./package-windows.ps1 -Version 1.1.1 -Build 65002
           New-Item -ItemType Directory -Force setup | Out-Null; Copy-Item artifacts/release/Zentriq-Setup-x64.exe setup/
   acceptance:
-    needs: build
-    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    needs: [plan, build]
+    strategy: { fail-fast: false, matrix: { os: '${{ fromJson(needs.plan.outputs.os) }}' } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
     steps:

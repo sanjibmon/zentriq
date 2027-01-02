@@ -2728,7 +2728,7 @@ if (-not $installed) {
                     Where-Object { $_.Title -match "^\d{4}-\d\d Cumulative Update for .NET Framework.*$ver for x64" } | Sort-Object Title -Descending | Select-Object -First 1
                 Assert $fit 'the catalog lists no .NET Framework update for this Windows'
                 function Rollups106 { @(dism.exe /Online /English /Get-Packages /Format:Table | Where-Object { $_ -match 'DotNetRollup\S* *\| Install' } | ForEach-Object { ($_ -split '\|')[0].Trim() }) }
-                $was = Rollups106
+                $was = @(Rollups106)
                 Api POST '/patches/staging/catalog' @{ updateId = $fit.Id; title = $fit.Title; classification = 'security'; product = 'Microsoft Server operating system' } -Session $s | Out-Null
                 try { $st = Dep-Wait { $i = Item106 $fit.Id; if ($i.state -notin 'queued', 'downloading', 'scanning') { $i } } 1200 'the fitting update to be stored' }
                 catch { throw "$($_.Exception.Message); item: $((Item106 $fit.Id) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
@@ -2739,7 +2739,7 @@ if (-not $installed) {
                 Wake-Agent $s
                 try { $good = Dep-Wait { $i = Item106 $fit.Id; if ($i.state -in 'test_failed', 'passed', 'untested') { $i } } 1800 'the test of the fitting update' }
                 catch { throw "$($_.Exception.Message); item: $((Item106 $fit.Id) | ConvertTo-Json -Compress -Depth 4); agent: $(Log106)" }
-                $is = Rollups106; $new = @($is | Where-Object { $_ -notin $was })
+                $is = @(Rollups106); $new = @($is | Where-Object { $_ -notin $was })
                 Assert ($good.state -eq 'passed') "fitting update $($fit.Title): $($good.state) - $($good.message); agent: $(Log106)"
                 Assert ($is.Count -gt 0) 'Windows lists no .NET Framework update'
                 $fitNote = "$($fit.Title): passed, $(if ($new.Count) { "newly installed by Zentriq: $($new -join ', ')" } else { 'was already installed on this machine' })"

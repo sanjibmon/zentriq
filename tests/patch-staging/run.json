@@ -1,1 +1,1 @@
-{ "mode": "acceptance", "run": 6 }
+{ "mode": "acceptance", "os": ["windows-2025"], "run": 7 }
