@@ -103,4 +103,15 @@ A deleted device that reports again is new. Proposal for a later phase: a small 
 
 ## TD-10: retention of the lifecycle history
 
-Proposed, not approved and not active: [assessment, section 2](phase3.1-milestone1-assessment.md). Since `V0063` the history of deleted devices stays as well, with the names in it, so the decision has become more important. Needed before May 2027.
+**State on 2027-01-02: design proposed, not approved, nothing implemented.** Names must not stay for ever; history and disposal evidence are not deleted for now. Three years is the provisional assumption for the history.
+Proposal and open legal questions: [TD-10 design](td-10-lifecycle-retention-design.md). Since `V0063` the history of deleted devices stays as well, with the names in it. Needed before May 2027.
+
+## TD-11: history of deleted devices cannot be seen
+
+Found 2027-01-02. `V0063` keeps the history of a deleted device, but every page, report and API reads it through the device, which is gone. Only somebody with access to the database can use it. No data is lost.
+Proposal: package 1 of the [TD-10 design](td-10-lifecycle-retention-design.md). It can be done without any retention.
+
+## TD-12: custodian names in the audit log
+
+Found 2027-01-02. Entries such as `lifecycle.reactivate`, `lifecycle.stage` and `lifecycle.person_create` contain names. The hash chain covers the whole entry, so a name cannot be removed from it. It goes only with the entry, by the retention of
+the audit log (default 1 year). Proposal: new entries refer to the person by number. Part of the decision on TD-10.
