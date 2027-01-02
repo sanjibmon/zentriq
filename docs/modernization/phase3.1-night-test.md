@@ -79,7 +79,7 @@ With the next full hour as midnight, or for the missed date a midnight 13 hours 
 | Three failures, then killed while writing | 31 | 1, check wrong | 5 attempts, complete after 819 s, nothing half-finished |
 | Worker off over midnight | 28 | 1, check wrong | Recorded as original, 30 s after the start |
 | Missed, recovered | 24 | 0 | Marked *RECOVERED* |
-| Unattended as SYSTEM, interrupted and resumed | 17 | 1, check wrong | Went on after the interruption |
+| Unattended as SYSTEM, interrupted and resumed | 22 | 1, check wrong | Went on after the interruption |
 | Hand-over of the database to a new machine | 11 | 0 | Recorded date unchanged |
 
 **The failed check** was the same one each time, and wrong in the kit: it expected the number of vulnerabilities to be unknown. The machines had internet access, Zentriq had loaded and evaluated the data, and 0 was right. The check now compares with what was evaluated.
