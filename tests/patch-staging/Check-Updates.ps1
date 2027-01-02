@@ -5,7 +5,7 @@
 param([string[]] $Kb = @())
 $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 $os = Get-CimInstance Win32_OperatingSystem
-"$env:COMPUTERNAME: $($os.Caption), build $($cv.CurrentBuildNumber).$($cv.UBR), last start $($os.LastBootUpTime)"
+"${env:COMPUTERNAME}: $($os.Caption), build $($cv.CurrentBuildNumber).$($cv.UBR), last start $($os.LastBootUpTime)"
 # Two independent lists: what Windows has installed, and the history of Windows Update.
 $fix = @(Get-CimInstance Win32_QuickFixEngineering)
 $history = @()
