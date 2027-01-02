@@ -47,4 +47,12 @@ $list = @(Catalog "Cumulative Update .NET Framework Microsoft server operating s
 $list | Select-Object -First 5 | ForEach-Object { "  listed: $($_.Title)" }
 if ($list.Count) { $u = $list[0]; "chosen: $($u.Title)"; Both '.NET newest' @(Get-Files $u) }
 if ($list.Count -gt 1) { $u = $list[-1]; "older: $($u.Title)"; Both '.NET older' @(Get-Files $u) }
+"=== fits: the monthly update of Windows"
+$list = @(Catalog "Cumulative Update Microsoft server operating system version $ver x64" "^\d{4}-\d\d.*(Cumulative|Security) Update for Microsoft server operating system.*$ver.*x64" 'Preview|ARM64|\.NET|Dynamic|Hotpatch')
+$list | Select-Object -First 3 | ForEach-Object { "  listed: $($_.Title)" }
+"installed: 10.0.$build.$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').UBR)"
+if ($list.Count) {
+    $u = $list[0]; "chosen: $($u.Title)"; $files = @(Get-Files $u)
+    foreach ($round in 'first', 'again') { foreach ($f in $files) { Try-It "monthly, $(Split-Path $f -Leaf), wusa, $round" 'wusa.exe' "`"$f`" /quiet /norestart" } }
+}
 exit 0
