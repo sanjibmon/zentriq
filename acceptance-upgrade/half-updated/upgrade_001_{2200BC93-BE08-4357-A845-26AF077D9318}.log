@@ -1,0 +1,108 @@
+[0A5C:13BC][2027-01-02T14:41:37]i003: This bundle is being run by a related bundle as type 'Upgrade'.
+[0A5C:13BC][2027-01-02T14:41:38]i001: Burn x64 v5.0.2+aa65968c419420d32e3e1b647aea0082f5ca5b78, Windows v10.0 x64 (Build 20348: Service Pack 0), path: C:\ProgramData\Package Cache\{2200BC93-BE08-4357-A845-26AF077D9318}\Zentriq-Setup-x64.exe
+[0A5C:13BC][2027-01-02T14:41:38]i000: Initializing string variable 'ZQ_ANSWERFILE' to value ''
+[0A5C:13BC][2027-01-02T14:41:38]i009: Command Line: '-uninstall -burn.related.upgrade -burn.ancestors={8428CBE7-969B-4B0F-8D40-4EBE313B23DC} -burn.filehandle.self=968 -log D:\a\_temp\acceptance-upgrade\half-updated\upgrade_001_{2200BC93-BE08-4357-A845-26AF077D9318}.log -burn.embedded BurnPipe.{CAFA3A8B-D2A2-456F-8475-7C386BB68546} {6DB00997-70FA-4976-BA9D-0D3CF2353194} 7224'
+[0A5C:13BC][2027-01-02T14:41:38]i000: Setting string variable 'WixBundleLog' to value 'D:\a\_temp\acceptance-upgrade\half-updated\upgrade_001_{2200BC93-BE08-4357-A845-26AF077D9318}.log'
+[0A5C:15D0][2027-01-02T14:41:38]i000: Setting version variable 'WixBundleFileVersion' to value '5.0.2.0'
+[0A5C:15D0][2027-01-02T14:41:38]i000: Setting numeric variable 'WixStdBALanguageId' to value 1033
+[0A5C:13BC][2027-01-02T14:41:38]i100: Detect begin, 2 packages
+[0A5C:13BC][2027-01-02T14:41:38]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[0A5C:13BC][2027-01-02T14:41:38]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[0A5C:13BC][2027-01-02T14:41:38]i102: Detected related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, type: Upgrade, scope: PerMachine, version: 1.1.1.189, cached: Yes
+[0A5C:13BC][2027-01-02T14:41:38]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[0A5C:13BC][2027-01-02T14:41:38]i103: Detected related package: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}, scope: PerMachine, version: 1.1.1.189, language: 1033 operation: Downgrade
+[0A5C:13BC][2027-01-02T14:41:38]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:38]i101: Detected package: ZentriqMsi, state: Obsolete, cached: Yes, install registration state: Absent, cache registration state: Present
+[0A5C:15D0][2027-01-02T14:41:38]i052: Condition 'WindowsBuildNumber >= 14393' evaluates to true.
+[0A5C:15D0][2027-01-02T14:41:38]i052: Condition 'VersionNT64' evaluates to true.
+[0A5C:13BC][2027-01-02T14:41:38]i199: Detect complete, result: 0x0, registration state: Full, cached: Yes, eligible for cleanup: No
+[0A5C:13BC][2027-01-02T14:41:38]i200: Plan begin, 2 packages, action: Install
+[0A5C:13BC][2027-01-02T14:41:38]i214: Plan skipped related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, because it was previously scheduled.
+[0A5C:13BC][2027-01-02T14:41:38]w321: Skipping dependency registration on package with no dependency providers: VcRedistX64
+[0A5C:13BC][2027-01-02T14:41:38]i222: Planned rollback boundary: 'WixDefaultBoundary', vital: Yes, transaction: No (default: No)
+[0A5C:13BC][2027-01-02T14:41:38]i201: Planned package: VcRedistX64, state: Present, default requested: Present, ba requested: Present, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: Vital, uncache: No, dependency: None, expected install registration state: (permanent), expected cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:38]i201: Planned package: ZentriqMsi, state: Obsolete, default requested: None, ba requested: None, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: No, uncache: No, dependency: Register, expected install registration state: Absent, expected cache registration state: Present
+[0A5C:13BC][2027-01-02T14:41:38]i207: Planned related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, detect type: Upgrade, default plan type: Downgrade, ba plan type: None, default requested: None, ba requested: None, execute: None, rollback: None, default requested restore: None, ba requested restore: None, restore: None, dependency: None
+[0A5C:13BC][2027-01-02T14:41:38]i299: Plan complete, result: 0x0
+[0A5C:15D0][2027-01-02T14:41:38]i052: Condition 'WixBundleAction = 2 OR WixBundleCommandLineAction = 1' evaluates to false.
+[0A5C:13BC][2027-01-02T14:41:38]i500: Shutting down, exit code: 0x0
+[0A5C:15D0][2027-01-02T14:41:38]i000: The prerequisites were already installed. The bootstrapper application will be reloaded.
+[0A5C:13BC][2027-01-02T14:41:38]i006: Bootstrapper application requested to be reloaded.
+[0A5C:13BC][2027-01-02T14:41:38]i100: Detect begin, 2 packages
+[0A5C:13BC][2027-01-02T14:41:38]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[0A5C:13BC][2027-01-02T14:41:38]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[0A5C:13BC][2027-01-02T14:41:38]i102: Detected related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, type: Upgrade, scope: PerMachine, version: 1.1.1.189, cached: Yes
+[0A5C:13BC][2027-01-02T14:41:38]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[0A5C:13BC][2027-01-02T14:41:38]i103: Detected related package: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}, scope: PerMachine, version: 1.1.1.189, language: 1033 operation: Downgrade
+[0A5C:13BC][2027-01-02T14:41:38]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:38]i101: Detected package: ZentriqMsi, state: Obsolete, cached: Yes, install registration state: Absent, cache registration state: Present
+[0A5C:0D3C][2027-01-02T14:41:38]i052: Condition 'WindowsBuildNumber >= 14393' evaluates to true.
+[0A5C:0D3C][2027-01-02T14:41:38]i052: Condition 'VersionNT64' evaluates to true.
+[0A5C:13BC][2027-01-02T14:41:38]i199: Detect complete, result: 0x0, registration state: Full, cached: Yes, eligible for cleanup: No
+[0A5C:13BC][2027-01-02T14:41:38]i200: Plan begin, 2 packages, action: Uninstall
+[0A5C:13BC][2027-01-02T14:41:38]i214: Plan skipped related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, because it was previously scheduled.
+[0A5C:13BC][2027-01-02T14:41:38]w321: Skipping dependency registration on package with no dependency providers: VcRedistX64
+[0A5C:13BC][2027-01-02T14:41:38]i207: Planned related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, detect type: Upgrade, default plan type: Downgrade, ba plan type: Downgrade, default requested: None, ba requested: None, execute: None, rollback: None, default requested restore: None, ba requested restore: None, restore: None, dependency: None
+[0A5C:13BC][2027-01-02T14:41:38]i222: Planned rollback boundary: 'WixDefaultBoundary', vital: Yes, transaction: No (default: No)
+[0A5C:13BC][2027-01-02T14:41:38]i201: Planned package: ZentriqMsi, state: Obsolete, default requested: Absent, ba requested: Absent, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: No, uncache: Yes, dependency: Unregister, expected install registration state: Absent, expected cache registration state: Absent
+[0A5C:13BC][2027-01-02T14:41:38]i201: Planned package: VcRedistX64, state: Present, default requested: Absent, ba requested: None, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: No, uncache: No, dependency: None, expected install registration state: (permanent), expected cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:38]i299: Plan complete, result: 0x0
+[0A5C:13BC][2027-01-02T14:41:38]i300: Apply begin
+[0A5C:13BC][2027-01-02T14:41:38]i010: Launching elevated engine process.
+[0A5C:13BC][2027-01-02T14:41:38]i011: Launched elevated engine process.
+[0A5C:13BC][2027-01-02T14:41:38]i012: Connected to elevated engine.
+[1068:197C][2027-01-02T14:41:38]i358: Pausing automatic updates.
+[1068:197C][2027-01-02T14:41:38]i359: Paused automatic updates.
+[1068:197C][2027-01-02T14:41:38]i370: Session begin, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{2200BC93-BE08-4357-A845-26AF077D9318}, options: 0x2, disable resume: Yes
+[1068:197C][2027-01-02T14:41:38]i320: Registering bundle dependency provider: {2200BC93-BE08-4357-A845-26AF077D9318}, version: 1.1.1
+[1068:197C][2027-01-02T14:41:38]i371: Updating session, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{2200BC93-BE08-4357-A845-26AF077D9318}, resume: Active, restart initiated: No, disable resume: Yes
+[1068:197C][2027-01-02T14:41:38]i326: Removed dependency: {2200BC93-BE08-4357-A845-26AF077D9318} on package provider: {EF63626C-FD08-4EA4-9C21-F21B46BEA744}_v1.1.1, package ZentriqMsi
+[1068:197C][2027-01-02T14:41:38]i351: Removing cached package: ZentriqMsi, from path: C:\ProgramData\Package Cache\{EF63626C-FD08-4EA4-9C21-F21B46BEA744}v1.1.1\
+[0A5C:13BC][2027-01-02T14:41:39]i373: Calculating whether to keep registration
+[0A5C:13BC][2027-01-02T14:41:39]i374:   package: VcRedistX64, install registration state: (permanent), cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:39]i374:   package: ZentriqMsi, install registration state: Absent, cache registration state: Absent
+[0A5C:13BC][2027-01-02T14:41:39]i372: Session end, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{2200BC93-BE08-4357-A845-26AF077D9318}, resume: None, restart: None, disable resume: Yes, default registration: None, ba requested registration: None
+[1068:197C][2027-01-02T14:41:39]i330: Removed bundle dependency provider: {2200BC93-BE08-4357-A845-26AF077D9318}
+[1068:197C][2027-01-02T14:41:39]i326: Removed dependency: {2200BC93-BE08-4357-A845-26AF077D9318} on package provider: {EF63626C-FD08-4EA4-9C21-F21B46BEA744}_v1.1.1, package ZentriqMsi
+[1068:197C][2027-01-02T14:41:39]i326: Removed dependency: {2200BC93-BE08-4357-A845-26AF077D9318} on package provider: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, package {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}
+[1068:197C][2027-01-02T14:41:39]i329: Removed package dependency provider: {EF63626C-FD08-4EA4-9C21-F21B46BEA744}_v1.1.1, package: ZentriqMsi
+[1068:197C][2027-01-02T14:41:39]i352: Removing cached bundle: {2200BC93-BE08-4357-A845-26AF077D9318}, from path: C:\ProgramData\Package Cache\{2200BC93-BE08-4357-A845-26AF077D9318}\
+[1068:197C][2027-01-02T14:41:39]i371: Updating session, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{2200BC93-BE08-4357-A845-26AF077D9318}, resume: None, restart initiated: No, disable resume: Yes
+[1068:197C][2027-01-02T14:41:39]i420: Resuming automatic updates.
+[1068:197C][2027-01-02T14:41:39]i421: Resumed automatic updates.
+[0A5C:13BC][2027-01-02T14:41:39]i399: Apply complete, result: 0x0, restart: None, ba requested restart:  No
+[0A5C:13BC][2027-01-02T14:41:39]i100: Detect begin, 2 packages
+[0A5C:13BC][2027-01-02T14:41:39]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[0A5C:13BC][2027-01-02T14:41:39]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[0A5C:13BC][2027-01-02T14:41:39]i102: Detected related bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, type: Upgrade, scope: PerMachine, version: 1.1.1.189, cached: Yes
+[0A5C:13BC][2027-01-02T14:41:39]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[0A5C:13BC][2027-01-02T14:41:39]i103: Detected related package: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}, scope: PerMachine, version: 1.1.1.189, language: 1033 operation: Downgrade
+[0A5C:13BC][2027-01-02T14:41:39]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[0A5C:13BC][2027-01-02T14:41:39]i101: Detected package: ZentriqMsi, state: Obsolete, cached: No, install registration state: Absent, cache registration state: Absent
+[0A5C:13BC][2027-01-02T14:41:39]i199: Detect complete, result: 0x0, registration state: None, cached: No, eligible for cleanup: No
+[0A5C:13BC][2027-01-02T14:41:39]i500: Shutting down, exit code: 0x0
+[0A5C:13BC][2027-01-02T14:41:39]i502: Cleanup begin.
+[0A5C:13BC][2027-01-02T14:41:39]i599: Cleanup complete, result: 0x0
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: RebootPending = 1
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: VcRuntimeBld = 37029
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: VcRuntimeInstalled = 1
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: VersionNT64 = 10.0.0.0
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WindowsBuildNumber = 20348
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleAction = 0
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleCommandLineAction = 4
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleElevated = 1
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleFileVersion = 5.0.2.0
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleInProgressName = 
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleInstalled = 0
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleLog = D:\a\_temp\acceptance-upgrade\half-updated\upgrade_001_{2200BC93-BE08-4357-A845-26AF077D9318}.log
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleManufacturer = Zentriq
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleName = Zentriq
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleOriginalSource = D:\a\_temp\v1.1.1-build.29\Zentriq-Setup-x64.exe
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleOriginalSourceFolder = D:\a\_temp\v1.1.1-build.29\
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleProviderKey = {2200BC93-BE08-4357-A845-26AF077D9318}
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleTag = 
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleUILevel = 1
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixBundleVersion = 1.1.1
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: WixStdBALanguageId = 1033
+[0A5C:13BC][2027-01-02T14:41:39]i410: Variable: ZQ_ANSWERFILE = 
+[0A5C:13BC][2027-01-02T14:41:39]i007: Exit code: 0x0, restarting: No

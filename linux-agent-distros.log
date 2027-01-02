@@ -1,0 +1,226 @@
+==== D01 Ubuntu 24.04 LTS (server) (ubuntu:24.04, deb)
+@13:57:18 start
+@13:57:19 setup
+@13:57:19 install
+@13:57:29 identify
+1.1.1.189
+Distribution:  ubuntu (debian family)
+Name:          Ubuntu 24.04.5 LTS
+Version:       24.04 (noble) LTS
+Edition:       Ubuntu Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      95 (dpkg)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:57:31 collect
+@13:57:33 remove
+REMOVED
+==== D02 Ubuntu 22.04 LTS with a desktop (ubuntu:22.04, deb)
+@13:57:36 start
+@13:57:37 setup
+@13:57:37 install
+@13:57:44 identify
+1.1.1.189
+Distribution:  ubuntu (debian family)
+Name:          Ubuntu 22.04.5 LTS
+Version:       22.04 (jammy) LTS
+Edition:       Ubuntu Desktop
+Installation:  Desktop (desktop)
+Desktop:       GNOME
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      104 (dpkg)
+Device:        Microsoft Corporation Virtual Machine (virtual, endpoint)
+@13:57:46 collect
+@13:57:48 remove
+REMOVED
+==== D03 Debian 12 (debian:12, deb)
+@13:57:52 start
+@13:57:53 setup
+@13:57:53 install
+@13:57:57 identify
+1.1.1.189
+Distribution:  debian (debian family)
+Name:          Debian GNU/Linux 12 (bookworm)
+Version:       12 (bookworm)
+Edition:       Debian Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      92 (dpkg)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:57:58 collect
+@13:57:58 remove
+REMOVED
+==== D04 Debian 12 (tar.gz install) (debian:12, tar)
+@13:58:00 start
+@13:58:00 setup
+@13:58:00 install
+Note: systemd is not running; the agent is installed but not started as a service.
+Zentriq Agent 1.1.1.189 installed.
+@13:58:01 identify
+1.1.1.189
+Distribution:  debian (debian family)
+Name:          Debian GNU/Linux 12 (bookworm)
+Version:       12 (bookworm)
+Edition:       Debian Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      88 (dpkg)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:58:01 collect
+@13:58:01 remove
+REMOVED
+==== D05 Rocky Linux 9 (rockylinux:9, rpm)
+@13:58:04 start
+@13:58:05 setup
+@13:58:05 install
+@13:58:13 identify
+1.1.1.189
+Distribution:  rocky (rhel family)
+Name:          Rocky Linux 9.9 (Blue Onyx)
+Version:       9.9
+Edition:       Rocky Linux Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      148 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:58:14 collect
+@13:58:15 remove
+REMOVED
+==== D06 AlmaLinux 9 (almalinux:9, rpm)
+@13:58:18 start
+@13:58:19 setup
+@13:58:19 install
+@13:58:28 identify
+1.1.1.189
+Distribution:  almalinux (rhel family)
+Name:          AlmaLinux 9.9 (Chartreuse Bobcat)
+Version:       9.9
+Edition:       AlmaLinux Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      160 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:58:29 collect
+@13:58:30 remove
+REMOVED
+==== D07 Oracle Linux 9 (oraclelinux:9, rpm)
+@13:58:34 start
+@13:58:35 setup
+@13:58:35 install
+@13:59:22 identify
+1.1.1.189
+Distribution:  ol (rhel family)
+Name:          Oracle Linux Server 9.9
+Version:       9.9
+Edition:       Oracle Linux Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      189 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:59:24 collect
+@13:59:27 remove
+REMOVED
+==== D08 Red Hat Enterprise Linux 9 (UBI) (redhat/ubi9, rpm)
+@13:59:30 start
+@13:59:31 setup
+@13:59:31 install
+@13:59:35 identify
+1.1.1.189
+Distribution:  rhel (rhel family)
+Name:          Red Hat Enterprise Linux 9.9 (Plow)
+Version:       9.9
+Edition:       Red Hat Enterprise Linux Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      189 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:59:36 collect
+@13:59:37 remove
+REMOVED
+==== D09 Fedora 41 (container variant) (fedora:41, rpm)
+@13:59:40 start
+@13:59:41 setup
+@13:59:41 install
+@13:59:50 identify
+1.1.1.189
+Distribution:  fedora (fedora family)
+Name:          Fedora Linux 41 (Container Image)
+Version:       41
+Edition:       Fedora Container Image
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      126 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@13:59:51 collect
+@13:59:53 remove
+REMOVED
+==== D10 openSUSE Leap 15.6 (opensuse/leap:15.6, rpm)
+@13:59:55 start
+@13:59:56 setup
+@13:59:56 install
+@14:01:02 identify
+1.1.1.189
+Distribution:  opensuse-leap (suse family)
+Name:          openSUSE Leap 15.6
+Version:       15.6
+Edition:       openSUSE Leap Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      142 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@14:01:12 collect
+@14:01:19 remove
+REMOVED
+==== D11 Amazon Linux 2023 (amazonlinux:2023, rpm)
+@14:01:22 start
+@14:01:23 setup
+@14:01:23 install
+@14:01:42 identify
+1.1.1.189
+Distribution:  amzn (rhel family)
+Name:          Amazon Linux 2023.12.20261219
+Version:       2023
+Edition:       Amazon Linux Server
+Installation:  Server (server)
+Desktop:       none
+Kernel:        7.0.0-1024-azure
+Architecture:  x86_64
+Packages:      107 (rpm)
+Device:        Microsoft Corporation Virtual Machine (virtual, server)
+@14:01:43 collect
+@14:01:44 remove
+REMOVED
+# Zentriq Agent for Linux on distributions (containers, x64)
+
+| ID | Distribution | Result | Detected |
+|---|---|---|---|
+| D01 | Ubuntu 24.04 LTS (server) | **PASS** | Ubuntu 24.04.5 LTS 24.04 · ubuntu (debian) · Ubuntu Server · Server · desktop none · 95 packages (dpkg) · kernel 7.0.0-1024-azure  |
+| D02 | Ubuntu 22.04 LTS with a desktop | **PASS** | Ubuntu 22.04.5 LTS 22.04 · ubuntu (debian) · Ubuntu Desktop · Desktop · desktop GNOME · 104 packages (dpkg) · kernel 7.0.0-1024-azure  |
+| D03 | Debian 12 | **PASS** | Debian GNU/Linux 12 (bookworm) 12 · debian (debian) · Debian Server · Server · desktop none · 92 packages (dpkg) · kernel 7.0.0-1024-azure  |
+| D04 | Debian 12 (tar.gz install) | **PASS** | Debian GNU/Linux 12 (bookworm) 12 · debian (debian) · Debian Server · Server · desktop none · 88 packages (dpkg) · kernel 7.0.0-1024-azure  |
+| D05 | Rocky Linux 9 | **PASS** | Rocky Linux 9.9 (Blue Onyx) 9.9 · rocky (rhel) · Rocky Linux Server · Server · desktop none · 148 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D06 | AlmaLinux 9 | **PASS** | AlmaLinux 9.9 (Chartreuse Bobcat) 9.9 · almalinux (rhel) · AlmaLinux Server · Server · desktop none · 160 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D07 | Oracle Linux 9 | **PASS** | Oracle Linux Server 9.9 9.9 · ol (rhel) · Oracle Linux Server · Server · desktop none · 189 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D08 | Red Hat Enterprise Linux 9 (UBI) | **PASS** | Red Hat Enterprise Linux 9.9 (Plow) 9.9 · rhel (rhel) · Red Hat Enterprise Linux Server · Server · desktop none · 189 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D09 | Fedora 41 (container variant) | **PASS** | Fedora Linux 41 (Container Image) 41 · fedora (fedora) · Fedora Container Image · Server · desktop none · 126 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D10 | openSUSE Leap 15.6 | **PASS** | openSUSE Leap 15.6 15.6 · opensuse-leap (suse) · openSUSE Leap Server · Server · desktop none · 142 packages (rpm) · kernel 7.0.0-1024-azure  |
+| D11 | Amazon Linux 2023 | **PASS** | Amazon Linux 2023.12.20261219 2023 · amzn (rhel) · Amazon Linux Server · Server · desktop none · 107 packages (rpm) · kernel 7.0.0-1024-azure  |

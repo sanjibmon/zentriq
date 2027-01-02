@@ -1,0 +1,182 @@
+
+==== Zentriq build 1.1.1 (Release) ====
+Version:           10.0.405
+OS Name:     Windows
+OS Version:  10.0.20348
+RID:         win-x64
+Version:      11.0.1
+
+==== Frontend: npm ci ====
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+
+added 171 packages in 11s
+
+==== Frontend: build ====
+
+> zentriq-console@1.0.0 build
+> tsc --noEmit -p tsconfig.json && vite build
+
+[36mvite v6.3.5 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 214 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                  [39m[1m[2m  0.68 kB[22m[1m[22m[2m │ gzip:  0.37 kB[22m
+[2mdist/[22m[32massets/Inter-Regular-BAGOWWui.woff          [39m[1m[2m 30.38 kB[22m[1m[22m
+[2mdist/[22m[32massets/Inter-Medium-BcZuE60E.woff           [39m[1m[2m 32.76 kB[22m[1m[22m
+[2mdist/[22m[32massets/Inter-SemiBold-BS2UPRFe.woff         [39m[1m[2m 33.05 kB[22m[1m[22m
+[2mdist/[22m[32massets/Inter-Bold-DVJiiSg9.woff             [39m[1m[2m 33.42 kB[22m[1m[22m
+[2mdist/[22m[35massets/shared-BcLcVFTY.css                  [39m[1m[2m  9.71 kB[22m[1m[22m[2m │ gzip:  2.27 kB[22m
+[2mdist/[22m[35massets/index-TmCw7Zde.css                   [39m[1m[2m177.09 kB[22m[1m[22m[2m │ gzip: 34.95 kB[22m
+[2mdist/[22m[36massets/DashboardsStart-BPrb6dv1.js          [39m[1m[2m  0.46 kB[22m[1m[22m[2m │ gzip:  0.34 kB[22m
+[2mdist/[22m[36massets/facets-C_Xhoujt.js                   [39m[1m[2m  0.50 kB[22m[1m[22m[2m │ gzip:  0.30 kB[22m
+[2mdist/[22m[36massets/CopyBox-D2Hs95pI.js                  [39m[1m[2m  0.63 kB[22m[1m[22m[2m │ gzip:  0.43 kB[22m
+[2mdist/[22m[36massets/remote-CoBZKGes.js                   [39m[1m[2m  0.87 kB[22m[1m[22m[2m │ gzip:  0.42 kB[22m
+[2mdist/[22m[36massets/sticky-BoskXHL8.js                   [39m[1m[2m  0.90 kB[22m[1m[22m[2m │ gzip:  0.48 kB[22m
+[2mdist/[22m[36massets/types-DX7D8b6U.js                    [39m[1m[2m  0.91 kB[22m[1m[22m[2m │ gzip:  0.48 kB[22m
+[2mdist/[22m[36massets/types-C1Ie5SN1.js                    [39m[1m[2m  1.30 kB[22m[1m[22m[2m │ gzip:  0.66 kB[22m
+[2mdist/[22m[36massets/Departments-BxCJm4qr.js              [39m[1m[2m  1.30 kB[22m[1m[22m[2m │ gzip:  0.75 kB[22m
+[2mdist/[22m[36massets/types-BHvs3ZYp.js                    [39m[1m[2m  1.34 kB[22m[1m[22m[2m │ gzip:  0.67 kB[22m
+[2mdist/[22m[36massets/deviceTypes-pkCWaDOs.js              [39m[1m[2m  1.56 kB[22m[1m[22m[2m │ gzip:  0.53 kB[22m
+[2mdist/[22m[36massets/Help-BToKpBMv.js                     [39m[1m[2m  2.14 kB[22m[1m[22m[2m │ gzip:  0.94 kB[22m
+[2mdist/[22m[36massets/types-okgVXstY.js                    [39m[1m[2m  2.19 kB[22m[1m[22m[2m │ gzip:  1.18 kB[22m
+[2mdist/[22m[36massets/ResetPasswordPage-DIqEMVJF.js        [39m[1m[2m  2.54 kB[22m[1m[22m[2m │ gzip:  1.11 kB[22m
+[2mdist/[22m[36massets/AuditPage-g3ubYerz.js                [39m[1m[2m  2.73 kB[22m[1m[22m[2m │ gzip:  1.16 kB[22m
+[2mdist/[22m[36massets/ActivityFeed-Cwy_a9vn.js             [39m[1m[2m  2.82 kB[22m[1m[22m[2m │ gzip:  1.36 kB[22m
+[2mdist/[22m[36massets/Targets-DGE01Fw3.js                  [39m[1m[2m  2.83 kB[22m[1m[22m[2m │ gzip:  1.10 kB[22m
+[2mdist/[22m[36massets/DeviceSearch-C94L-ngV.js             [39m[1m[2m  3.14 kB[22m[1m[22m[2m │ gzip:  1.51 kB[22m
+[2mdist/[22m[36massets/ScheduleDialog-CliRYh0L.js           [39m[1m[2m  3.48 kB[22m[1m[22m[2m │ gzip:  1.36 kB[22m
+[2mdist/[22m[36massets/columns-DE-8f11l.js                  [39m[1m[2m  3.52 kB[22m[1m[22m[2m │ gzip:  1.55 kB[22m
+[2mdist/[22m[36massets/types-DiJXAa2y.js                    [39m[1m[2m  3.53 kB[22m[1m[22m[2m │ gzip:  1.29 kB[22m
+[2mdist/[22m[36massets/Form-HIX6xYD_.js                     [39m[1m[2m  3.65 kB[22m[1m[22m[2m │ gzip:  1.50 kB[22m
+[2mdist/[22m[36massets/common-BikRwJRl.js                   [39m[1m[2m  3.73 kB[22m[1m[22m[2m │ gzip:  1.75 kB[22m
+[2mdist/[22m[36massets/ActivityPage-DQ1qcuG1.js             [39m[1m[2m  5.29 kB[22m[1m[22m[2m │ gzip:  2.06 kB[22m
+[2mdist/[22m[36massets/PrintPages-Bf82d8CY.js               [39m[1m[2m  5.46 kB[22m[1m[22m[2m │ gzip:  1.77 kB[22m
+[2mdist/[22m[36massets/Changes-DuV2n-4G.js                  [39m[1m[2m  5.60 kB[22m[1m[22m[2m │ gzip:  1.97 kB[22m
+[2mdist/[22m[36massets/ExperiencePage-B1CXWu_Z.js           [39m[1m[2m  5.69 kB[22m[1m[22m[2m │ gzip:  2.44 kB[22m
+[2mdist/[22m[36massets/Locations-FM667PLQ.js                [39m[1m[2m  6.35 kB[22m[1m[22m[2m │ gzip:  2.37 kB[22m
+[2mdist/[22m[36massets/AccountPage-Cjv_jpE8.js              [39m[1m[2m  6.60 kB[22m[1m[22m[2m │ gzip:  2.27 kB[22m
+[2mdist/[22m[36massets/HardwarePage-BSdrrRUT.js             [39m[1m[2m  6.87 kB[22m[1m[22m[2m │ gzip:  2.31 kB[22m
+[2mdist/[22m[36massets/ReportsPage-rbrHnUS3.js              [39m[1m[2m  7.15 kB[22m[1m[22m[2m │ gzip:  2.68 kB[22m
+[2mdist/[22m[36massets/CloudResourcePage-Db128ZLB.js        [39m[1m[2m  7.98 kB[22m[1m[22m[2m │ gzip:  3.27 kB[22m
+[2mdist/[22m[36massets/SoftwarePage-w2tKagdT.js             [39m[1m[2m  8.99 kB[22m[1m[22m[2m │ gzip:  3.16 kB[22m
+[2mdist/[22m[36massets/ExecutiveDashboardPage-B0N_GLZ-.js   [39m[1m[2m  9.08 kB[22m[1m[22m[2m │ gzip:  3.21 kB[22m
+[2mdist/[22m[36massets/DeviceManagement-7aKaaXeZ.js         [39m[1m[2m  9.55 kB[22m[1m[22m[2m │ gzip:  3.53 kB[22m
+[2mdist/[22m[36massets/ProductPage-CKyN4hl0.js              [39m[1m[2m  9.97 kB[22m[1m[22m[2m │ gzip:  3.64 kB[22m
+[2mdist/[22m[36massets/charts-ClMxwMkO.js                   [39m[1m[2m 10.56 kB[22m[1m[22m[2m │ gzip:  3.62 kB[22m
+[2mdist/[22m[36massets/shared-C2xTaQyz.js                   [39m[1m[2m 11.42 kB[22m[1m[22m[2m │ gzip:  4.34 kB[22m
+[2mdist/[22m[36massets/SecurityDashboardPage-CckqBWHF.js    [39m[1m[2m 11.44 kB[22m[1m[22m[2m │ gzip:  3.86 kB[22m
+[2mdist/[22m[36massets/BitLockerPage-2X47_UhU.js            [39m[1m[2m 11.46 kB[22m[1m[22m[2m │ gzip:  4.11 kB[22m
+[2mdist/[22m[36massets/WebAppPage-BnPDdaqw.js               [39m[1m[2m 11.88 kB[22m[1m[22m[2m │ gzip:  3.97 kB[22m
+[2mdist/[22m[36massets/LoginPage-BJVjcwlb.js                [39m[1m[2m 12.11 kB[22m[1m[22m[2m │ gzip:  4.13 kB[22m
+[2mdist/[22m[36massets/LogRetention-DRVcRTcM.js             [39m[1m[2m 12.21 kB[22m[1m[22m[2m │ gzip:  3.97 kB[22m
+[2mdist/[22m[36massets/UsbPage-Cdqrq7BS.js                  [39m[1m[2m 12.40 kB[22m[1m[22m[2m │ gzip:  4.18 kB[22m
+[2mdist/[22m[36massets/ReconciliationPage-CrwhRyru.js       [39m[1m[2m 13.44 kB[22m[1m[22m[2m │ gzip:  4.66 kB[22m
+[2mdist/[22m[36massets/parts-CYYtMPnr.js                    [39m[1m[2m 13.55 kB[22m[1m[22m[2m │ gzip:  4.98 kB[22m
+[2mdist/[22m[36massets/OperationsDashboardPage-C0xFou-4.js  [39m[1m[2m 13.64 kB[22m[1m[22m[2m │ gzip:  4.82 kB[22m
+[2mdist/[22m[36massets/DirectoryPanel-787SV2nb.js           [39m[1m[2m 15.26 kB[22m[1m[22m[2m │ gzip:  5.05 kB[22m
+[2mdist/[22m[36massets/LicensingPage-B30sdtmA.js            [39m[1m[2m 15.89 kB[22m[1m[22m[2m │ gzip:  5.49 kB[22m
+[2mdist/[22m[36massets/AssetDashboardPage-Bk39pFgJ.js       [39m[1m[2m 17.10 kB[22m[1m[22m[2m │ gzip:  5.44 kB[22m
+[2mdist/[22m[36massets/WebAppsPage-b6Jb4WK5.js              [39m[1m[2m 17.87 kB[22m[1m[22m[2m │ gzip:  5.59 kB[22m
+[2mdist/[22m[36massets/ReportBuilder-C3ltoBjz.js            [39m[1m[2m 17.98 kB[22m[1m[22m[2m │ gzip:  5.70 kB[22m
+[2mdist/[22m[36massets/SettingsPage-DDnPDmVd.js             [39m[1m[2m 18.97 kB[22m[1m[22m[2m │ gzip:  6.28 kB[22m
+[2mdist/[22m[36massets/ExecutivePage-DArWIJq4.js            [39m[1m[2m 19.90 kB[22m[1m[22m[2m │ gzip:  6.67 kB[22m
+[2mdist/[22m[36massets/DeploymentDialogs-C2zhHUwz.js        [39m[1m[2m 20.22 kB[22m[1m[22m[2m │ gzip:  5.67 kB[22m
+[2mdist/[22m[36massets/AiToolsPage-DZFgnMcj.js              [39m[1m[2m 22.56 kB[22m[1m[22m[2m │ gzip:  7.13 kB[22m
+[2mdist/[22m[36massets/AssetsPage-DruDnMev.js               [39m[1m[2m 23.91 kB[22m[1m[22m[2m │ gzip:  8.11 kB[22m
+[2mdist/[22m[36massets/PrivilegePage-BQa1duvL.js            [39m[1m[2m 24.53 kB[22m[1m[22m[2m │ gzip:  6.91 kB[22m
+[2mdist/[22m[36massets/ScriptsPage-B1rp7Hf3.js              [39m[1m[2m 26.25 kB[22m[1m[22m[2m │ gzip:  7.88 kB[22m
+[2mdist/[22m[36massets/SecurityPage-BtXDg2CM.js             [39m[1m[2m 27.13 kB[22m[1m[22m[2m │ gzip:  8.32 kB[22m
+[2mdist/[22m[36massets/IntegrationsPage-BmNGswrv.js         [39m[1m[2m 32.50 kB[22m[1m[22m[2m │ gzip:  9.41 kB[22m
+[2mdist/[22m[36massets/BackupPage-mms8KJZo.js               [39m[1m[2m 34.70 kB[22m[1m[22m[2m │ gzip: 10.19 kB[22m
+[2mdist/[22m[36massets/AccessoriesPage-DJXbvVuk.js          [39m[1m[2m 36.22 kB[22m[1m[22m[2m │ gzip:  9.98 kB[22m
+[2mdist/[22m[36massets/DashboardPage-v2vuoo_b.js            [39m[1m[2m 39.80 kB[22m[1m[22m[2m │ gzip: 12.42 kB[22m
+[2mdist/[22m[36massets/UsersPage-wzuWYj9V.js                [39m[1m[2m 41.11 kB[22m[1m[22m[2m │ gzip: 11.65 kB[22m
+[2mdist/[22m[36massets/RemotePage-CbfmFRyZ.js               [39m[1m[2m 43.07 kB[22m[1m[22m[2m │ gzip: 13.13 kB[22m
+[2mdist/[22m[36massets/CloudPage-BhIqJPbH.js                [39m[1m[2m 45.97 kB[22m[1m[22m[2m │ gzip: 13.39 kB[22m
+[2mdist/[22m[36massets/AgentsPage-BYkgTTLa.js               [39m[1m[2m 47.48 kB[22m[1m[22m[2m │ gzip: 13.82 kB[22m
+[2mdist/[22m[36massets/NonItPage-BaOhxLA1.js                [39m[1m[2m 49.07 kB[22m[1m[22m[2m │ gzip: 14.87 kB[22m
+[2mdist/[22m[36massets/LifecyclePage-CYTrtf82.js            [39m[1m[2m 51.56 kB[22m[1m[22m[2m │ gzip: 13.85 kB[22m
+[2mdist/[22m[36massets/DeploymentPage-BuuwKSGf.js           [39m[1m[2m 56.99 kB[22m[1m[22m[2m │ gzip: 14.18 kB[22m
+[2mdist/[22m[36massets/DiscoveryPage-C-hN1UBV.js            [39m[1m[2m 58.97 kB[22m[1m[22m[2m │ gzip: 15.80 kB[22m
+[2mdist/[22m[36massets/NetworkPage-Dz8N3qcj.js              [39m[1m[2m 60.98 kB[22m[1m[22m[2m │ gzip: 18.04 kB[22m
+[2mdist/[22m[36massets/LifecyclePanel-Qkx_sT0o.js           [39m[1m[2m 61.36 kB[22m[1m[22m[2m │ gzip: 17.14 kB[22m
+[2mdist/[22m[36massets/AssetDetailPage-BapA9YXQ.js          [39m[1m[2m 63.54 kB[22m[1m[22m[2m │ gzip: 18.60 kB[22m
+[2mdist/[22m[36massets/VulnerabilitiesPage-BobwDU9M.js      [39m[1m[2m 72.14 kB[22m[1m[22m[2m │ gzip: 19.52 kB[22m
+[2mdist/[22m[36massets/PatchPage-CudCRzhW.js                [39m[1m[2m 76.20 kB[22m[1m[22m[2m │ gzip: 20.68 kB[22m
+[2mdist/[22m[36massets/LicensesPage-C50d4YYf.js             [39m[1m[2m108.56 kB[22m[1m[22m[2m │ gzip: 28.12 kB[22m
+[2mdist/[22m[36massets/index-CUbiq4JO.js                    [39m[1m[2m291.61 kB[22m[1m[22m[2m │ gzip: 92.44 kB[22m
+[32m✓ built in 2.53s[39m
+
+==== Backend: restore ====
+  Determining projects to restore...
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Domain\Zentriq.Domain.csproj (in 165 ms).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Application\Zentriq.Application.csproj (in 19 ms).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj (in 9.56 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj (in 11.05 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Setup\Zentriq.Setup.csproj (in 11.5 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Inventory\Zentriq.Inventory.csproj (in 14.45 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj (in 5.73 sec).
+  Restored D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj (in 6.1 sec).
+
+==== Backend: build ====
+  Zentriq.Inventory -> D:\a\zentriq\zentriq\backend\Zentriq.Inventory\bin\Release\netstandard2.0\Zentriq.Inventory.dll
+  Zentriq.Domain -> D:\a\zentriq\zentriq\backend\Zentriq.Domain\bin\Release\net10.0\Zentriq.Domain.dll
+  Zentriq.Application -> D:\a\zentriq\zentriq\backend\Zentriq.Application\bin\Release\net10.0\Zentriq.Application.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Backup\RemoteTargets.cs(180,39): warning CS8604: Possible null reference argument for parameter 'host' in 'ConnectionInfo.ConnectionInfo(string host, int port, string username, params AuthenticationMethod[] authenticationMethods)'. [D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj]
+  Zentriq.Infrastructure -> D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\bin\Release\net10.0\Zentriq.Infrastructure.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(189,26): warning CS0618: 'MD5AuthenticationProvider' is obsolete: 'MD5 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(193,22): warning CS0618: 'SHA1AuthenticationProvider' is obsolete: 'SHA-1 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(200,26): warning CS0618: 'DESPrivacyProvider' is obsolete: 'DES is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(201,27): warning CS0618: 'TripleDESPrivacyProvider' is obsolete: '3DES is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+  Zentriq.Worker -> D:\a\zentriq\zentriq\backend\Zentriq.Worker\bin\Release\net10.0\Zentriq.Worker.dll
+  Zentriq.Setup -> D:\a\zentriq\zentriq\backend\Zentriq.Setup\bin\Release\net10.0-windows\zentriqctl.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(415,118): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(403,117): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DashboardWidgetTests.cs(31,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DepartmentsAndChangesTests.cs(106,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\RemoteSupportTests.cs(76,9): warning xUnit2000: The literal or constant value MeshRights.QuickConsent should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Rights_consent_and_names' on type 'RemoteSupportTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+  Zentriq.Tests -> D:\a\zentriq\zentriq\backend\Zentriq.Tests\bin\Release\net10.0\Zentriq.Tests.dll
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Infrastructure\ApiTokenAuthentication.cs(19,25): warning CS0108: 'ApiTokenAuthenticationHandler.Scheme' hides inherited member 'AuthenticationHandler<AuthenticationSchemeOptions>.Scheme'. Use the new keyword if hiding was intended. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Endpoints\AgentEndpoints.cs(364,126): warning CS8604: Possible null reference argument for parameter 'platform' in 'Task AgentEndpoints.QueueAutoUpdateAsync(NpgsqlDataSource ds, IWebHostEnvironment env, Guid agentId, Guid assetId, string? version, int max, string platform, CancellationToken ct)'. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Endpoints\AgentEndpoints.cs(367,92): warning CS8604: Possible null reference argument for parameter 'platform' in 'Task AgentEndpoints.ReinstallRemoteAgentAsync(NpgsqlDataSource ds, RemoteSupportService remote, Guid agentId, Guid assetId, string platform, ILoggerFactory lf, CancellationToken ct)'. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+  Zentriq.Api -> D:\a\zentriq\zentriq\backend\Zentriq.Api\bin\Release\net10.0\Zentriq.Api.dll
+
+Build succeeded.
+
+D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Backup\RemoteTargets.cs(180,39): warning CS8604: Possible null reference argument for parameter 'host' in 'ConnectionInfo.ConnectionInfo(string host, int port, string username, params AuthenticationMethod[] authenticationMethods)'. [D:\a\zentriq\zentriq\backend\Zentriq.Infrastructure\Zentriq.Infrastructure.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(189,26): warning CS0618: 'MD5AuthenticationProvider' is obsolete: 'MD5 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(193,22): warning CS0618: 'SHA1AuthenticationProvider' is obsolete: 'SHA-1 is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(200,26): warning CS0618: 'DESPrivacyProvider' is obsolete: 'DES is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Worker\Agentless\SnmpCollector.cs(201,27): warning CS0618: 'TripleDESPrivacyProvider' is obsolete: '3DES is no longer secure. Please use a more secure provider.' [D:\a\zentriq\zentriq\backend\Zentriq.Worker\Zentriq.Worker.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(415,118): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\BackupTests.cs(403,117): warning CA1416: This call site is reachable on all platforms. 'DataProtectionBuilderExtensions.ProtectKeysWithDpapi(IDataProtectionBuilder, bool)' is only supported on: 'windows'. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DashboardWidgetTests.cs(31,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\DepartmentsAndChangesTests.cs(106,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Tests\RemoteSupportTests.cs(76,9): warning xUnit2000: The literal or constant value MeshRights.QuickConsent should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Rights_consent_and_names' on type 'RemoteSupportTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\a\zentriq\zentriq\backend\Zentriq.Tests\Zentriq.Tests.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Infrastructure\ApiTokenAuthentication.cs(19,25): warning CS0108: 'ApiTokenAuthenticationHandler.Scheme' hides inherited member 'AuthenticationHandler<AuthenticationSchemeOptions>.Scheme'. Use the new keyword if hiding was intended. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Endpoints\AgentEndpoints.cs(364,126): warning CS8604: Possible null reference argument for parameter 'platform' in 'Task AgentEndpoints.QueueAutoUpdateAsync(NpgsqlDataSource ds, IWebHostEnvironment env, Guid agentId, Guid assetId, string? version, int max, string platform, CancellationToken ct)'. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+D:\a\zentriq\zentriq\backend\Zentriq.Api\Endpoints\AgentEndpoints.cs(367,92): warning CS8604: Possible null reference argument for parameter 'platform' in 'Task AgentEndpoints.ReinstallRemoteAgentAsync(NpgsqlDataSource ds, RemoteSupportService remote, Guid agentId, Guid assetId, string platform, ILoggerFactory lf, CancellationToken ct)'. [D:\a\zentriq\zentriq\backend\Zentriq.Api\Zentriq.Api.csproj]
+    13 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:23.43
+
+==== Vulnerable package check ====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `Zentriq.Api` has no vulnerable packages given the current sources.
+The given project `Zentriq.Application` has no vulnerable packages given the current sources.
+The given project `Zentriq.Domain` has no vulnerable packages given the current sources.
+The given project `Zentriq.Infrastructure` has no vulnerable packages given the current sources.
+The given project `Zentriq.Inventory` has no vulnerable packages given the current sources.
+The given project `Zentriq.Setup` has no vulnerable packages given the current sources.
+The given project `Zentriq.Worker` has no vulnerable packages given the current sources.
+The given project `Zentriq.Tests` has no vulnerable packages given the current sources.
+
+Build succeeded: Zentriq 1.1.1

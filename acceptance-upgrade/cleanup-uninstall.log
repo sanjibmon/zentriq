@@ -1,0 +1,112 @@
+[168C:1A78][2027-01-02T14:34:48]i001: Burn x64 v5.0.2+aa65968c419420d32e3e1b647aea0082f5ca5b78, Windows v10.0 x64 (Build 20348: Service Pack 0), path: D:\a\zentriq\zentriq\artifacts\release-main\Zentriq-Setup-x64.exe
+[168C:1A78][2027-01-02T14:34:48]i000: Initializing string variable 'ZQ_ANSWERFILE' to value ''
+[168C:1A78][2027-01-02T14:34:48]i000: Initializing string variable 'ZQ_SECTIONS' to value ''
+[168C:1A78][2027-01-02T14:34:48]i009: Command Line: '/uninstall /quiet /norestart /log D:\a\_temp\acceptance-upgrade\cleanup-uninstall.log'
+[168C:1A78][2027-01-02T14:34:48]i000: Setting string variable 'WixBundleOriginalSource' to value 'D:\a\zentriq\zentriq\artifacts\release-main\Zentriq-Setup-x64.exe'
+[168C:1A78][2027-01-02T14:34:48]i000: Setting string variable 'WixBundleOriginalSourceFolder' to value 'D:\a\zentriq\zentriq\artifacts\release-main\'
+[168C:1A78][2027-01-02T14:34:48]i000: Setting string variable 'WixBundleLog' to value 'D:\a\_temp\acceptance-upgrade\cleanup-uninstall.log'
+[168C:1704][2027-01-02T14:34:49]i000: Setting version variable 'WixBundleFileVersion' to value '5.0.2.0'
+[168C:1704][2027-01-02T14:34:49]i000: Setting numeric variable 'WixStdBALanguageId' to value 1033
+[168C:1A78][2027-01-02T14:34:49]i100: Detect begin, 2 packages
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[168C:1A78][2027-01-02T14:34:49]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[168C:1A78][2027-01-02T14:34:49]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:34:49]i101: Detected package: ZentriqMsi, state: Present, cached: Yes, install registration state: Present, cache registration state: Present
+[168C:1704][2027-01-02T14:34:49]i052: Condition 'WindowsBuildNumber >= 14393' evaluates to true.
+[168C:1704][2027-01-02T14:34:49]i052: Condition 'VersionNT64' evaluates to true.
+[168C:1A78][2027-01-02T14:34:49]i199: Detect complete, result: 0x0, registration state: Full, cached: Yes, eligible for cleanup: No
+[168C:1A78][2027-01-02T14:34:49]i200: Plan begin, 2 packages, action: Install
+[168C:1A78][2027-01-02T14:34:49]w321: Skipping dependency registration on package with no dependency providers: VcRedistX64
+[168C:1A78][2027-01-02T14:34:49]i222: Planned rollback boundary: 'WixDefaultBoundary', vital: Yes, transaction: No (default: No)
+[168C:1A78][2027-01-02T14:34:49]i201: Planned package: VcRedistX64, state: Present, default requested: Present, ba requested: Present, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: Vital, uncache: No, dependency: None, expected install registration state: (permanent), expected cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:34:49]i201: Planned package: ZentriqMsi, state: Present, default requested: Present, ba requested: None, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: No, uncache: No, dependency: None, expected install registration state: Present, expected cache registration state: Present
+[168C:1A78][2027-01-02T14:34:49]i299: Plan complete, result: 0x0
+[168C:1704][2027-01-02T14:34:49]i052: Condition 'WixBundleAction = 2 OR WixBundleCommandLineAction = 1' evaluates to false.
+[168C:1A78][2027-01-02T14:34:49]i500: Shutting down, exit code: 0x0
+[168C:1704][2027-01-02T14:34:49]i000: The prerequisites were already installed. The bootstrapper application will be reloaded.
+[168C:1A78][2027-01-02T14:34:49]i006: Bootstrapper application requested to be reloaded.
+[168C:1A78][2027-01-02T14:34:49]i100: Detect begin, 2 packages
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[168C:1A78][2027-01-02T14:34:49]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[168C:1A78][2027-01-02T14:34:49]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:34:49]i101: Detected package: ZentriqMsi, state: Present, cached: Yes, install registration state: Present, cache registration state: Present
+[168C:191C][2027-01-02T14:34:49]i052: Condition 'WindowsBuildNumber >= 14393' evaluates to true.
+[168C:191C][2027-01-02T14:34:49]i052: Condition 'VersionNT64' evaluates to true.
+[168C:1A78][2027-01-02T14:34:49]i199: Detect complete, result: 0x0, registration state: Full, cached: Yes, eligible for cleanup: No
+[168C:1A78][2027-01-02T14:34:49]i200: Plan begin, 2 packages, action: Uninstall
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'WixBundleRollbackLog_ZentriqMsi' to value 'D:\a\_temp\acceptance-upgrade\cleanup-uninstall_000_ZentriqMsi_rollback.log'
+[168C:1A78][2027-01-02T14:34:49]i000: Setting string variable 'WixBundleLog_ZentriqMsi' to value 'D:\a\_temp\acceptance-upgrade\cleanup-uninstall_000_ZentriqMsi.log'
+[168C:1A78][2027-01-02T14:34:49]w321: Skipping dependency registration on package with no dependency providers: VcRedistX64
+[168C:1A78][2027-01-02T14:34:49]i222: Planned rollback boundary: 'WixDefaultBoundary', vital: Yes, transaction: No (default: No)
+[168C:1A78][2027-01-02T14:34:49]i201: Planned package: ZentriqMsi, state: Present, default requested: Absent, ba requested: Absent, execute: Uninstall, rollback: Install, default cache strategy: Keep, ba requested strategy: Keep, cache: NonVital, uncache: Yes, dependency: Unregister, expected install registration state: Absent, expected cache registration state: Absent
+[168C:1A78][2027-01-02T14:34:49]i201: Planned package: VcRedistX64, state: Present, default requested: Absent, ba requested: None, execute: None, rollback: None, default cache strategy: Keep, ba requested strategy: Keep, cache: No, uncache: No, dependency: None, expected install registration state: (permanent), expected cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:34:49]i299: Plan complete, result: 0x0
+[168C:1A78][2027-01-02T14:34:49]i300: Apply begin
+[168C:1A78][2027-01-02T14:34:49]i010: Launching elevated engine process.
+[168C:1A78][2027-01-02T14:34:49]i011: Launched elevated engine process.
+[168C:1A78][2027-01-02T14:34:49]i012: Connected to elevated engine.
+[0E6C:0C5C][2027-01-02T14:34:49]i358: Pausing automatic updates.
+[0E6C:0C5C][2027-01-02T14:34:49]i359: Paused automatic updates.
+[0E6C:0C5C][2027-01-02T14:34:49]i360: Creating a system restore point.
+[0E6C:0C5C][2027-01-02T14:34:49]i362: System restore disabled, system restore point not created.
+[0E6C:0C5C][2027-01-02T14:34:49]i370: Session begin, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, options: 0x3, disable resume: No
+[0E6C:0C5C][2027-01-02T14:34:50]i000: Caching bundle from: 'C:\Windows\TEMP\{BBEC934C-E6DD-43FA-9C02-2DE6107B70C9}\.be\Zentriq-Setup-x64.exe' to: 'C:\ProgramData\Package Cache\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}\Zentriq-Setup-x64.exe'
+[0E6C:0C5C][2027-01-02T14:34:50]i320: Registering bundle dependency provider: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, version: 1.1.1.189
+[0E6C:0C5C][2027-01-02T14:34:50]i371: Updating session, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, resume: Active, restart initiated: No, disable resume: No
+[0E6C:0D48][2027-01-02T14:34:50]i304: Verified existing payload: ZentriqMsi at path: C:\ProgramData\Package Cache\{0FA22555-AA6A-410B-B29B-A3858D8DF46D}v1.1.1.189\Zentriq.msi.
+[0E6C:0D48][2027-01-02T14:34:51]i304: Verified existing payload: PostgresInstaller at path: C:\ProgramData\Package Cache\{0FA22555-AA6A-410B-B29B-A3858D8DF46D}v1.1.1.189\prereqs\postgresql-17.11-1-windows-x64.exe.
+[0E6C:0C5C][2027-01-02T14:34:51]i326: Removed dependency: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC} on package provider: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}_v1.1.1.189, package ZentriqMsi
+[0E6C:0C5C][2027-01-02T14:34:51]i329: Removed package dependency provider: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}_v1.1.1.189, package: ZentriqMsi
+[0E6C:0C5C][2027-01-02T14:34:51]i301: Applying execute package: ZentriqMsi, action: Uninstall, path: (null), arguments: ' ZQ_FROM_BUNDLE="1" ZQ_ANSWERFILE="" ZQ_SECTIONS="" ARPSYSTEMCOMPONENT="1" MSIFASTINSTALL="7" REBOOT=ReallySuppress IGNOREDEPENDENCIES=ALL'
+[168C:1A78][2027-01-02T14:35:13]i319: Applied execute package: ZentriqMsi, result: 0x0, restart: None
+[0E6C:0C5C][2027-01-02T14:35:13]i351: Removing cached package: ZentriqMsi, from path: C:\ProgramData\Package Cache\{0FA22555-AA6A-410B-B29B-A3858D8DF46D}v1.1.1.189\
+[168C:1A78][2027-01-02T14:35:13]i373: Calculating whether to keep registration
+[168C:1A78][2027-01-02T14:35:13]i374:   package: VcRedistX64, install registration state: (permanent), cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:35:13]i374:   package: ZentriqMsi, install registration state: Absent, cache registration state: Absent
+[168C:1A78][2027-01-02T14:35:13]i372: Session end, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, resume: None, restart: None, disable resume: No, default registration: None, ba requested registration: None
+[0E6C:0C5C][2027-01-02T14:35:13]i330: Removed bundle dependency provider: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}
+[0E6C:0C5C][2027-01-02T14:35:13]i326: Removed dependency: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC} on package provider: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}_v1.1.1.189, package ZentriqMsi
+[0E6C:0C5C][2027-01-02T14:35:13]i329: Removed package dependency provider: {0FA22555-AA6A-410B-B29B-A3858D8DF46D}_v1.1.1.189, package: ZentriqMsi
+[0E6C:0C5C][2027-01-02T14:35:13]i352: Removing cached bundle: {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, from path: C:\ProgramData\Package Cache\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}\
+[0E6C:0C5C][2027-01-02T14:35:13]i371: Updating session, registration key: SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8428CBE7-969B-4B0F-8D40-4EBE313B23DC}, resume: None, restart initiated: No, disable resume: No
+[0E6C:0C5C][2027-01-02T14:35:13]i420: Resuming automatic updates.
+[0E6C:0C5C][2027-01-02T14:35:13]i421: Resumed automatic updates.
+[168C:1A78][2027-01-02T14:35:13]i399: Apply complete, result: 0x0, restart: None, ba requested restart:  No
+[168C:1A78][2027-01-02T14:35:13]i100: Detect begin, 2 packages
+[168C:1A78][2027-01-02T14:35:13]i000: Setting string variable 'VcRuntimeInstalled' to value '1'
+[168C:1A78][2027-01-02T14:35:13]i000: Setting string variable 'VcRuntimeBld' to value '37029'
+[168C:1A78][2027-01-02T14:35:13]i052: Condition 'VcRuntimeInstalled = 1 AND VcRuntimeBld >= 35211' evaluates to true.
+[168C:1A78][2027-01-02T14:35:13]i101: Detected package: VcRedistX64, state: Present, cached: No, install registration state: (permanent), cache registration state: (permanent)
+[168C:1A78][2027-01-02T14:35:13]i101: Detected package: ZentriqMsi, state: Absent, cached: No, install registration state: Absent, cache registration state: Absent
+[168C:1A78][2027-01-02T14:35:13]i199: Detect complete, result: 0x0, registration state: None, cached: No, eligible for cleanup: No
+[168C:1A78][2027-01-02T14:35:13]i500: Shutting down, exit code: 0x0
+[168C:1A78][2027-01-02T14:35:13]i502: Cleanup begin.
+[168C:1A78][2027-01-02T14:35:13]i599: Cleanup complete, result: 0x0
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: RebootPending = 1
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: VcRuntimeBld = 37029
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: VcRuntimeInstalled = 1
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: VersionNT64 = 10.0.0.0
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WindowsBuildNumber = 20348
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleAction = 0
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleCommandLineAction = 4
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleElevated = 1
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleFileVersion = 5.0.2.0
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleInProgressName = 
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleInstalled = 0
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleLog = D:\a\_temp\acceptance-upgrade\cleanup-uninstall.log
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleLog_ZentriqMsi = D:\a\_temp\acceptance-upgrade\cleanup-uninstall_000_ZentriqMsi.log
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleManufacturer = Zentriq
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleName = Zentriq
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleOriginalSource = D:\a\zentriq\zentriq\artifacts\release-main\Zentriq-Setup-x64.exe
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleOriginalSourceFolder = D:\a\zentriq\zentriq\artifacts\release-main\
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleProviderKey = {8428CBE7-969B-4B0F-8D40-4EBE313B23DC}
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleRollbackLog_ZentriqMsi = D:\a\_temp\acceptance-upgrade\cleanup-uninstall_000_ZentriqMsi_rollback.log
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleTag = 
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleUILevel = 2
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixBundleVersion = 1.1.1.189
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: WixStdBALanguageId = 1033
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: ZQ_ANSWERFILE = 
+[168C:1A78][2027-01-02T14:35:13]i410: Variable: ZQ_SECTIONS = 
+[168C:1A78][2027-01-02T14:35:13]i007: Exit code: 0x0, restarting: No

@@ -1,0 +1,2 @@
+﻿2027-01-02T15:38:59.1268812Z INFO Backup zentriq-runnervm4wwbs-20270102-153857-manual.zbak decrypted and readable: version 1.1.1, created 2027-01-02 15:38:58Z, password protected, 30 item(s) (database, configuration, certificates, MFA keys, remote support), 1867 TOC lines.
+2027-01-02T15:38:59.1388564Z INFO Backup verification PASSED.

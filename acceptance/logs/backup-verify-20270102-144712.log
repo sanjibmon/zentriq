@@ -1,0 +1,9 @@
+﻿2027-01-02T14:47:12.9908013Z INFO Backup zentriq-runnervm4wwbs-20270102-144712-ci.zbak decrypted and readable: version 1.1.1, created 2027-01-02 14:47:12Z, 30 item(s) (database, configuration, certificates, MFA keys, remote support), 1867 TOC lines.
+2027-01-02T14:47:18.2538060Z INFO   restored zentriq.schema_migrations: 61 row(s)
+2027-01-02T14:47:18.2560498Z INFO   restored zentriq.install_state: 1 row(s)
+2027-01-02T14:47:18.2568218Z INFO   restored zentriq.users: 1 row(s)
+2027-01-02T14:47:18.2584973Z INFO   restored zentriq.assets: 0 row(s)
+2027-01-02T14:47:18.2590358Z INFO   restored zentriq.audit_events: 3 row(s)
+2027-01-02T14:47:18.2616667Z INFO   restored zentriq.trial: 1 row(s)
+2027-01-02T14:47:18.2617046Z INFO Deep restore validation PASSED.
+2027-01-02T14:47:20.1950598Z INFO Backup verification PASSED.

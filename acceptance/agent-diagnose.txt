@@ -1,0 +1,36 @@
+Zentriq Agent 1.1.1.189 on runnervm4wwbs — diagnosis 2027-01-02 20:17
+
+Service
+  [ OK ] ZentriqAgent service is running
+
+Enrollment
+  [ OK ] enrolled (agent ID f6fa2e37-29c8-45c3-b875-705bcedccda0)
+  [ OK ] certificate valid until 2028-01-02
+  [info] last check-in: 2027-01-02 20:17, last inventory: 2027-01-02 20:17
+
+Network
+  https://localhost:8444
+  [ OK ]     localhost → ::1, 127.0.0.1
+  [ OK ]     port 8444 reachable (5 ms)
+  [ OK ]     server key matches the pinned Zentriq server key
+  https://runnervm4wwbs:8444
+  [ OK ]     runnervm4wwbs → fe80::c31f:e6cd:ea5f:f0f3%14, fe80::5306:2749:557e:ebee%10, 10.1.0.71, 172.23.176.1
+  [ OK ]     port 8444 reachable (0 ms)
+  [ OK ]     server key matches the pinned Zentriq server key
+  https://10.1.0.71:8444
+  [ OK ]     10.1.0.71 → 10.1.0.71
+  [ OK ]     port 8444 reachable (0 ms)
+  [ OK ]     server key matches the pinned Zentriq server key
+  https://172.23.176.1:8444
+  [ OK ]     172.23.176.1 → 172.23.176.1
+  [ OK ]     port 8444 reachable (0 ms)
+  [ OK ]     server key matches the pinned Zentriq server key
+
+Tamper protection
+off
+
+Check-in
+Checked in.
+
+No problem found. The device should show as online in the Zentriq console.
+

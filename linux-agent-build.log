@@ -1,0 +1,40 @@
+== linux-x64
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+== linux-arm64
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+total 179112
+drwxr-xr-x 2 runner runner     4096 Jan  2 13:56 .
+drwxr-xr-x 3 runner runner     4096 Jan  2 13:54 ..
+-rw-r--r-- 1 runner runner      576 Jan  2 13:56 SHA256SUMS
+-rw-r--r-- 1 runner runner     4107 Jan  2 13:56 install.sh
+-rw-r--r-- 1 runner runner       10 Jan  2 13:56 version
+-rw-r--r-- 1 runner runner 29091912 Jan  2 13:56 zentriq-agent-linux-arm64.deb
+-rw-r--r-- 1 runner runner 29104216 Jan  2 13:56 zentriq-agent-linux-arm64.rpm
+-rw-r--r-- 1 runner runner 30534399 Jan  2 13:56 zentriq-agent-linux-arm64.tar.gz
+-rw-r--r-- 1 runner runner 31140912 Jan  2 13:55 zentriq-agent-linux-x64.deb
+-rw-r--r-- 1 runner runner 31141052 Jan  2 13:55 zentriq-agent-linux-x64.rpm
+-rw-r--r-- 1 runner runner 32364073 Jan  2 13:55 zentriq-agent-linux-x64.tar.gz
+== linux-x64
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+== linux-arm64
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(109,26): warning CS8619: Nullability of reference types in value of type '(bool, string?, string Output)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Actions.cs(110,11): warning CS8619: Nullability of reference types in value of type '(bool, string?, string)' doesn't match target type '(bool, string, string)'. [/home/runner/work/zentriq/zentriq/agent/Zentriq.Agent.Linux/Zentriq.Agent.Linux.csproj]
+warning: absolute symlink: /usr/bin/zentriq-agent -> /opt/zentriq-agent/zentriq-agent
+total 179104
+drwxr-xr-x 2 runner runner     4096 Jan  2 13:57 .
+drwxr-xr-x 4 runner runner     4096 Jan  2 13:56 ..
+-rw-r--r-- 1 runner runner      576 Jan  2 13:57 SHA256SUMS
+-rw-r--r-- 1 runner runner     4107 Jan  2 13:57 install.sh
+-rw-r--r-- 1 runner runner       10 Jan  2 13:57 version
+-rw-r--r-- 1 runner runner 29092916 Jan  2 13:57 zentriq-agent-linux-arm64.deb
+-rw-r--r-- 1 runner runner 29104220 Jan  2 13:57 zentriq-agent-linux-arm64.rpm
+-rw-r--r-- 1 runner runner 30534384 Jan  2 13:57 zentriq-agent-linux-arm64.tar.gz
+-rw-r--r-- 1 runner runner 31129856 Jan  2 13:56 zentriq-agent-linux-x64.deb
+-rw-r--r-- 1 runner runner 31141088 Jan  2 13:56 zentriq-agent-linux-x64.rpm
+-rw-r--r-- 1 runner runner 32364067 Jan  2 13:56 zentriq-agent-linux-x64.tar.gz
