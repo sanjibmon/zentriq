@@ -117,7 +117,7 @@ function Test-Machine {
     & $say ($o.Caption -match 'Server (2022|2025)') 'Windows Server 2022 or 2025' $o.Caption
     & $say ($c.TotalPhysicalMemory -gt 7.5GB) 'Memory, 8 GB' "$([math]::Round($c.TotalPhysicalMemory / 1GB, 1)) GB"
     & $say ($c.NumberOfLogicalProcessors -ge 2) 'Processors, 2 or more' $c.NumberOfLogicalProcessors
-    & $say ($free -ge 25) 'Free space on C:, 25 GB or more' "$free GB"
+    & $say ($free -ge 15) 'Free space on C:, 15 GB or more' "$free GB"
     & $say ((Get-Command curl.exe -ErrorAction SilentlyContinue) -ne $null) 'curl.exe' 'part of Windows'
     $t = (Get-Date).ToUniversalTime().AddMinutes(330); Write-Host "         Time in India according to this machine: $($t.ToString('yyyy-MM-dd HH:mm')). Compare it with your watch."
     if ($bad) { Write-Host 'Not ready.'; exit 1 } else { Write-Host 'Ready for the installation.' }

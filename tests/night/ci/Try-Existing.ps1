@@ -24,7 +24,7 @@ function Sql([string[]] $a) { $env:PGCLIENTENCODING = 'UTF8'; $env:PGOPTIONS = '
 function Services($on) { $s = 'ZentriqApi', 'ZentriqWorker'; if ($on) { Start-Service $s } else { Stop-Service $s -Force } }
 function Prints { $r = @{}; foreach ($l in Sql @('-f', "$w\prints.sql")) { $p = $l -split '\|'; if ($p.Count -eq 3) { $r[$p[0]] = $p } }; $r }
 # Tables that a running server changes by itself.
-$moving = '^(schema_migrations|jobs|job_.*|audit_events|notifications|worker_.*|system_settings|installation_history|install_state|backup_.*|user_sessions|sessions|login_.*|users|license_.*|usage_.*|kpi_.*|trial|vuln_feed_status|data_protection_keys)$'
+$moving = '^(schema_migrations|jobs|job_.*|audit_events|notifications|worker_.*|system_settings|installation_history|install_state|backup_.*|user_sessions|sessions|login_.*|users|license_.*|usage_.*|kpi_.*|trial|vuln_feed_status|int_detector_state|data_protection_keys)$'
 function Compare-Prints($what, $a, $b) {
     $diff = @($a.Keys | Sort-Object | Where-Object { -not $b.ContainsKey($_) -or $b[$_][1] -ne $a[$_][1] -or $b[$_][2] -ne $a[$_][2] })
     foreach ($d in $diff) { Write-Host "  different: $d, rows $($a[$d][1]) -> $(if ($b.ContainsKey($d)) { $b[$d][1] } else { 'missing' })" }

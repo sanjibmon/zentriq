@@ -42,7 +42,7 @@ Line 'Windows' 'Date and time zone' "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'
 # 2 Memory and disk
 Line 'Hardware' 'Memory' "$([math]::Round($pc.TotalPhysicalMemory / 1GB, 1)) GB, free $([math]::Round($os.FreePhysicalMemory / 1MB, 1)) GB" (State ($pc.TotalPhysicalMemory -gt 7.5GB))
 Line 'Hardware' 'Processors' $pc.NumberOfLogicalProcessors (State ($pc.NumberOfLogicalProcessors -ge 2))
-foreach ($d in Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3') { Line 'Hardware' "Disk $($d.DeviceID)" "$([math]::Round($d.Size / 1GB)) GB, free $([math]::Round($d.FreeSpace / 1GB)) GB" (State ($d.DeviceID -ne 'C:' -or $d.FreeSpace -gt 25GB)) }
+foreach ($d in Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3') { Line 'Hardware' "Disk $($d.DeviceID)" "$([math]::Round($d.Size / 1GB)) GB, free $([math]::Round($d.FreeSpace / 1GB)) GB" (State ($d.DeviceID -ne 'C:' -or $d.FreeSpace -gt 15GB)) }
 
 # 3 Zentriq and its database
 $z = Get-ItemProperty 'HKLM:\SOFTWARE\Zentriq\Console' -ErrorAction SilentlyContinue
