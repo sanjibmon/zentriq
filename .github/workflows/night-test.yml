@@ -13,7 +13,7 @@ on:
     paths: ['tests/night/run.json']
   workflow_dispatch:
     inputs:
-      mode: { type: choice, options: [rehearse, night, installer], default: night }
+      mode: { type: choice, options: [rehearse, unattended, night, installer], default: night }
       night: { description: Number of the night, default: '1' }
       scenario: { type: choice, options: [undisturbed, dbstop, failing], default: undisturbed }
 
@@ -48,7 +48,7 @@ jobs:
           if ($env:MODE) { $r = [pscustomobject]@{ mode = $env:MODE; night = $env:NIGHT; scenario = $env:SCENARIO } }
           # The last commit that changed the product: every night tests the same installer.
           $code = git log -1 --format=%H -- backend agent frontend database installer deployment package-windows.ps1 build.ps1 global.json
-          $plan = if ($r.mode -eq 'rehearse') { @('undisturbed', 'dbstop', 'failing', 'late', 'missed') } elseif ($r.mode -eq 'night') { @($r.scenario) } else { @() }
+          $plan = if ($r.mode -eq 'rehearse') { @('undisturbed', 'dbstop', 'failing', 'late', 'missed', 'unattended') } elseif ($r.mode -eq 'unattended') { @('unattended') } elseif ($r.mode -eq 'night') { @($r.scenario) } else { @() }
           "code=$code", "mode=$($r.mode)", "night=$($r.night)", "plan=$(ConvertTo-Json @($plan) -Compress)" | Out-File $env:GITHUB_OUTPUT -Append
           "Code $code, $($r.mode) $($r.night) $($plan -join ', ')"
       - uses: actions/cache@v4
@@ -127,9 +127,30 @@ jobs:
             Remove-Item $_.'Data Directory' -Recurse -Force -ErrorAction SilentlyContinue }
           if (Get-Service postgresql-x64-17 -ErrorAction SilentlyContinue) { sc.exe delete postgresql-x64-17 }
       - name: Install the test build
+        if: matrix.scenario != 'unattended'
         shell: powershell
         run: ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe
+      # As in the virtual machine: the scheduled task does everything as SYSTEM. Instead of a restart of Windows, which is not
+      # possible here, the task is stopped in the middle of a wait and has to go on by itself.
+      - name: Unattended, as in the virtual machine
+        if: matrix.scenario == 'unattended'
+        shell: powershell
+        run: |
+          ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe -Nights 3 -Rehearsal -CopyTo C:\copied
+          $root = 'C:\ZentriqNightTest'
+          $end = (Get-Date).AddMinutes(110); $stopped = $false
+          while (-not (Test-Path "$root\state\done-1-retention") -and (Get-Date) -lt $end) {
+            if (-not $stopped -and (Test-Path "$root\state\done-1-recorded")) { Start-Sleep 30; Stop-ScheduledTask 'Zentriq night test'; $stopped = $true; 'Task stopped' }
+            Start-Sleep 5
+          }
+          Start-Sleep 420
+          powershell -NoProfile -ExecutionPolicy Bypass -File $root\NightTest.ps1 report -CopyTo C:\copied
+          Get-Content $root\night.log
+          Get-ChildItem C:\copied | Format-Table Name, Length
+          Get-ScheduledTask 'Zentriq night test' | Select-Object TaskName, State, @{ n = 'User'; e = { $_.Principal.UserId } } | Format-List
+          if (-not $stopped -or -not (Select-String "$root\results.tsv" -Pattern 'The deletion is in the audit log' -Quiet) -or (Select-String "$root\results.tsv" -Pattern "`tFAILED`t" -Quiet)) { exit 1 }
       - name: The night
+        if: matrix.scenario != 'unattended'
         shell: powershell
         run: |
           $a = @{ Night = [int]$env:NIGHT; Scenario = $env:SCENARIO; Export = "$PWD\night-db-new" }

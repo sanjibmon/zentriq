@@ -479,12 +479,14 @@ function Invoke-Night([string] $Kind) {
 }
 
 $script:unattended = $Command -eq 'drive'
+if ($script:unattended -and (Get-Mark 'rehearsal')) { $Rehearsal = [switch]$true }
 switch ($Command) {
     'install' {
         Install; Add-InventedDevices; Set-Mark 'logs-from' (Now)
         if ($Nights) {
+            if ($Rehearsal) { Set-RehearsalZone; Set-Mark 'rehearsal' }
             Set-Night; Set-Mark 'nights' $Nights; Set-Mark 'night' 1; if ($CopyTo) { Set-Mark 'copy-to' $CopyTo }
-            if ([long](Get-Mark 'midnight') - (Now) -lt 2400) { Say 'Less than 40 minutes to midnight: the first night is the next one.'; Set-Mark 'midnight' ([long](Get-Mark 'midnight') + 86400); Set-Mark 'day' (Sql "SELECT '$(Get-Mark 'day')'::date + 1") }
+            if ([long](Get-Mark 'midnight') - (Now) -lt 2400 -and -not $Rehearsal) { Say 'Less than 40 minutes to midnight: the first night is the next one.'; Set-Mark 'midnight' ([long](Get-Mark 'midnight') + 86400); Set-Mark 'day' (Sql "SELECT '$(Get-Mark 'day')'::date + 1") }
             Copy-Item $PSCommandPath "$root\NightTest.ps1" -Force
             $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File $root\NightTest.ps1 drive"
             $t = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)))
