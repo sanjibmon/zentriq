@@ -31,7 +31,7 @@ Times are India time. **Start the installation before 23:00.** The nights count 
    | --- | --- |
    | Guest operating system installation | *I will install the operating system later* |
    | Guest operating system | *Microsoft Windows*, *Windows Server 2025* |
-   | Name and location | `Zentriq-NightTest`, folder **`E:\\Zentriq-NightTest`** |
+   | Name and location | `Zentriq-NightTest`, folder **`E:\Zentriq-NightTest`** |
    | Firmware | *UEFI* |
    | Processors, memory | 2 or more, **8192 MB** |
    | Network | **NAT** |
