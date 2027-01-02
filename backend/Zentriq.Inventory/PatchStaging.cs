@@ -183,4 +183,53 @@ public static class PatchStaging
         0x80070005 => (false, false, false, "Access denied (0x80070005)."),
         _ => (false, false, false, $"DISM failed (0x{unchecked((uint)exitCode):X8})."),
     };
+
+    // ---- .msu files -----------------------------------------------------------------------------------------------
+    // Measured on Windows Server 2022 and 2025, 2027-01-02 (tests/patch-staging): DISM of 2022 refuses every .msu file on a
+    // running system; DISM of 2025 answers 0 for an .msu file that does not fit. wusa.exe tells the cases apart on both.
+
+    /// <summary>Whether DISM can install this file on a running Windows: .cab always, .msu from build 26100.</summary>
+    public static bool DismInstalls(int build, string file) => !IsMsu(file) || build >= 26100;
+
+    public static bool IsMsu(string file) => file.EndsWith(".msu", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What an exit code of the Windows Update Standalone Installer (wusa.exe) means.</summary>
+    public static (bool Ok, bool Reboot, bool NotApplicable, string Message) WusaOutcome(int exitCode) => unchecked((uint)exitCode) switch
+    {
+        0 => (true, false, false, "Installed."),
+        3010 or 0x00240005 => (true, true, false, "Installed; the device needs a restart to finish."),
+        1641 => (true, true, false, "Installed; a restart was started."),
+        0x00240006 => (true, false, false, "Already installed."),
+        0x80240017 => (false, false, true, "Not applicable to this device (0x80240017); nothing was installed."),
+        0x80070422 => (false, false, false, "The Windows Update service is disabled on this device (0x80070422)."),
+        _ => (false, false, false, $"The Windows Update Standalone Installer failed (0x{unchecked((uint)exitCode):X8})."),
+    };
+
+    private static readonly Regex KbInName = new(@"kb(\d{6,8})", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static int Kb(string file)
+    {
+        var m = KbInName.Match(file ?? "");
+        return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+    }
+
+    /// <summary>Older KB first: a checkpoint comes before the cumulative update that needs it.</summary>
+    public static List<string> InstallOrder(IEnumerable<string> files) => files.OrderBy(f => Kb(System.IO.Path.GetFileName(f))).ToList();
+
+    /// <summary>
+    /// The result of an update from the results of its files. An error fails it. Files for different .NET Framework versions
+    /// ("-ndp48", "-ndp481"): one that fits is enough. Otherwise a sequence of checkpoints and the update itself: the newest decides.
+    /// </summary>
+    public static (bool Ok, bool Reboot, bool NotApplicable, string Message) Decide(IReadOnlyList<(string File, (bool Ok, bool Reboot, bool NotApplicable, string Message) Outcome)> files)
+    {
+        var reboot = files.Any(f => f.Outcome.Reboot);
+        foreach (var f in files)
+            if (!f.Outcome.Ok && !f.Outcome.NotApplicable) return (false, reboot, false, files.Count == 1 ? f.Outcome.Message : f.File + ": " + f.Outcome.Message);
+        var variants = files.Any(f => f.File.IndexOf("-ndp", StringComparison.OrdinalIgnoreCase) >= 0);
+        var decides = variants && files.Any(f => f.Outcome.Ok)
+            ? files.Where(f => f.Outcome.Ok).OrderByDescending(f => f.Outcome.Reboot).ThenBy(f => f.Outcome.Message == "Already installed.").First()
+            : files.OrderBy(f => Kb(f.File)).Last();
+        var o = decides.Outcome;
+        return (o.Ok, reboot, o.NotApplicable, o.Ok && reboot && !o.Reboot ? "Installed; the device needs a restart to finish." : o.Message);
+    }
 }

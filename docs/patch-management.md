@@ -121,9 +121,12 @@ Microsoft (catalog / Windows Update) ──once──▶ STAGING SERVER: downloa
   installs nothing while the staging server is not ready.
 * Devices download from the staging server over **HTTPS** with its own certificate (self-signed RSA 3072, key pin sent
   by the Zentriq server) and a **ticket** the Zentriq server issues for that device (HMAC-SHA256, 8 days). The device
-  checks the file's **SHA-256** against the tested file, then installs it with **DISM** (`/Online /Add-Package`; several
-  files of one update from one folder, in order). Exit codes are explained (3010 restart, 0x800F081E not applicable,
-  0x800F0823 newer servicing stack needed …).
+  checks the file's **SHA-256** against the tested file, then installs it. `.cab` files: **DISM** (`/Online /Add-Package`). `.msu` files: DISM on Windows 11
+  24H2, Windows Server 2025 and later (several files of one update, such as checkpoint cumulative updates, are applied in
+  order), and the result is **confirmed by the Windows Update Standalone Installer** (`wusa.exe`), because DISM there
+  reports success also for an update that does not fit. Older Windows versions: `wusa.exe`, because their DISM cannot
+  install `.msu` files on a running system; the *Windows Update* service must not be disabled. An update that does not fit
+  fails with *Not applicable to this device*.
 * Linux packages go through their own staging server from build 160 (below). winget applications through the staging
   server follow in a later build.
 

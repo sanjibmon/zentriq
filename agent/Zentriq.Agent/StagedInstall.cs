@@ -14,8 +14,8 @@ namespace Zentriq.Agent;
 /// <summary>
 /// Installs Windows updates from the patch staging server (build 152): each file is downloaded from the staging server
 /// (HTTPS, its key pin from the Zentriq server, a download ticket for this device), its SHA-256 must be the one of the
-/// file that was scanned and tested, and the update is installed with DISM (several files of one update, such as
-/// checkpoint cumulative updates, from one folder so DISM applies them in order).
+/// file that was scanned and tested. .cab files are installed with DISM; .msu files with DISM from Windows build 26100 on
+/// (several files of one update from one folder, so DISM applies them in order), confirmed by wusa.exe; before, with wusa.exe.
 /// </summary>
 internal static class Staged
 {
@@ -73,20 +73,56 @@ internal static class Staged
                     }
                 }
                 if (problem is not null) { results.Add(Result(id, false, false, problem)); continue; }
-                var target = paths.Count == 1 ? paths[0] : dir;
-                var dism = Path.Combine(Environment.SystemDirectory, "dism.exe");
-                Log.Info($"Patch management: installing {Path.GetFileName(target)} with DISM.");
-                var r = ScriptRunner.Start(dism, $"/Online /Add-Package /PackagePath:\"{target}\" /Quiet /NoRestart", dir, TimeSpan.FromHours(3), Encoding.Default, ct);
-                if (r.TimedOut) { results.Add(Result(id, false, false, "DISM did not finish within 3 hours.")); continue; }
-                var (ok, rb, notApplicable, message) = PatchStaging.DismOutcome(r.ExitCode);
-                if (!ok && !notApplicable) message += " " + Detail(r.Stdout);
-                Log.Info($"Patch management: DISM exit code {r.ExitCode}: {message}");
+                var (ok, rb, notApplicable, message) = InstallFiles(paths, dir, ct);
+                if (notApplicable) Log.Warn($"Patch management: {id}: {message}");
                 reboot |= rb;
                 results.Add(Result(id, ok, rb, (ok ? "From the staging server: " : "") + message));
             }
         }
         finally { try { Directory.Delete(folder, true); } catch (Exception) { } }
         return (results, reboot);
+    }
+
+    private static (bool Ok, bool Reboot, bool NotApplicable, string Message) InstallFiles(List<string> paths, string dir, CancellationToken ct)
+    {
+        var build = WindowsBuild();
+        var ordered = PatchStaging.InstallOrder(paths);
+        if (!ordered.All(f => PatchStaging.DismInstalls(build, f)))
+            return PatchStaging.Decide(ordered.Select(f => (Path.GetFileName(f), PatchStaging.IsMsu(f) ? Wusa(f, dir, ct) : Dism(f, dir, ct))).ToList());
+        var r = Dism(ordered.Count == 1 ? ordered[0] : dir, dir, ct);
+        // Exit code 0 of DISM proves nothing for .msu files: also an update that does not fit gets it. Ask Windows about each file.
+        if (!r.Ok || r.Reboot || !ordered.All(PatchStaging.IsMsu)) return r;
+        var (ok, reboot, notApplicable, message) = PatchStaging.Decide(ordered.Select(f => (Path.GetFileName(f), Wusa(f, dir, ct))).ToList());
+        return ok ? (true, reboot, false, reboot ? message : r.Message)
+            : (false, reboot, notApplicable, notApplicable ? message : "DISM reported success, but the installation could not be confirmed. " + message);
+    }
+
+    private static (bool Ok, bool Reboot, bool NotApplicable, string Message) Dism(string target, string dir, CancellationToken ct)
+    {
+        Log.Info($"Patch management: installing {Path.GetFileName(target)} with DISM.");
+        var r = ScriptRunner.Start(Path.Combine(Environment.SystemDirectory, "dism.exe"), $"/Online /Add-Package /PackagePath:\"{target}\" /Quiet /NoRestart", dir, TimeSpan.FromHours(3), Encoding.Default, ct);
+        if (r.TimedOut) return (false, false, false, "DISM did not finish within 3 hours.");
+        var o = PatchStaging.DismOutcome(r.ExitCode);
+        if (!o.Ok && !o.NotApplicable) o.Message += " " + Detail(r.Stdout);
+        Log.Info($"Patch management: DISM exit code {r.ExitCode}: {o.Message}");
+        return o;
+    }
+
+    private static (bool Ok, bool Reboot, bool NotApplicable, string Message) Wusa(string file, string dir, CancellationToken ct)
+    {
+        Log.Info($"Patch management: {Path.GetFileName(file)} with the Windows Update Standalone Installer.");
+        var r = ScriptRunner.Start(Path.Combine(Environment.SystemDirectory, "wusa.exe"), $"\"{file}\" /quiet /norestart", dir, TimeSpan.FromHours(3), Encoding.Default, ct);
+        if (r.TimedOut) return (false, false, false, "The Windows Update Standalone Installer did not finish within 3 hours.");
+        var o = PatchStaging.WusaOutcome(r.ExitCode);
+        Log.Info($"Patch management: wusa exit code {r.ExitCode}: {o.Message}");
+        return o;
+    }
+
+    /// <summary>From the registry: Environment.OSVersion depends on the program's manifest.</summary>
+    private static int WindowsBuild()
+    {
+        using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        return int.TryParse(k?.GetValue("CurrentBuildNumber") as string, out var b) ? b : 0;
     }
 
     private static Dictionary<string, object?> Result(string id, bool ok, bool reboot, string message) =>

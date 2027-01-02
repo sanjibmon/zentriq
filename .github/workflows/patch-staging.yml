@@ -1,0 +1,105 @@
+name: patch-staging
+# Checks of Patch Staging on Windows Server 2022 and 2025. Publishes nothing.
+on:
+  push:
+    branches: ['fix/patch-staging*']
+    paths: ['tests/patch-staging/run.json']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { mode: '${{ steps.m.outputs.mode }}', part: '${{ steps.m.outputs.part }}', os: '${{ steps.m.outputs.os }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          echo "os=$(jq -c '.os // ["windows-2022","windows-2025"]' tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
+          echo "mode=$(jq -r .mode tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"; echo "part=$(jq -r '.part // ""' tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
+  measure:
+    needs: plan
+    if: needs.plan.outputs.mode == 'measure'
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env: { PART: '${{ needs.plan.outputs.part }}' }
+        run: ./tests/patch-staging/Measure-Windows.ps1
+  unit:
+    needs: plan
+    if: needs.plan.outputs.mode == 'unit'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet test backend/Zentriq.Tests --filter "FullyQualifiedName~PatchStagingInstallTests"
+  check-script:
+    needs: plan
+    if: needs.plan.outputs.mode == 'check-script'
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $kb = (Get-CimInstance Win32_QuickFixEngineering | Select-Object -First 1).HotFixID
+          $out = .\tests\patch-staging\Check-Updates.ps1 $kb, 9999999 | Out-String; $out
+          if ($out -notmatch "${env:COMPUTERNAME}: " -or $out -notmatch "${kb}: INSTALLED" -or $out -notmatch 'KB9999999: NOT FOUND') { throw 'wrong answer' }
+  # The same installer for both systems. It is used here only and published nowhere.
+  build:
+    needs: plan
+    if: needs.plan.outputs.mode == 'acceptance'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    outputs: { code: '${{ steps.c.outputs.code }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: c
+        shell: pwsh
+        run: '"code=$(git log -1 --format=%H -- backend agent frontend database installer deployment package-windows.ps1 build.ps1 global.json)" | Out-File $env:GITHUB_OUTPUT -Append'
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: setup, key: 'patch-staging-setup-${{ steps.c.outputs.code }}' }
+      - uses: actions/setup-dotnet@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { global-json-file: global.json }
+      - uses: actions/setup-node@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { node-version: '22' }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          ./build.ps1 -Version 1.1.1
+          ./package-windows.ps1 -Version 1.1.1 -Build 65002
+          New-Item -ItemType Directory -Force setup | Out-Null; Copy-Item artifacts/release/Zentriq-Setup-x64.exe setup/
+  acceptance:
+    needs: [plan, build]
+    strategy: { fail-fast: false, matrix: { os: '${{ fromJson(needs.plan.outputs.os) }}' } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: setup, key: 'patch-staging-setup-${{ needs.build.outputs.code }}', fail-on-cache-miss: true }
+      - name: Remove the PostgreSQL 17 of the build image
+        shell: pwsh
+        run: |
+          Get-ItemProperty 'HKLM:\SOFTWARE\PostgreSQL\Installations\*' -ErrorAction SilentlyContinue | Where-Object Version -like '17*' | ForEach-Object {
+            Start-Process (Join-Path $_.'Base Directory' 'uninstall-postgresql.exe') -ArgumentList '--mode', 'unattended' -Wait
+            Remove-Item $_.'Data Directory' -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Get-Service postgresql-x64-17 -ErrorAction SilentlyContinue) { sc.exe delete postgresql-x64-17 }
+      - name: Installer acceptance
+        shell: pwsh
+        run: |
+          ./tests/installer/Invoke-InstallerAcceptance.ps1 -Bundle "$PWD/setup/Zentriq-Setup-x64.exe" -OutDir "$env:RUNNER_TEMP/acceptance" *>&1 | Out-Null
+          $r = Get-Content "$env:RUNNER_TEMP/acceptance/installer-test-results.json" -Raw | ConvertFrom-Json
+          $all = if ($r.PSObject.Properties['results']) { $r.results } else { $r }
+          '=== result'; $all | Group-Object outcome | ForEach-Object { "$($_.Name): $($_.Count)" }
+          $all | Where-Object { $_.outcome -in 'FAIL', 'BLOCKED' -or $_.id -in 'T50', 'T106', 'T112' } | ForEach-Object { "$($_.outcome) $($_.id): $($_.detail)" }
+          if (@($all | Where-Object outcome -eq 'FAIL').Count) { exit 1 }; exit 0
