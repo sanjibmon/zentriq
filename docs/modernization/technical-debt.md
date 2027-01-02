@@ -101,17 +101,23 @@ Versions before Phase 3.1 gave a retired device that came back a second record. 
 
 A deleted device that reports again is new. Proposal for a later phase: a small deletion note with keyed fingerprints, and a person who confirms the link. [Assessment, section 3](phase3.1-milestone1-assessment.md).
 
-## TD-10: retention of the lifecycle history
+## TD-10: retention of custodian names
 
-**State on 2027-01-02: design proposed, not approved, nothing implemented.** Names must not stay for ever; history and disposal evidence are not deleted for now. Three years is the provisional assumption for the history.
-Proposal and open legal questions: [TD-10 design](td-10-lifecycle-retention-design.md). Since `V0063` the history of deleted devices stays as well, with the names in it. Needed before May 2027.
+**State on 2027-01-02: policy decided, design for review, nothing implemented.** A custodian's name stays one year after the recorded return of the device, longer under a legal hold. Lifecycle history and disposal evidence are not deleted.
+[Design, version 2](td-10-lifecycle-retention-design.md), with open decisions D1 to D6 and legal questions L1 to L10. Today's events do not contain a return for every case, so each custody needs a record of its own. Needed before May 2027.
 
 ## TD-11: history of deleted devices cannot be seen
 
-Found 2027-01-02. `V0063` keeps the history of a deleted device, but every page, report and API reads it through the device, which is gone. Only somebody with access to the database can use it. No data is lost.
-Proposal: package 1 of the [TD-10 design](td-10-lifecycle-retention-design.md). It can be done without any retention.
+**State on 2027-01-02: [design proposal](td-11-deleted-device-history-design.md) for review. Implementation deferred until the merge decision of Phase 3.1.**
+`V0063` keeps the history of a deleted device, but every page, report and API reads it through the device, which is gone. **Name, serial number and asset tag are lost with the deletion,** and this continues with every deletion until a deletion
+record exists. Until then: retire devices instead of deleting them.
 
 ## TD-12: custodian names in the audit log
 
 Found 2027-01-02. Entries such as `lifecycle.reactivate`, `lifecycle.stage` and `lifecycle.person_create` contain names. The hash chain covers the whole entry, so a name cannot be removed from it. It goes only with the entry, by the retention of
-the audit log (default 1 year). Proposal: new entries refer to the person by number. Part of the decision on TD-10.
+the audit log (default 1 year). With a longer audit retention, names stay longer than TD-10 allows. Proposal: new entries contain the code of the custody.
+
+## TD-13: the owner of a device stays after the return
+
+Found 2027-01-02 in the code. The field *Owner* (`assets.owner_name`) is set at an assignment and never cleared. After a return, reports and the device list still show the former person, without limit. Older than Phase 3.1. Not corrected now, because no
+product change is approved. Part of the TD-10 design, section 5.

@@ -43,24 +43,24 @@ Every night also:
 
 ## 3. Setting up the virtual machine (B)
 
-Needed: about 60 GB of disk space, 8 GB of memory for the virtual machine (4 GB at least), 2 processors, and **a computer that stays on and does not sleep** until the end.
+Step by step, with downloading, checking, installing and daily reports: **[Setup guide](phase3.1-night-test-setup.md)**.
 
-1. Create an empty virtual machine, for example in VirtualBox or Hyper-V, with a Windows Server 2022 evaluation from Microsoft. Accepting Microsoft's terms is up to you.
-2. Turn off sleep on **your computer** (*Settings › System › Power*). If it sleeps, the test notices the gap and the night does not count.
-3. Copy the files `NightTest.ps1`, `TestBuild.ps1`, `Zentriq-Setup-x64.exe.enc` and the key file to `C:\Kit` in the virtual machine. Make a snapshot of the virtual machine.
-4. In the virtual machine, PowerShell **as administrator**, before 23:00 (India):
+### Points of the order and how they are shown
 
-```powershell
-cd C:\Kit
-Set-ExecutionPolicy -Scope Process Bypass
-.\TestBuild.ps1 open -File .\Zentriq-Setup-x64.exe.enc -Key .\test-build-key.xml
-.\NightTest.ps1 install -Setup .\Zentriq-Setup-x64.exe -Nights 5
-```
-
-5. It ends with *Ready*. From here it works alone, also without sign-in and after restarts. Leave the virtual machine on.
-6. Reports: every day at about 13:00 in `C:\ZentriqNightTest\reports`. With `-CopyTo \\vboxsvr\kit` they are also copied to a shared folder.
-
-With `-Nights 3` nights 1 to 3 run. They cover every subject of the order; 4 and 5 add the late and the missed date.
+| Point | Shown by |
+| --- | --- |
+| A Automatic start of the Worker | Start of Windows at noon and at midnight without sign-in; killed Worker every night |
+| B Recovery after a restart of Windows | Nights 1 and 2. Night 2 restarts one minute before midnight |
+| C Daily schedule | Every night |
+| D No duplicates | Every night, also after starting by hand and after another start of the Worker |
+| E Asia/Kolkata | Found by the Worker itself; limits of every date |
+| F Interrupted jobs | Night 3: three failures, then killed while writing. Nights 4 and 5: off over midnight |
+| G Database integrity | Every night: PostgreSQL's own check of tables and indexes, sums of every date, hash chain of the audit log |
+| H Unchangeable | Every night: 8 attempts to change, and all earlier dates by checksum |
+| I Retention and legal hold | Every night |
+| J Handles and resources | Samples every 5 minutes; rule in the setup guide, fixed before the test |
+| K Logs, memory, processor, disk | Every night, in each report |
+| L No unexpected error | Every night, with unplanned restarts and pauses of the machine |
 
 ## 4. Results
 
@@ -83,9 +83,9 @@ With the next full hour as midnight, or for the missed date a midnight 13 hours 
 | Hand-over of the database to a new machine | 11 | 0 | Recorded date unchanged |
 
 **The failed check** was the same one each time, and wrong in the kit: it expected the number of vulnerabilities to be unknown. The machines had internet access, Zentriq had loaded and evaluated the data, and 0 was right. The check now compares with what was evaluated.
-It has not run again with a recorded midnight since the correction; night 1 will show it.
+Repeated on the same day, unattended and complete to the end, with the checks added for points A to L: **no failed check.** The handle check gave no result, as intended, because the run was too short.
 
-**Corrected in the kit:** this check, the hand-over with a single recorded date, and the number of the night in the report. No product change.
+**Corrected in the kit:** this check, the new check of the sums, the hand-over with a single recorded date, and the number of the night in the report. No product change.
 
 **Under observation:** the open handles of the API rose steadily without use, from 734 to 926 in 55 minutes, then the test restarted it. Memory did not rise. A run of five hours without disturbance was started to see whether this stops.
 
@@ -96,4 +96,4 @@ It has not run again with a recorded midnight since the correction; night 1 will
 | 1, 2 to 3 January | A | Not run yet |
 | 2, 3 to 4 January | A | Not run yet |
 | 3, 4 to 5 January | A | Not run yet |
-| 1 to 5 | B | **Waiting for the virtual machine** |
+| 1 to 5 | B | **Not run. Waiting for your confirmation that the virtual machine is ready** |
