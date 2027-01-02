@@ -37,6 +37,29 @@ function Both([string] $Name, [string[]] $Files) {
         else { Try-It "$Name, DISM, $round" 'dism.exe' "/Online /English /Add-Package /PackagePath:`"$target`" /Quiet /NoRestart /LogPath:`"$log`"" $log }
     }
 }
+if ($env:PART -eq 'cab') {
+    function Cab([string] $What, [string] $Msu) {
+        $d = New-Item -ItemType Directory -Force "$work\x$([guid]::NewGuid().ToString('N').Substring(0, 8))"; expand.exe -f:*.cab $Msu $d | Out-Null
+        $cab = Get-ChildItem $d -Filter *.cab | Where-Object Name -ne 'WSUSSCAN.cab' | Sort-Object Length -Descending | Select-Object -First 1
+        "  cab files: $((Get-ChildItem $d).Name -join ', ')"; if (-not $cab) { return }
+        foreach ($round in 'first', 'again') {
+            $log = "$work\$([guid]::NewGuid()).log"
+            Try-It "$What, cab, DISM, $round" 'dism.exe' "/Online /English /Add-Package /PackagePath:`"$($cab.FullName)`" /Quiet /NoRestart /LogPath:`"$log`"" $log
+            dism.exe /Online /English /Get-PackageInfo /PackagePath:$($cab.FullName) | Where-Object { $_ -match '^(Package Identity|Applicable|State|Error|The )' } | ForEach-Object { "    info: $_" }; "    info exit $LASTEXITCODE"
+        }
+    }
+    '=== cab, does not fit'; $u = Catalog 'Servicing Stack Update Windows Server 2016 x64' 'Server 2016.*x64' | Select-Object -First 1; Cab 'does not fit' @(Get-Files $u)[0]
+    '=== a real installation: remove the .NET update, then install it again'
+    dism.exe /Online /English /Get-Packages /Format:Table | Select-String 'DotNetRollup' | ForEach-Object { "  $_" }
+    $name = @(dism.exe /Online /English /Get-Packages /Format:Table | Where-Object { $_ -match 'DotNetRollup\S* *\| Installed' } | ForEach-Object { ($_ -split '\|')[0].Trim() })[-1]; "remove $name"
+    dism.exe /Online /English /Remove-Package /PackageName:$name /Quiet /NoRestart; "exit $LASTEXITCODE"
+    $v = if ($build -lt 26100) { '21H2' } else { '24H2' }
+    $u = Catalog "Cumulative Update .NET Framework Microsoft server operating system version $v x64" "^\d{4}-\d\d Cumulative Update for .NET Framework.*server operating system.*$v.*x64" 'Preview|ARM64' | Select-Object -First 1; $u.Title
+    $fs = @(Get-Files $u)
+    foreach ($f in $fs) { if ($build -lt 26100) { Try-It "$(Split-Path $f -Leaf), wusa" 'wusa.exe' "`"$f`" /quiet /norestart" } else { Try-It "$(Split-Path $f -Leaf), DISM" 'dism.exe' "/Online /English /Add-Package /PackagePath:`"$f`" /Quiet /NoRestart" }
+        Try-It "$(Split-Path $f -Leaf), then wusa" 'wusa.exe' "`"$f`" /quiet /norestart"; Cab "$(Split-Path $f -Leaf)" $f }
+    exit 0
+}
 "=== does not fit: update of Windows Server 2016"
 $u = Catalog 'Servicing Stack Update Windows Server 2016 x64' 'Server 2016.*x64' | Select-Object -First 1; $u.Title
 Both 'does not fit' @(Get-Files $u)

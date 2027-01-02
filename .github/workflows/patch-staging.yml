@@ -9,11 +9,12 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    outputs: { mode: '${{ steps.m.outputs.mode }}' }
+    outputs: { mode: '${{ steps.m.outputs.mode }}', part: '${{ steps.m.outputs.part }}' }
     steps:
       - uses: actions/checkout@v4
       - id: m
-        run: echo "mode=$(jq -r .mode tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "mode=$(jq -r .mode tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"; echo "part=$(jq -r '.part // ""' tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
   measure:
     needs: plan
     if: needs.plan.outputs.mode == 'measure'
@@ -23,4 +24,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
+        env: { PART: '${{ needs.plan.outputs.part }}' }
         run: ./tests/patch-staging/Measure-Windows.ps1
