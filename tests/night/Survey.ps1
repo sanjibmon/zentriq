@@ -24,7 +24,7 @@ $os = Get-CimInstance Win32_OperatingSystem; $pc = Get-CimInstance Win32_Compute
 $reg = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 
 # 1 Windows
-Line 'Windows' 'Edition' $os.Caption (State ($os.Caption -match 'Server 2022'))
+Line 'Windows' 'Edition' $os.Caption (State ($os.Caption -match 'Server (2022|2025)'))
 Line 'Windows' 'Version and build' "$($os.Version), $($reg.CurrentBuildNumber).$($reg.UBR)" (State ([int]$reg.CurrentBuildNumber -ge 14393))
 Line 'Windows' 'Computer' "$($pc.Name), $(if ($pc.PartOfDomain) { "domain $($pc.Domain)" } else { 'no domain' })"
 Line 'Windows' 'Machine' "$($pc.Manufacturer) $($pc.Model), ID $uuid" (State ("$($pc.Manufacturer) $($pc.Model)" -match 'Virtual|VMware|innotek|QEMU|KVM|Xen'))

@@ -114,7 +114,7 @@ function Test-Machine {
     $bad = 0
     $say = { param($ok, $what, $value) Write-Host ("{0,-8} {1}: {2}" -f $(if ($ok) { 'OK' } else { 'PROBLEM' }), $what, $value); if (-not $ok) { Set-Variable bad 1 -Scope 1 } }
     try { Assert-EmptyVirtualMachine; & $say $true 'Empty virtual machine' "$($c.Manufacturer) $($c.Model)" } catch { & $say $false 'Empty virtual machine' $_.Exception.Message }
-    & $say ($o.Caption -match 'Server 2022') 'Windows Server 2022' $o.Caption
+    & $say ($o.Caption -match 'Server (2022|2025)') 'Windows Server 2022 or 2025' $o.Caption
     & $say ($c.TotalPhysicalMemory -gt 7.5GB) 'Memory, 8 GB' "$([math]::Round($c.TotalPhysicalMemory / 1GB, 1)) GB"
     & $say ($c.NumberOfLogicalProcessors -ge 2) 'Processors, 2 or more' $c.NumberOfLogicalProcessors
     & $say ($free -ge 25) 'Free space on C:, 25 GB or more' "$free GB"
