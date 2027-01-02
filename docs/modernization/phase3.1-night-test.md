@@ -43,7 +43,7 @@ Every night also:
 
 ## 3. Setting up the virtual machine (B)
 
-**Decided on 2027-01-02:** the existing VirtualBox machine is used. We recommend a full copy of it, so that the installation in use is not touched: **[Night test on the existing machine](phase3.1-night-test-existing-vm.md)**, with survey, backup,
+**Decided on 2027-01-02:** the existing VMware machine is used. We recommend a full copy of it, so that the installation in use is not touched: **[Night test on the existing machine](phase3.1-night-test-existing-vm.md)**, with survey, backup,
 snapshot and recovery. Downloading, checking, installing and daily reports: [Setup guide](phase3.1-night-test-setup.md).
 
 ### Points of the order and how they are shown

@@ -1,7 +1,7 @@
 # Night test: setting up and running the virtual machine
 
 For the approved test of five consecutive nights. What is tested and why: [night test](phase3.1-night-test.md).
-**Do you use the existing VirtualBox machine? Begin with [Night test on the existing machine](phase3.1-night-test-existing-vm.md).** It replaces sections 1 to 3 here and sends you back to sections 4 to 8.
+**Do you use the existing VMware machine? Begin with [Night test on the existing machine](phase3.1-night-test-existing-vm.md).** It replaces sections 1 to 3 here and sends you back to sections 4 to 8.
 Times are India time. **Start the installation before 23:00.** The nights count from that day.
 
 ## 1. What you need
@@ -25,7 +25,7 @@ Times are India time. **Start the installation before 23:00.** The nights count 
 ## 3. Create the virtual machine
 
 1. Get the Windows Server 2022 evaluation from Microsoft (ISO file) and accept Microsoft's terms yourself.
-2. Create a new, empty virtual machine with the values of section 1. In Hyper-V: no dynamic memory. In VirtualBox: turn off the automatic installation of a desktop user if it asks for a product key.
+2. Create a new, empty virtual machine with the values of section 1. VMware: answer *I will install the operating system later*, so that it does not install by itself; network *NAT*.
 3. Install Windows and sign in as *Administrator*.
 4. Check date and time. They must be right; the time zone does not matter, the kit sets it.
 5. Activate the evaluation if Windows asks for it (needs internet).
@@ -35,7 +35,7 @@ Times are India time. **Start the installation before 23:00.** The nights count 
 
 1. On your own computer, signed in to GitHub, open the run named in [section 9](#9-this-build).
 2. At the bottom, *Artifacts*, download **zentriq-night-test** (about 505 MB).
-3. Unpack the ZIP file. It contains `Survey.ps1`, `Clear-Copy.ps1`, `TestBuild.ps1`, `NightTest.ps1`, `Zentriq-Setup-x64.exe.enc` and `SHA256SUMS.txt`.
+3. Unpack the ZIP file. It contains `Measure-Vm.ps1`, `Survey.ps1`, `Clear-Copy.ps1`, `TestBuild.ps1`, `NightTest.ps1`, `Zentriq-Setup-x64.exe.enc` and `SHA256SUMS.txt`.
 4. Copy these files **and** `test-build-key.xml` into the virtual machine, to `C:\Kit`. For example over a shared folder, or with copy and paste in the Remote Desktop window.
 
 ## 5. Check the files
@@ -121,13 +121,14 @@ above the first quarter. Worker: at least 20 hours. API: at least 48 hours; ther
 
 | | |
 | --- | --- |
-| Download | [Run 53270105121](https://github.com/sanjibmon/zentriq/actions/runs/53270105121), *Artifacts*, **zentriq-night-test**. Available until **9 January 2027**; later we build it again and send new values |
+| Download | [Run 53276530155](https://github.com/sanjibmon/zentriq/actions/runs/53276530155), *Artifacts*, **zentriq-night-test**. Available until **9 January 2027**; later we build it again and send new values |
 | Product | Version 1.1.1, build 65001 (never published), code of commit `e3bd6ef` |
-| `Survey.ps1` | `000B2615C93339EBD9201DF9F00B20054BFA2EB2C520C6C756539E1107859A31` |
-| `Clear-Copy.ps1` | `0488DCD5D9B16607B2C41F04134A433643B15C5BF78B4E8752AF3A6DD771F585` |
+| `Measure-Vm.ps1` | `EC01B99D46F5AA38A14C67C951626986765392E7A8BE0329ED6B46176A4739CE` |
+| `Survey.ps1` | `24A694664F79F2AE3ADA750F90F68F6B5D36F31D9F55906AB020708C3C0B67E5` |
+| `Clear-Copy.ps1` | `DCACB1755375FCAB604319BB6329A4802B44061E97EE487BAC405F204D8C206E` |
 | `TestBuild.ps1` | `4DA7331F50989F99892FEB750D9A15253526E00138F6A7986788DE494EA5BC73` |
 | `NightTest.ps1` | `15940E1A32B710DFD1DFC4F872A9CF36667FD777C01E694AD5DD3CF1095CC7D8` |
-| `Zentriq-Setup-x64.exe.enc` | `54E4A9DDE9B42C5B81D559D14750ED5A1EB349714E0ADFCF4DD25E972ECE0EFA` |
+| `Zentriq-Setup-x64.exe.enc` | `D18D11BFA982EC0C70875D462B53055FD7529902FA371030CA2333F85B6E7F8B` |
 | **Installer, opened** (`Zentriq-Setup-x64.exe`) | `A238F27F1A83926189C7C1BC58B7CE7A9E7A79FDC7975E6F30B52CFE1F5C7800` |
 
 All values are SHA-256. They replace earlier ones; the product and the opened installer are the same as before. The installer is not signed, so Windows shows *Unknown publisher*. That is expected for a test build; the checksum replaces the

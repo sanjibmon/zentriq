@@ -8,7 +8,7 @@ As of 2027-01-02. Branch `feature/phase-3.1-daily-asset-snapshot`. Product code:
 | --- | --- |
 | Milestone 1 | Accepted in principle |
 | Milestone 2 | Accepted in principle, with the known limits |
-| [Night test](phase3.1-night-test.md) | Five nights approved, on the [existing VirtualBox machine](phase3.1-night-test-existing-vm.md). Kit ready. **Waiting for survey, backup, snapshot and your confirmation. No night has run** |
+| [Night test](phase3.1-night-test.md) | Five nights approved, on the [existing VMware machine](phase3.1-night-test-existing-vm.md). Kit ready. **Waiting for survey, backup, snapshot and your confirmation. No night has run** |
 | [TD-10](td-10-lifecycle-retention-design.md) | Policy, handover and pending return decided. Design version 3 for review, nothing implemented |
 | [TD-11](td-11-deleted-device-history-design.md) | First enhancement after the merge, evidence before the page. Design version 2, nothing implemented |
 | [Hub and spoke](../architecture-roadmap.md) | Recorded as a future requirement |

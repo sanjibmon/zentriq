@@ -1,21 +1,21 @@
-# Night test on the existing VirtualBox machine
+# Night test on the existing VMware machine
 
-For the virtual machine with Windows Server and Zentriq that is **in use today**. Version 1, 2027-01-02.
+For the virtual machine with Windows Server and Zentriq that is **in use today**. Version 2 for **VMware Workstation**, 2027-01-02.
 **Nothing here is started before you confirm.** Part 1 only reads and protects. Part 2 waits for your confirmation.
 
 ## 0. The approach
 
 ```mermaid
 flowchart LR
-  O[Your VM<br/>in use] -->|1 survey, backup, snapshot| S[Protected state]
-  S -->|2 full copy| C[Copy<br/>ZQ-Night]
+  O[Your VM<br/>in use] -->|1 survey, backup| S[Switched off]
+  S -->|2 folder is copied, only read| C[Copy<br/>ZQ-Night]
   O -->|goes on working| O
   C -->|3 emptied, network apart| T[Five-night test]
   T -->|4 reports| R[Result]
   C -.->|5 copy deleted at the end| X[ ]
 ```
 
-**Recommended: test on a full copy of your VM, in the same VirtualBox.** Three reasons:
+**Recommended: test on a full copy of your VM, in the same VMware Workstation.** Three reasons:
 
 | Testing directly in the VM in use | On a copy |
 | --- | --- |
@@ -29,15 +29,34 @@ flowchart LR
 
 ### 1.1 The host computer
 
-| Check by hand | Needed | Your value |
+**Measure first.** On the host, in a normal PowerShell, in the folder of the kit. It only reads, also while the VM is running:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+Unblock-File .\Measure-Vm.ps1
+.\Measure-Vm.ps1                                  # lists your virtual machines
+.\Measure-Vm.ps1 -Vmx 'PATH FROM THE LIST'        # measures this one, for drive E
+```
+
+Send us `zentriq-vm-size.txt` from your *Documents* folder. It shows the real size of the virtual disks and snapshots, the space needed on E, and four things that would forbid a simple copy: suspended, encrypted, disks outside the folder, fixed machine ID.
+
+| Needed on E | |
+| --- | --- |
+| Copy of the folder | Measured |
+| Growth of the copy, with its own snapshot | 15 GB |
+| Memory file of the copy | 8 GB |
+| Backup | 2 GB |
+| Reserve | 15 GB |
+| **Together** | **Size of the folder + 40 GB** |
+
+With 140 GB free, the folder may be up to **100 GB**. A snapshot of the original is not needed, because the original is not changed; if you want one, calculate 10 GB more.
+
+| Also check by hand | Needed | Your value |
 | --- | --- | --- |
-| VirtualBox version (*Help › About*) | 6.1 or newer | |
-| Free disk space | Size of the VM's disk files, twice, plus 30 GB: once for the copy, once for its growth and the snapshot | |
-| Memory | VM in use + 8 GB for the copy + 4 GB for Windows itself | |
-| Sleep and hibernation (*Settings › System › Power*) | Never, also on battery; lid: do nothing | |
-| Windows Update | Paused for one week | |
-| Existing snapshots of the VM | Write down the names. They stay untouched | |
-| Encrypted disk or other tools that stop the computer at night | None, or changed for this week | |
+| VMware Workstation version (*Help › About*) | 15 or newer | |
+| Sleep and hibernation of the host | Never, also on battery; lid: do nothing | |
+| Windows Update of the host | Paused for one week | |
+| Drive C of the host | At least 15 GB stay free. Nothing of the test is stored there | |
 
 ### 1.2 Survey of the VM (A)
 
@@ -63,7 +82,7 @@ Unblock-File .\Survey.ps1
 | Database version and health | Zentriq › database schema, connection | Schema up to date, at most 64 |
 | Services and Worker | Services, worker heartbeat | Running |
 | Database backup | Newest backup | After 1.3: today |
-| Snapshot | By hand, 1.4 | Exists, VM switched off when it was taken |
+| Snapshot | Not on the original, see 1.4. The copy gets one, 2.1 | |
 | Test build fits | Test build | *ok* |
 | Power settings | Power, and 1.1 by hand | Never sleeps |
 | Also read | Windows activation, pending restart, agent on the VM, unexpected service ends | Evaluation: more than 14 days left |
@@ -94,72 +113,94 @@ Then copy **two files** to a place outside the VM and outside this computer, for
 1. the backup file (`$f`),
 2. the recovery key `C:\ProgramData\Zentriq\Secrets\backup-recovery-key.txt`. **Without it, or the backup password, the backup cannot be opened on another machine.** Keep it as safely as a password, and not in the same folder as the backup.
 
-### 1.4 VirtualBox snapshot (B)
+### 1.4 Why the folder is copied, and not *Clone*
 
-Zentriq is not available for 5 to 10 minutes. Agents keep their data and send it later.
+*Manage › Clone* of VMware Workstation makes a **snapshot in the original** when it clones the current state. So it changes the original. Copying the folder of a switched-off VM only reads it. The result is the same: a complete, independent machine.
 
-1. In the VM: shut down Windows normally. In VirtualBox wait for *Powered Off*. **Not** *Save state*.
-2. VirtualBox: select the VM › *Snapshots* › **Take**. Name: `before-night-test`.
-3. Check: the snapshot is in the list, and no error is shown.
-
-The same on the command line of the host, with the name of your VM:
-
-```powershell
-cd 'C:\Program Files\Oracle\VirtualBox'
-.\VBoxManage.exe list vms
-.\VBoxManage.exe snapshot 'NAME' take 'before-night-test'
-.\VBoxManage.exe snapshot 'NAME' list
-```
-
-**Leave the VM switched off and go on with 1.5.**
+For the same reason we make **no snapshot of the original**. The backup of 1.3 is its protection. The copy protects it as well until it is emptied.
 
 ### 1.5 The copy
 
-1. Right-click the VM › **Clone**. Name: `ZQ-Night`.
-2. *MAC Address Policy*: **Generate new MAC addresses for all network adapters**.
-3. *Keep Hardware UUIDs*: **not ticked**. This is how the scripts tell the copy from the original.
-4. **Full clone**, *Current machine state*.
-5. `ZQ-Night` › *Settings › Network*: **remove the tick at *Cable connected*** on every adapter. The copy is a twin of your server. It must not meet your agents or the real server.
-6. `ZQ-Night` › *Settings › System*: 8192 MB memory, 2 processors or more.
-7. **Start your VM in use again.** Check with `& $ctl status` and in the console that agents report.
+**Only after our approval of the values from 1.1 and 1.2.** Zentriq is not available during steps 1 to 5: about 30 to 60 minutes, depending on the speed of the drives. Agents keep their data and send it later.
 
-On the command line, instead of steps 1 to 6:
+1. In the VM: shut down Windows. Wait until VMware shows it as switched off. **Not** *Suspend*. Then close its tab and VMware Workstation.
+2. On the host, in PowerShell, in the folder of the kit. Write down every file of the original, with checksum:
 
 ```powershell
-.\VBoxManage.exe clonevm 'NAME' --name 'ZQ-Night' --mode machine --register
-.\VBoxManage.exe modifyvm 'ZQ-Night' --memory 8192 --cpus 2 --cableconnected1 off
+$vmx = 'PATH OF THE ORIGINAL .vmx'
+$from = Split-Path $vmx
+$to = 'E:\ZQ-Night'
+Test-Path $to                                      # must say False
+.\Measure-Vm.ps1 -Vmx $vmx -Save original.txt
 ```
 
-If the VM has more than one network adapter, also `--cableconnected2 off`, and so on.
+3. Copy. The original is the **first** folder; it is only read:
 
-### 1.6 Recovery: how to get back
+```powershell
+robocopy $from $to /E /COPY:DAT /DCOPY:T /J /R:1 /W:1 /XF *.lck /XD *.lck
+```
+
+   At the end *FAILED* must be 0 in every line.
+4. Prove that the original is unchanged and the copy is complete:
+
+```powershell
+.\Measure-Vm.ps1 -Vmx $vmx -Compare original.txt                                              # the original
+.\Measure-Vm.ps1 -Vmx (Join-Path $to (Split-Path $vmx -Leaf)) -Compare original.txt           # the copy
+.\Measure-Vm.ps1 -Vmx (Join-Path $to (Split-Path $vmx -Leaf))                                 # "Disks outside the folder: none"
+```
+
+   Both comparisons must say **EQUAL**. If not, or if disks outside the folder are shown: do not start the copy, tell us.
+5. Start VMware Workstation and **your VM in use**. Check `& $ctl status` in it, and in the console that agents report.
+
+### 1.6 Isolation of the copy, before its first start
+
+The copy is a twin of your server: same name, same address, same certificates. It must not meet your agents or the real server.
+
+1. *File › Open* › the `.vmx` file in `E:\ZQ-Night`. **Check the path: E:\ZQ-Night.** Do not start it yet.
+2. *Edit virtual machine settings*:
+
+| Where | Setting |
+| --- | --- |
+| *Options › General* | Name: **ZQ-Night** |
+| *Hardware › Network Adapter*, **every one** | Remove the ticks at ***Connected*** and ***Connect at power on***; connection: **NAT**, no longer *Bridged* |
+| *Hardware › Memory, Processors* | 8192 MB, 2 or more |
+| *Options › Shared Folders* | *Disabled*, until the kit is copied |
+| *Options › Autologon, Remote display (VNC)* | Off |
+
+3. Start it. VMware asks whether the machine was moved or copied. Answer **I copied it**. Then the copy gets its own machine ID and its own network addresses. **Never *I moved it*.**
+4. In the copy, check that there is no network: `Get-NetAdapter` shows no adapter with *Up*.
+
+| Separation | By |
+| --- | --- |
+| Files | Own folder on E; no disk outside it (checked in 1.5) |
+| Network | Not connected until the copy is empty. Afterwards NAT only |
+| Machine ID | *I copied it*. `Clear-Copy.ps1` refuses a machine with the ID of the original |
+| Data | Emptied before the test; the test database is new |
+| Name | `ZQ-NIGHT` after 2.1 |
+
+### 1.7 Recovery: how to get back
 
 | What went wrong | Way back |
 | --- | --- |
-| Anything in the copy | Delete `ZQ-Night`. Your VM is not affected |
-| The VM in use does not start after 1.4 | Snapshot › **Restore** `before-night-test`. Only the minutes since the snapshot are lost |
-| The computer or the disk is lost | New server, same Zentriq version, restore the backup with the recovery key: [Backup and restore](../backup-restore.md) |
+| Anything in the copy | Switch it off and delete `E:\ZQ-Night`. The original is not affected |
+| The original does not start after the copying | It was only read, so this is not expected. Compare it again with `original.txt`. If needed, the complete copy can be used in its place, **as long as it has not been emptied** |
+| The computer or the drive is lost | New server, same Zentriq version, restore the backup with the recovery key: [Backup and restore](../backup-restore.md) |
 
-**Do not restore the snapshot of the VM in use later than needed.** Everything recorded since then would be lost. When the test is over and everything works, delete the snapshot, because it grows.
+### 1.8 Your confirmation
 
-### 1.7 Your confirmation
+| Before the copy: please send | After the copy: please send |
+| --- | --- |
+| `zentriq-vm-size.txt` | Both comparisons say EQUAL |
+| `survey.md` | The VM in use is running, agents report |
+| *Backup verification PASSED*, both files stored outside the VM | The copy has no network, name `ZQ-Night` |
 
-Please send us:
-
-- [ ] `survey.md`
-- [ ] The values of 1.1
-- [ ] *Backup verification PASSED*, and the two files are stored outside
-- [ ] The snapshot exists
-- [ ] `ZQ-Night` exists, network not connected
-- [ ] Your VM in use is running again, and agents report
-
-**We check them and answer. Part 2 begins only after that.**
+**We answer after each of the two steps. Part 2 begins only after your confirmation.**
 
 ## Part 2: after your confirmation (C, D)
 
 ### 2.1 Empty the copy
 
-1. Start `ZQ-Night`, without network. Copy the kit to `C:\Kit` over a shared folder or a virtual CD. **Check that the window title says `ZQ-Night`.**
+1. Start `ZQ-Night`, without network. Copy the kit to `C:\Kit`, by drag and drop or with a shared folder that you turn off again. **Check that the tab says `ZQ-Night`.**
 2. **If the survey shows the Zentriq Agent on the machine:** open the console in the copy (`https://localhost`), *Agents › Uninstall code*, and remove *Zentriq Agent* in *Apps & features* with it.
 3. PowerShell as administrator:
 
@@ -173,10 +214,10 @@ Rename-Computer ZQ-NIGHT
 Restart-Computer
 ```
 
-**If it says *THIS IS THE ORIGINAL*: stop.** Nothing was done. You are in the wrong machine, or *Keep Hardware UUIDs* was ticked.
+**If it says *THIS IS THE ORIGINAL*: stop.** Nothing was done. You are in the wrong machine, or *I moved it* was answered.
 
-4. Network of `ZQ-Night`: *Attached to* **NAT**, then tick *Cable connected*. NAT lets the copy reach the internet; nobody can reach the copy. If the copy belongs to a domain, tell us before this step.
-5. Shut down, and take a snapshot of `ZQ-Night` named `clean`. Start it again.
+4. Network of `ZQ-Night`: **NAT**, then tick *Connected* and *Connect at power on*. In Windows set the adapter to *Obtain an IP address automatically*, otherwise it still has the address of your server. Other computers cannot reach the copy over NAT. If it belongs to a domain, tell us before this step.
+5. Shut down, and take a snapshot of `ZQ-Night` named `clean` (*VM › Snapshot › Take Snapshot*). Start it again.
 
 ### 2.2 Install the test build
 
@@ -204,13 +245,13 @@ Every day you get a report from us: passed, failed, values, and what we do about
 
 ### 2.4 At the end
 
-Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it with all files, delete `test-build-key.xml`, and delete the snapshot of the VM in use.
+Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it with all files (*Manage › Delete from Disk*, **check the name**), and delete `test-build-key.xml`.
 
 ## Risks (G)
 
 | No. | Risk | What we do |
 | --- | --- | --- |
-| G1 | **After an update to this build, older backups cannot be restored over the database** ([TD-1](technical-debt.md)). Tried on Windows Server 2022 with release 188: the restore stops, and the updated database stays complete and working | Way back is the snapshot, or a new empty server with the old version. **The VM in use is not updated** |
+| G1 | **After an update to this build, older backups cannot be restored over the database** ([TD-1](technical-debt.md)). Tried on Windows Server 2022 with release 188: the restore stops, and the updated database stays complete and working | The way back is a complete copy made before, or a new empty server with the old version. **The VM in use is not updated** |
 | G2 | The update from release 188 to this build was tried on an **empty** inventory only: 61 to 64 in order, all checks *OK*. Your real amount of data was not tried | Optional extra step, see below |
 | G3 | The update cannot be taken back by installing the old version: it refuses the newer database | As G1 |
 | G4 | Two identical servers in one network | Copy without network until it is empty |
