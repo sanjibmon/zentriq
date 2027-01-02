@@ -113,7 +113,7 @@ Then copy **two files** to a place outside the VM and outside this computer, for
 1. the backup file (`$f`),
 2. the recovery key `C:\ProgramData\Zentriq\Secrets\backup-recovery-key.txt`. **Without it, or the backup password, the backup cannot be opened on another machine.** Keep it as safely as a password, and not in the same folder as the backup.
 
-### 1.4 Why the folder is copied, and not *Clone* (approved 2027-01-02)
+### 1.4 Why the folder is copied, and not *Clone*
 
 *Manage › Clone* of VMware Workstation makes a **snapshot in the original** when it clones the current state. So it changes the original. Copying the folder of a switched-off VM only reads it. The result is the same: a complete, independent machine.
 
@@ -198,7 +198,9 @@ The copy is a twin of your server: same name, same address, same certificates. I
 
 ## Part 2: after your confirmation (C, D)
 
-### 2.0 Update trial with the real data (approved 2027-01-02)
+### 2.0 Update trial with the real data: **NOT APPROVED**
+
+**State on 2027-01-02, 14:54: not approved. Do not run this section.** It stays here only as a description. Instead, the update is tried with invented data on other machines, see the go or no-go assessment.
 
 Once, on the copy, **without network**, before it is emptied. It shows whether your real data survives the update. About 15 minutes, longer with a large database. The data stays on your computer; you send us only counts and results.
 
@@ -299,7 +301,7 @@ Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it wi
 | No. | Risk | What we do |
 | --- | --- | --- |
 | G1 | **After an update to this build, older backups cannot be restored over the database** ([TD-1](technical-debt.md)). Tried on Windows Server 2022 with release 188: the restore stops, and the updated database stays complete and working | The way back is a complete copy made before, or a new empty server with the old version. **The VM in use is not updated** |
-| G2 | The update from release 188 to this build was tried on an **empty** inventory only: 61 to 64 in order, all checks *OK*. Your real amount of data was not tried | Update trial on the copy, section 2.0 |
+| G2 | The update from release 188 to this build was tried on an **empty** inventory only: 61 to 64 in order, all checks *OK*. Your real amount of data was not tried | Update trial with invented data |
 | G3 | The update cannot be taken back by installing the old version: it refuses the newer database | As G1 |
 | G4 | Two identical servers in one network | Copy without network until it is empty |
 | G5 | Your VM has an older version than 188 | The survey shows it. We then check this version first |
@@ -308,4 +310,4 @@ Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it wi
 | G8 | Retired devices in the VM in use, at a later update | Devices that are retired but switched on will stay retired. Before, they came back after 24 hours |
 | G9 | TD-10 and TD-11 later need further migrations | Each with its own approval, backup and snapshot |
 
-**G2 is checked by the update trial, section 2.0.** You allowed it on 2027-01-02, for the copy only.
+**G2:** the update trial with real data (section 2.0) is **not approved**. It is replaced by a trial with invented data.
