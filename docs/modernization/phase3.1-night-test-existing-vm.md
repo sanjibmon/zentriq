@@ -113,7 +113,7 @@ Then copy **two files** to a place outside the VM and outside this computer, for
 1. the backup file (`$f`),
 2. the recovery key `C:\ProgramData\Zentriq\Secrets\backup-recovery-key.txt`. **Without it, or the backup password, the backup cannot be opened on another machine.** Keep it as safely as a password, and not in the same folder as the backup.
 
-### 1.4 Why the folder is copied, and not *Clone*
+### 1.4 Why the folder is copied, and not *Clone* (approved 2027-01-02)
 
 *Manage › Clone* of VMware Workstation makes a **snapshot in the original** when it clones the current state. So it changes the original. Copying the folder of a switched-off VM only reads it. The result is the same: a complete, independent machine.
 
@@ -198,6 +198,53 @@ The copy is a twin of your server: same name, same address, same certificates. I
 
 ## Part 2: after your confirmation (C, D)
 
+### 2.0 Update trial with the real data (approved 2027-01-02)
+
+Once, on the copy, **without network**, before it is emptied. It shows whether your real data survives the update. About 15 minutes, longer with a large database. The data stays on your computer; you send us only counts and results.
+
+In `ZQ-Night`, PowerShell as administrator, kit in `C:\Kit`:
+
+```powershell
+cd C:\Kit
+Set-ExecutionPolicy -Scope Process Bypass -Force
+Get-ChildItem C:\Kit | Unblock-File
+Start-Transcript C:\Kit\trial.txt
+.\Clear-Copy.ps1                                               # preview only: must show two DIFFERENT IDs
+Get-NetAdapter | Format-Table Name, Status                      # no adapter may be Up
+```
+
+**Stop if it says *THIS IS THE ORIGINAL*, or if an adapter is *Up*.** If it stops because of the Zentriq Agent, that is fine here: the two IDs above count.
+
+```powershell
+$ctl = 'C:\Program Files\Zentriq\tools\zentriqctl.exe'
+& $ctl status
+& $ctl backup --label trial-before
+$b = (Get-ChildItem C:\ProgramData\Zentriq\Backups -Filter *trial-before*.zbak | Select-Object -Last 1).FullName
+& $ctl backup-verify $b --deep                                  # shows the numbers before
+
+.\TestBuild.ps1 open -File .\Zentriq-Setup-x64.exe.enc -Key .\test-build-key.xml
+$t = Get-Date
+$p = Start-Process .\Zentriq-Setup-x64.exe -ArgumentList '/quiet', '/norestart' -Wait -PassThru
+"Update ended with $($p.ExitCode) after $([math]::Round(((Get-Date) - $t).TotalMinutes, 1)) minutes"
+Start-Sleep 60
+
+& $ctl status
+& $ctl backup --label trial-after
+$n = (Get-ChildItem C:\ProgramData\Zentriq\Backups -Filter *trial-after*.zbak | Select-Object -Last 1).FullName
+& $ctl backup-verify $n --deep                                  # shows the numbers after
+Stop-Transcript
+```
+
+| Check | Passed when |
+| --- | --- |
+| End of the update | 0 or 3010 |
+| `status` after it | Every line *OK*, *version 64 of 64* |
+| Users and devices (`zentriq.users`, `zentriq.assets`) | Same numbers before and after |
+| Audit log (`zentriq.audit_events`) | The same or a few more, never less |
+| Console in the copy, `https://localhost` | Sign-in works; devices, one device with its history, and *Asset Lifecycle* open |
+
+Send us `C:\Kit\trial.txt`. **If anything fails: leave the copy as it is** and tell us. Your original is not affected, and we look for the cause before the copy is emptied.
+
 ### 2.1 Empty the copy
 
 1. Start `ZQ-Night`, without network. Copy the kit to `C:\Kit`, by drag and drop or with a shared folder that you turn off again. **Check that the tab says `ZQ-Night`.**
@@ -252,7 +299,7 @@ Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it wi
 | No. | Risk | What we do |
 | --- | --- | --- |
 | G1 | **After an update to this build, older backups cannot be restored over the database** ([TD-1](technical-debt.md)). Tried on Windows Server 2022 with release 188: the restore stops, and the updated database stays complete and working | The way back is a complete copy made before, or a new empty server with the old version. **The VM in use is not updated** |
-| G2 | The update from release 188 to this build was tried on an **empty** inventory only: 61 to 64 in order, all checks *OK*. Your real amount of data was not tried | Optional extra step, see below |
+| G2 | The update from release 188 to this build was tried on an **empty** inventory only: 61 to 64 in order, all checks *OK*. Your real amount of data was not tried | Update trial on the copy, section 2.0 |
 | G3 | The update cannot be taken back by installing the old version: it refuses the newer database | As G1 |
 | G4 | Two identical servers in one network | Copy without network until it is empty |
 | G5 | Your VM has an older version than 188 | The survey shows it. We then check this version first |
@@ -261,5 +308,4 @@ Send all reports. Keep `ZQ-Night` until we confirm the result. Then delete it wi
 | G8 | Retired devices in the VM in use, at a later update | Devices that are retired but switched on will stay retired. Before, they came back after 24 hours |
 | G9 | TD-10 and TD-11 later need further migrations | Each with its own approval, backup and snapshot |
 
-**Optional, useful for G2:** before 2.1, the copy can be updated once with the test build, still without network, to see whether your real data survives the update. About 15 minutes. It uses a copy of your real data, which never leaves your computer,
-and is deleted directly afterwards. Your order says *no production data*, so we do this **only if you allow it**.
+**G2 is checked by the update trial, section 2.0.** You allowed it on 2027-01-02, for the copy only.
