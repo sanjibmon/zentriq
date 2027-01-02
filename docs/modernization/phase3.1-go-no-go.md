@@ -3,7 +3,7 @@
 2027-01-02. **Nothing has been copied, started or changed on your computer.** Nothing is merged, rebased, deployed or published.
 
 **Decisions of 2027-01-02, 16:23:** a **new small VM** instead of a copy; VMware Workstation Pro 26.0; the Patch Staging faults may be corrected. So the points about the copy below no longer apply. Your existing VM is not touched, and no survey, size report or backup is needed for the test.
-**Next:** set up the VM ([guide](phase3.1-night-test-setup.md)), run `NightTest.ps1 check`, and send the output. Then we give the final GO, and the nights start after your confirmation.
+**Decision of 19:04: start tonight.** GO under the conditions in the [guide, section 7](phase3.1-night-test-setup.md#7-install-and-start). Merge stays NO-GO until the five nights have passed.
 
 ## 1. Result (before these decisions)
 

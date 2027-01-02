@@ -129,7 +129,7 @@ The agent trusted only the exit code of DISM. On Windows Server 2025, DISM answe
 ([measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286068844)). Zentriq then showed *Passed: installed and healthy on every test machine*.
 **How far it reaches (corrected on the same day; the first version of this entry said more):** after every installation the agent asks Windows which updates are missing. An update that the device needs therefore stays *missing*. Wrong are only results for updates that
 do not fit the device, for example added with *From the Catalog*, and results when this second scan fails.
-Correction: `wusa.exe` confirms the result; it tells *installed*, *already installed* and *not applicable* apart on both systems. Acceptance on Windows Server 2025: being repeated after a mistake in the test script, **open**. A real new installation through staging on 2025 was not possible on the test machine, because it already had all updates.
+Correction: `wusa.exe` confirms the result; it tells *installed*, *already installed* and *not applicable* apart on both systems. Acceptance on Windows Server 2025: [passed](https://github.com/sanjibmon/zentriq/actions/runs/53297774559), 106 without a failure; the update that does not fit is now refused as *not applicable*. A real new installation through staging on 2025 was not possible on the test machine, because it already had all updates.
 
 ## TD-15: Patch Staging cannot install .msu files on Windows Server 2022
 

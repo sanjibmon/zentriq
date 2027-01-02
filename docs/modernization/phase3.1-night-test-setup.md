@@ -81,7 +81,13 @@ Then delete the key from the virtual machine: `Remove-Item .\test-build-key.xml`
 
 ## 7. Install and start
 
-**Stop here first.** Send us the output of `NightTest.ps1 check` and wait for the final GO.
+**Start approved for the night of 2 to 3 January 2027, if all of these are true. Otherwise stop and tell us:**
+
+- All checksums are the same as in section 9, also the one of the opened installer.
+- `NightTest.ps1 check` shows only *OK*, and at the end *Ready for the installation.*
+- The time in India that it shows is right.
+- It is the **new** virtual machine `Zentriq-NightTest`, and the snapshot `clean` exists.
+- It is before 23:00. Later: start tomorrow.
 
 Then, before 23:00:
 
