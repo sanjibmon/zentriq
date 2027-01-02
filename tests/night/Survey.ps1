@@ -76,7 +76,7 @@ else {
 }
 
 # 4 Services
-foreach ($s in Get-CimInstance Win32_Service | Where-Object { $_.Name -match '^Zentriq|^postgresql|^VBoxService$|^MeshAgent|Zentriq' } | Sort-Object Name) {
+foreach ($s in Get-CimInstance Win32_Service | Where-Object { $_.Name -match '^Zentriq|^postgresql|^VBoxService$|^VMTools$|^MeshAgent|Zentriq' } | Sort-Object Name) {
     $since = ''; if ($s.ProcessId) { $p = Get-Process -Id $s.ProcessId -ErrorAction SilentlyContinue; if ($p) { $since = ", since $($p.StartTime.ToString('yyyy-MM-dd HH:mm')), $([math]::Round($p.PrivateMemorySize64 / 1MB)) MB, $($p.HandleCount) handles" } }
     Line 'Services' $s.Name "$($s.State), start $($s.StartMode)$since" (State ($s.State -eq 'Running' -or $s.StartMode -ne 'Auto'))
 }

@@ -7,7 +7,7 @@
 .DESCRIPTION
   Uninstalling Zentriq keeps database, backups and keys on purpose. The night test needs a separate, empty database.
   The script refuses to run on the original: Survey.ps1 wrote the ID of the original machine to C:\ZentriqSurvey\survey.json, and a
-  copy made by VirtualBox has another one. Without this file, or with the same ID, nothing is done.
+  copy has another one (VMware: answer "I copied it"). Without this file, or with the same ID, nothing is done.
 
 .EXAMPLE
   .\Clear-Copy.ps1                     Shows what would be removed

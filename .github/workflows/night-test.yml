@@ -89,6 +89,29 @@ jobs:
           $refused = $false; try { ./tests/night/TestBuild.ps1 open -File "$d\Setup.exe.enc" -Key "$d\key.xml" } catch { $refused = $true; "Refused: $($_.Exception.Message)" }
           if (-not $refused -or (Test-Path "$d\Setup.exe")) { throw 'a changed file was accepted' }
           Remove-Item $d -Recurse -Force; "PowerShell $($PSVersionTable.PSVersion): opened, same checksum; changed file refused"
+      - name: Measure an invented VMware machine with Windows PowerShell
+        if: steps.what.outputs.mode == 'installer'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'; $r = "$env:RUNNER_TEMP\vm test"; $d = "$r\Server"; New-Item -ItemType Directory -Force $d | Out-Null
+          function F($n, $mb) { $s = [IO.File]::Create("$d\$n"); $s.SetLength($mb * 1MB); $s.Dispose() }
+          F 'Server-s001.vmdk' 3000; F 'Server-000001-s001.vmdk' 500; F 'Server.vmem' 200; F 'Server-Snapshot1.vmem' 100; F 'Server-Snapshot1.vmsn' 20; F 'Server.nvram' 1
+          Set-Content "$d\Server.vmdk" 'RW 1 SPARSE "Server-s001.vmdk"'; Set-Content "$d\Server-000001.vmdk" 'parentFileNameHint="Server.vmdk"'
+          Set-Content "$d\Server.vmsd" 'snapshot.numSnapshots = "1"'
+          Set-Content "$d\Server.vmx" @('displayName = "Server"', 'memsize = "8192"', 'scsi0:0.fileName = "Server-000001.vmdk"', 'ethernet0.connectionType = "bridged"', 'sata0:1.fileName = "D:\iso\w.iso"')
+          Set-Content "$r\inventory.vmls" "vmlist1.config = `"$d\Server.vmx`""
+          $m = "$PWD\tests\night\Measure-Vm.ps1"; Set-Location $r
+          & $m -Inventory "$r\inventory.vmls"
+          & $m -Vmx "$d\Server.vmx" -TargetDrive D
+          & $m -Vmx "$d\Server.vmx" -Save before.txt
+          robocopy $d "$r\Copy" /E /COPY:DAT /DCOPY:T /J /R:1 /W:1 /XF *.lck /XD *.lck /NP /NFL /NDL; if ($LASTEXITCODE -ge 8) { throw 'robocopy' }
+          & $m -Vmx "$d\Server.vmx" -Compare before.txt; & $m -Vmx "$r\Copy\Server.vmx" -Compare before.txt
+          '=== changed, outside disk, running'
+          Add-Content "$r\Copy\Server.vmx" 'x = "1"'; powershell -NoProfile -ExecutionPolicy Bypass -File $m -Vmx "$r\Copy\Server.vmx" -Compare before.txt; if ($LASTEXITCODE -ne 1) { throw 'a change was not seen' }
+          Set-Content "$r\Copy\Server-000001.vmdk" 'parentFileNameHint="C:\VMs\Server\Server.vmdk"'; & $m -Vmx "$r\Copy\Server.vmx" -TargetDrive D
+          if (-not (Select-String "$([Environment]::GetFolderPath('MyDocuments'))\zentriq-vm-size.txt" -Pattern 'DO NOT COPY' -Quiet)) { throw 'the outside disk was not seen' }
+          New-Item -ItemType Directory "$d\Server.vmx.lck" | Out-Null; $no = $false; try { & $m -Vmx "$d\Server.vmx" -Save x.txt } catch { $no = $true; $_.Exception.Message }; if (-not $no) { throw 'running was not seen' }
+          exit 0
       - name: Encrypt the installer
         if: steps.what.outputs.mode == 'installer'
         shell: pwsh
