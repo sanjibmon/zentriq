@@ -1225,18 +1225,22 @@ if (-not $installed) {
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($o.kpi.windowsDevices -ge 1) 'no Windows device with an inventory document (T28 agentless inventory of this server)'
         Assert ($o.kpi.windowsNoBuild -lt $o.kpi.windowsDevices) "no Windows device reports a full build (UBR): $($o.kpi.windowsNoBuild) of $($o.kpi.windowsDevices) without"
-        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022, 10.0.20348).
+        # Synthetic monthly document: one exploited CVE fixed in a build far above this server's (Windows Server 2022 or 2025).
+        $osBuild = [Environment]::OSVersion.Version.Build
+        $osName = @{ 20348 = 'Windows Server 2022'; 26100 = 'Windows Server 2025' }[$osBuild]
+        Assert $osName "no test data for Windows build $osBuild"
+        $osFixed = "10.0.$osBuild.99999"
         $cvrf = @{
             DocumentTitle = @{ Value = 'Zentriq CI Security Updates' }
             DocumentTracking = @{ Identification = @{ ID = @{ Value = '2099-Dec' } }; CurrentReleaseDate = '2099-12-08T08:00:00Z' }
-            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = 'Windows Server 2022' }, @{ ProductID = '90002'; Value = 'Windows Server 2022 (Server Core installation)' }) }
+            ProductTree = @{ FullProductName = @(@{ ProductID = '90001'; Value = $osName }, @{ ProductID = '90002'; Value = "$osName (Server Core installation)" }) }
             Vulnerability = @(@{
                 Title = @{ Value = 'Zentriq CI Windows Kernel Elevation of Privilege Vulnerability' }
                 CVE = 'CVE-2099-5050'
                 Notes = @(@{ Title = 'Description'; Type = 2; Value = '<p>CI test vulnerability.</p>' })
                 Threats = @(@{ Type = 3; Description = @{ Value = 'Important' }; ProductID = @('90001') }, @{ Type = 1; Description = @{ Value = 'Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected' } })
                 CVSSScoreSets = @(@{ BaseScore = 7.8; Vector = 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'; ProductID = @('90001') })
-                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = '10.0.20348.99999'; RestartRequired = @{ Value = 'Yes' } })
+                Remediations = @(@{ Description = @{ Value = '5999999' }; URL = 'https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5999999'; ProductID = @('90001', '90002'); Type = 2; SubType = 'Security Update'; FixedBuild = $osFixed; RestartRequired = @{ Value = 'Yes' } })
                 RevisionHistory = @(@{ Number = '1.0'; Date = '2099-12-08T08:00:00' })
             })
         } | ConvertTo-Json -Depth 12
@@ -1249,7 +1253,7 @@ if (-not $installed) {
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($f.total -ge 1) "no Windows finding (Windows devices $($o.kpi.windowsDevices), without build $($o.kpi.windowsNoBuild); evaluation: $(($o.feeds | Where-Object source -eq 'evaluate').message))"
         $x = $f.items[0]
-        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq '10.0.20348.99999') "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
+        Assert ($x.source -eq 'os' -and $x.kb -eq '5999999' -and $x.fixedVersion -eq $osFixed) "finding: source $($x.source), KB $($x.kb), fixed $($x.fixedVersion)"
         Assert ($x.priority -eq 'P1' -and $x.exploited) "priority $($x.priority) (Microsoft 'exploited' must give P1)"
         $cve = Api GET '/vulnerabilities/cves/CVE-2099-5050' -Session $s
         Assert ($cve.cve.msExploited -and $cve.cve.msSeverity -eq 'Important' -and @($cve.windows).Count -eq 2) 'CVE detail lacks the Microsoft data'
@@ -1268,7 +1272,7 @@ if (-not $installed) {
         Start-Sleep 20
         Assert ((Api GET "/vulnerabilities/findings/$($x.id)" -Session $s).finding.status -eq 'in_progress') 're-evaluation reset the status'
         $plan = Api GET '/vulnerabilities/remediations?source=os' -Session $s
-        $line = @($plan.items) | Where-Object { $_.product -eq 'Windows Server 2022' } | Select-Object -First 1
+        $line = @($plan.items) | Where-Object { $_.product -eq $osName } | Select-Object -First 1
         Assert ($line -and $line.kb -eq '5999999' -and $line.action -match 'KB5999999') "remediation plan: $(@($plan.items).Count) line(s)"
         $o = Api GET '/vulnerabilities/overview' -Session $s
         Assert ($o.kpi.osOpen -ge 1 -and $o.kpi.inProgress -ge 1 -and @($o.aging).Count -ge 1) 'overview lacks OS / workflow / aging figures'
