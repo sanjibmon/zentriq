@@ -1,1 +1,1 @@
-{ "mode": "acceptance", "os": ["windows-2025"], "run": 7 }
+{ "mode": "check-script", "run": 8 }

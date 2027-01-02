@@ -37,6 +37,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: global.json }
       - run: dotnet test backend/Zentriq.Tests --filter "FullyQualifiedName~PatchStagingInstallTests"
+  check-script:
+    needs: plan
+    if: needs.plan.outputs.mode == 'check-script'
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $kb = (Get-CimInstance Win32_QuickFixEngineering | Select-Object -First 1).HotFixID
+          $out = .\tests\patch-staging\Check-Updates.ps1 $kb, 9999999 | Out-String; $out
+          if ($out -notmatch "${kb}: INSTALLED" -or $out -notmatch 'KB9999999: NOT FOUND') { throw 'wrong answer' }
   # The same installer for both systems. It is used here only and published nowhere.
   build:
     needs: plan
