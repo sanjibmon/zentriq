@@ -456,7 +456,7 @@ function Test-Logs {
 function Test-Integrity {
     $a = ''; try { $a = Invoke-Pg 'pg_amcheck.exe' @('-d', 'zentriq', '--install-missing') } catch { $a = $_.Exception.Message }
     Check 'Database: no damage in tables and indexes' ($a -eq '') $a.Substring(0, [math]::Min(300, $a.Length))
-    Check 'Database: every recorded date adds up' ((Sql "SELECT count(*) FROM zentriq.asset_snapshot_runs r WHERE status = 'completed' AND (devices, row_count) IS DISTINCT FROM (SELECT COALESCE(sum(s.devices), 0)::integer, count(*)::integer FROM zentriq.asset_daily_snapshots s WHERE s.day = r.day)") -eq '0')
+    Check 'Database: every recorded date adds up' ((Sql "SELECT count(*) FROM zentriq.asset_snapshot_runs r CROSS JOIN LATERAL (SELECT COALESCE(sum(s.devices), 0) AS n, count(*) AS c FROM zentriq.asset_daily_snapshots s WHERE s.day = r.day) x WHERE r.status = 'completed' AND (x.n <> r.devices OR x.c <> r.row_count)") -eq '0')
     $c = Sql @'
 SELECT count(*) || ' ' || count(*) FILTER (WHERE n > 1 AND (prev_hash IS DISTINCT FROM before OR hash IS DISTINCT FROM public.digest(
          coalesce(encode(before, 'hex'), '') || '|' || extract(epoch FROM occurred_at)::text || '|' || coalesce(actor_id::text, '') || '|' || actor_name || '|' || action || '|' || coalesce(target, '') || '|' || outcome || '|' || detail::text, 'sha256')))

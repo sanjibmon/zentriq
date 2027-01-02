@@ -78,18 +78,17 @@ jobs:
         shell: pwsh
         run: |
           ./tests/night/TestBuild.ps1 protect -File setup/Zentriq-Setup-x64.exe -Key tests/night/test-build.pub.xml
-          Get-FileHash setup/Zentriq-Setup-x64.exe.enc, tests/night/NightTest.ps1, tests/night/TestBuild.ps1 -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object SHA256SUMS.txt
+          New-Item -ItemType Directory -Force kit | Out-Null
+          Move-Item setup/Zentriq-Setup-x64.exe.enc kit/; Copy-Item tests/night/NightTest.ps1, tests/night/TestBuild.ps1 kit/
+          Get-ChildItem kit -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object SHA256SUMS.txt
+          Move-Item SHA256SUMS.txt kit/
       - uses: actions/upload-artifact@v4
         if: steps.what.outputs.mode == 'installer'
         with:
           name: zentriq-night-test
           retention-days: 7
           compression-level: 0
-          path: |
-            setup/Zentriq-Setup-x64.exe.enc
-            tests/night/NightTest.ps1
-            tests/night/TestBuild.ps1
-            SHA256SUMS.txt
+          path: kit
 
   night:
     needs: build
