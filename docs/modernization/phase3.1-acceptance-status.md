@@ -8,9 +8,9 @@ As of 2027-01-02. Branch `feature/phase-3.1-daily-asset-snapshot`. Product code:
 | --- | --- |
 | Milestone 1 | Accepted in principle |
 | Milestone 2 | Accepted in principle, with the known limits |
-| [Night test](phase3.1-night-test.md) | Five nights approved. Kit ready. **Virtual machine not confirmed yet. No night has run** |
-| [TD-10](td-10-lifecycle-retention-design.md) | Policy decided: names one year after the recorded return. Design for review, nothing implemented |
-| [TD-11](td-11-deleted-device-history-design.md) | Design proposal for review. Implementation deferred until the merge decision |
+| [Night test](phase3.1-night-test.md) | Five nights approved, on the [existing VirtualBox machine](phase3.1-night-test-existing-vm.md). Kit ready. **Waiting for survey, backup, snapshot and your confirmation. No night has run** |
+| [TD-10](td-10-lifecycle-retention-design.md) | Policy, handover and pending return decided. Design version 3 for review, nothing implemented |
+| [TD-11](td-11-deleted-device-history-design.md) | First enhancement after the merge, evidence before the page. Design version 2, nothing implemented |
 | [Hub and spoke](../architecture-roadmap.md) | Recorded as a future requirement |
 
 ## Needed before a merge
@@ -28,7 +28,8 @@ Each of B1 to B3 is changed to **PASS** only with the evidence of the virtual ma
 
 | No. | Subject |
 | --- | --- |
-| R1 | [TD-1](technical-debt.md): an older backup cannot be restored over a newer database. This update adds tables, so it is affected |
+| R1 | [TD-1](technical-debt.md): an older backup cannot be restored over a newer database. This update adds tables, so it is affected. Confirmed on Windows with release 188 on 2027-01-02: way back only by snapshot or a new empty server |
 | R2 | Full installer acceptance and the update from the last published release, with the release build |
 | R3 | TD-10: reviewed and decided before May 2027 |
 | R4 | The documentation must state that the history of deleted devices is kept |
+| R5 | Right after the installation: a legal hold on all devices as [temporary restriction](td-11-deleted-device-history-design.md#3-temporary-restriction), until TD-11 |

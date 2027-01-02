@@ -103,14 +103,14 @@ A deleted device that reports again is new. Proposal for a later phase: a small 
 
 ## TD-10: retention of custodian names
 
-**State on 2027-01-02: policy decided, design for review, nothing implemented.** A custodian's name stays one year after the recorded return of the device, longer under a legal hold. Lifecycle history and disposal evidence are not deleted.
-[Design, version 2](td-10-lifecycle-retention-design.md), with open decisions D1 to D6 and legal questions L1 to L10. Today's events do not contain a return for every case, so each custody needs a record of its own. Needed before May 2027.
+**State on 2027-01-02: policy, handover and pending return decided; design version 3 for review; nothing implemented.** A custodian's name stays one year after the recorded return of the device, longer under a legal hold. Lifecycle history and disposal evidence are not deleted.
+[Design, version 3](td-10-lifecycle-retention-design.md), with open decisions D3 to D9 and legal questions L1 to L10. Today's events do not contain a return for every case, so each custody needs a record of its own. Needed before May 2027.
 
 ## TD-11: history of deleted devices cannot be seen
 
-**State on 2027-01-02: [design proposal](td-11-deleted-device-history-design.md) for review. Implementation deferred until the merge decision of Phase 3.1.**
+**State on 2027-01-02: decided as the first enhancement after the merge of Phase 3.1, evidence before the page. [Design, version 2](td-11-deleted-device-history-design.md). Not implemented.**
 `V0063` keeps the history of a deleted device, but every page, report and API reads it through the device, which is gone. **Name, serial number and asset tag are lost with the deletion,** and this continues with every deletion until a deletion
-record exists. Until then: retire devices instead of deleting them.
+record exists. Until then: after the installation of Phase 3.1 a legal hold on all devices blocks every deletion; before it, retire devices instead of deleting them.
 
 ## TD-12: custodian names in the audit log
 

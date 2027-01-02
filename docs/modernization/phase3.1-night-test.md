@@ -43,7 +43,8 @@ Every night also:
 
 ## 3. Setting up the virtual machine (B)
 
-Step by step, with downloading, checking, installing and daily reports: **[Setup guide](phase3.1-night-test-setup.md)**.
+**Decided on 2027-01-02:** the existing VirtualBox machine is used. We recommend a full copy of it, so that the installation in use is not touched: **[Night test on the existing machine](phase3.1-night-test-existing-vm.md)**, with survey, backup,
+snapshot and recovery. Downloading, checking, installing and daily reports: [Setup guide](phase3.1-night-test-setup.md).
 
 ### Points of the order and how they are shown
 
@@ -89,11 +90,22 @@ Repeated on the same day, unattended and complete to the end, with the checks ad
 
 **Under observation:** the open handles of the API rose steadily without use, from 734 to 926 in 55 minutes, then the test restarted it. Memory did not rise. A run of five hours without disturbance was started to see whether this stops.
 
+### Existing installation, 2027-01-02
+
+On a Windows Server 2022 with the published release 188, empty inventory ([run](https://github.com/sanjibmon/zentriq/actions/runs/53268921428)):
+
+| Step | Result |
+| --- | --- |
+| Survey | 2 lines to look at, both right; no file of Zentriq changed |
+| Clean-up script on the original | Refused |
+| Backup and deep check | Passed |
+| Update from release 188 to the test build | Passed: database 61 to 64, all checks *OK* |
+| Old backup restored over the updated database | **Not possible** (TD-1). The updated database stayed complete and working |
+| Clean-up of a copy, then the kit | Passed. The other machine ID of a copy was simulated here |
+
 ### Nights
 
 | Night | Environment | Result |
 | --- | --- | --- |
-| 1, 2 to 3 January | A | Not run yet |
-| 2, 3 to 4 January | A | Not run yet |
-| 3, 4 to 5 January | A | Not run yet |
+| 1 to 3 | A | **Paused.** No night starts before your confirmation |
 | 1 to 5 | B | **Not run. Waiting for your confirmation that the virtual machine is ready** |
