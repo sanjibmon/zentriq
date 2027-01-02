@@ -13,7 +13,7 @@ on:
     paths: ['tests/night/run.json']
   workflow_dispatch:
     inputs:
-      mode: { type: choice, options: [rehearse, unattended, night, installer], default: night }
+      mode: { type: choice, options: [rehearse, unattended, existing, night, installer], default: night }
       night: { description: Number of the night, default: '1' }
       scenario: { type: choice, options: [undisturbed, dbstop, failing, soak, missed, none], default: undisturbed }
 
@@ -48,7 +48,7 @@ jobs:
           if ($env:MODE) { $r = [pscustomobject]@{ mode = $env:MODE; night = $env:NIGHT; scenario = $env:SCENARIO } }
           # The last commit that changed the product: every night tests the same installer.
           $code = git log -1 --format=%H -- backend agent frontend database installer deployment package-windows.ps1 build.ps1 global.json
-          $plan = if ($r.mode -eq 'rehearse') { @('undisturbed', 'dbstop', 'failing', 'late', 'missed', 'unattended') } elseif ($r.mode -eq 'unattended') { @('unattended') } elseif ($r.mode -eq 'night') { @($r.scenario) } else { @() }
+          $plan = if ($r.mode -eq 'rehearse') { @('undisturbed', 'dbstop', 'failing', 'late', 'missed', 'unattended') } elseif ($r.mode -eq 'existing') { @('existing') } elseif ($r.mode -eq 'unattended') { @('unattended') } elseif ($r.mode -eq 'night') { @($r.scenario) } else { @() }
           "code=$code", "mode=$($r.mode)", "night=$($r.night)", "plan=$(ConvertTo-Json @($plan) -Compress)" | Out-File $env:GITHUB_OUTPUT -Append
           "Code $code, $($r.mode) $($r.night) $($plan -join ', ')"
       - uses: actions/cache@v4
@@ -95,7 +95,7 @@ jobs:
         run: |
           ./tests/night/TestBuild.ps1 protect -File setup/Zentriq-Setup-x64.exe -Key tests/night/test-build.pub.xml
           New-Item -ItemType Directory -Force kit | Out-Null
-          Move-Item setup/Zentriq-Setup-x64.exe.enc kit/; Copy-Item tests/night/NightTest.ps1, tests/night/TestBuild.ps1 kit/
+          Move-Item setup/Zentriq-Setup-x64.exe.enc kit/; Copy-Item tests/night/*.ps1 kit/
           Get-ChildItem kit -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object SHA256SUMS.txt
           Move-Item SHA256SUMS.txt kit/
       - uses: actions/upload-artifact@v4
@@ -145,9 +145,50 @@ jobs:
             Remove-Item $_.'Data Directory' -Recurse -Force -ErrorAction SilentlyContinue }
           if (Get-Service postgresql-x64-17 -ErrorAction SilentlyContinue) { sc.exe delete postgresql-x64-17 }
       - name: Install the test build
-        if: matrix.scenario != 'unattended'
+        if: matrix.scenario != 'unattended' && matrix.scenario != 'existing'
         shell: powershell
         run: ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe -Night ([int]$env:NIGHT)
+      # A virtual machine on which the last published release is already installed: survey, backup, update, and the clean-up of a copy.
+      - name: Machine with an existing installation
+        if: matrix.scenario == 'existing'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: v1.1.1-build.188
+        run: |
+          $ErrorActionPreference = 'Stop'; $w = "$env:RUNNER_TEMP\existing"; New-Item -ItemType Directory -Force $w | Out-Null
+          gh release download $env:RELEASE -R $env:GITHUB_REPOSITORY -p Zentriq-Setup-x64.exe -D $w; if ($LASTEXITCODE) { throw 'download' }
+          $b = New-Object byte[] 18; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $pw = 'Zq-' + [Convert]::ToBase64String($b).Replace('+','x').Replace('/','y') + '-9a'
+          @{ postgres = @{ mode = 'bundled'; port = 5432; dataDir = 'C:\OldData\postgresql' }; https = @{ port = 443; hostName = 'localhost' }; admin = @{ organization = 'Old'; email = 'old@test.invalid'; displayName = 'Old'; password = $pw } } | ConvertTo-Json -Depth 4 | Set-Content "$w\a.json" -Encoding Ascii
+          function Setup($exe, $extra) { $p = Start-Process $exe -ArgumentList (@('/quiet', '/norestart') + $extra) -Wait -PassThru; if ($p.ExitCode -notin 0, 3010) { throw "setup $($p.ExitCode)" } }
+          Setup "$w\Zentriq-Setup-x64.exe" @("ZQ_ANSWERFILE=`"$w\a.json`"", 'ZQ_SECTIONS=all'); Remove-Item "$w\a.json"; Start-Sleep 60
+          $ctl = 'C:\Program Files\Zentriq\tools\zentriqctl.exe'
+          '=== survey of the original'; $before = (Get-ChildItem C:\ProgramData\Zentriq -Recurse -File | Where-Object FullName -notmatch '\\Logs\\').Count
+          ./tests/night/Survey.ps1
+          Get-Content C:\ZentriqSurvey\survey.md
+          if ((Get-ChildItem C:\ProgramData\Zentriq -Recurse -File | Where-Object FullName -notmatch '\\Logs\\').Count -ne $before) { throw 'the survey changed something' }
+          '=== clean-up refuses the original'
+          $no = $false; try { ./tests/night/Clear-Copy.ps1 -DeleteEverything } catch { $no = $true; "Refused: $($_.Exception.Message)" }
+          if (-not $no -or -not (Get-Service ZentriqApi -ErrorAction SilentlyContinue)) { throw 'the original was not protected' }
+          '=== backup'
+          & $ctl backup --label before-night-test; if ($LASTEXITCODE) { throw 'backup' }
+          $f = (Get-ChildItem C:\ProgramData\Zentriq\Backups -Filter *before-night-test*.zbak | Select-Object -Last 1).FullName; "Backup file: $f"
+          & $ctl backup-verify $f --deep; if ($LASTEXITCODE) { throw 'verify' }
+          "Recovery key file there: $(Test-Path C:\ProgramData\Zentriq\Secrets\backup-recovery-key.txt)"
+          '=== update with the test build'
+          Setup "$PWD\setup\Zentriq-Setup-x64.exe" @(); Start-Sleep 45
+          & $ctl status; if ($LASTEXITCODE) { throw 'status after the update' }
+          '=== old backup over the updated database (TD-1)'
+          $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; & $ctl restore $f --yes 2>&1 | Select-Object -Last 6 | ForEach-Object { [string]$_ }; "restore ended with $LASTEXITCODE"; & $ctl status 2>&1 | ForEach-Object { [string]$_ }; $ErrorActionPreference = $old
+          '=== a copy has another machine ID'
+          $j = Get-Content C:\ZentriqSurvey\survey.json -Raw | ConvertFrom-Json; $j.original = [guid]::NewGuid().ToString(); $j | ConvertTo-Json -Depth 4 | Set-Content C:\ZentriqSurvey\survey.json
+          ./tests/night/Clear-Copy.ps1
+          if (-not (Get-Service ZentriqApi -ErrorAction SilentlyContinue)) { throw 'the preview removed something' }
+          ./tests/night/Clear-Copy.ps1 -DeleteEverything
+          '=== the kit accepts the cleaned copy'
+          powershell -NoProfile -ExecutionPolicy Bypass -File ./tests/night/NightTest.ps1 check; if ($LASTEXITCODE) { throw 'check' }
+          ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe
+          if (Select-String C:\ZentriqNightTest\results.tsv -Pattern "`tFAILED`t" -Quiet) { exit 1 }
       # As in the virtual machine: the scheduled task does everything as SYSTEM. Instead of a restart of Windows, which is not
       # possible here, the task is stopped in the middle of a wait and has to go on by itself.
       - name: Unattended, as in the virtual machine
@@ -170,7 +211,7 @@ jobs:
           "Scheduled task left: $(@(Get-ScheduledTask 'Zentriq night test' -ErrorAction SilentlyContinue).Count)"
           if (-not $stopped -or -not (Select-String "$root\results.tsv" -Pattern 'The deletion is in the audit log' -Quiet) -or (Select-String "$root\results.tsv" -Pattern "`tFAILED`t" -Quiet)) { exit 1 }
       - name: The night
-        if: matrix.scenario != 'unattended'
+        if: matrix.scenario != 'unattended' && matrix.scenario != 'existing'
         shell: powershell
         run: |
           $a = @{ Night = [int]$env:NIGHT; Scenario = $env:SCENARIO; Export = "$PWD\night-db-new" }
