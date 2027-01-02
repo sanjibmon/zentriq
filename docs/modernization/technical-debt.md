@@ -124,7 +124,7 @@ product change is approved. Part of the TD-10 design, section 5.
 
 ## TD-14: Patch Staging reports "installed" although Windows installed nothing
 
-**Found 2027-01-02. In published releases since build 152. Correction approved and written in the branch `fix/patch-staging-install`; not released.**
+**Found 2027-01-02. In published releases since build 152. Corrected in [release 189](https://github.com/sanjibmon/zentriq/releases/tag/v1.1.1-build.189); a trial on a real server is pending.**
 The agent trusted only the exit code of DISM. On Windows Server 2025, DISM answers **0, "The operation completed successfully"**, for an `.msu` file that does not fit. Its own log says *not applicable* (0x800F081E), and the list of installed packages stays the same
 ([measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286068844)). Zentriq then showed *Passed: installed and healthy on every test machine*.
 **How far it reaches (corrected on the same day; the first version of this entry said more):** after every installation the agent asks Windows which updates are missing. An update that the device needs therefore stays *missing*. Wrong are only results for updates that
@@ -133,7 +133,7 @@ Correction: `wusa.exe` confirms the result; it tells *installed*, *already insta
 
 ## TD-15: Patch Staging cannot install .msu files on Windows Server 2022
 
-**Found 2027-01-02. In published releases since build 152. Correction approved and written in the same branch; not released.**
+**Found 2027-01-02. In published releases since build 152. Corrected in release 189.**
 DISM on Windows Server 2022 refuses every `.msu` file on a running system: *DISM does not support installing MSU files online* (error 50, [measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286059554)). Most Windows updates in the Microsoft catalog have this format.
 The failure is shown (*DISM failed (0x00000032)*). Older Windows versions are probably affected too; not tested.
 Acceptance test T106 passed on 2022 for the wrong reason. It now accepts only *not applicable*, and also installs an update that fits.
