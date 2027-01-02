@@ -8,16 +8,18 @@
   Only for an empty virtual machine: it stops and kills services, restarts Windows and writes wrong data on purpose.
   It refuses a physical computer and a computer that already has Zentriq or PostgreSQL 17.
 
+    check     Looks whether this machine is suitable. Changes nothing.
     install   Installs the test build, adds invented devices. With -Nights n it then runs by itself, as SYSTEM, also after restarts.
     run       One night in the foreground (used on the build machines, which cannot be restarted).
     drive     Used by the scheduled task.
+    status    Shows how far the test is and what has failed.
     report    Writes the reports of all nights so far.
 
 .EXAMPLE
   .\NightTest.ps1 install -Setup .\Zentriq-Setup-x64.exe -Nights 5
 #>
 param(
-    [Parameter(Mandatory, Position = 0)] [ValidateSet('install', 'run', 'drive', 'report')] [string] $Command,
+    [Parameter(Mandatory, Position = 0)] [ValidateSet('check', 'install', 'run', 'drive', 'status', 'report')] [string] $Command,
     [string] $Setup,
     [int] $Nights = 0,
     [int] $Night = 1,
@@ -107,6 +109,20 @@ function ServiceProcess([string] $Name) { [int](Get-CimInstance Win32_Service -F
 function Boot { [DateTimeOffset]::new((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime(), [TimeSpan]::Zero).ToUnixTimeSeconds() }
 
 # ---- installation ----------------------------------------------------------------------------------------------------------
+function Test-Machine {
+    $c = Get-CimInstance Win32_ComputerSystem; $o = Get-CimInstance Win32_OperatingSystem; $free = [math]::Round((Get-PSDrive C).Free / 1GB)
+    $bad = 0
+    $say = { param($ok, $what, $value) Write-Host ("{0,-8} {1}: {2}" -f $(if ($ok) { 'OK' } else { 'PROBLEM' }), $what, $value); if (-not $ok) { Set-Variable bad 1 -Scope 1 } }
+    try { Assert-EmptyVirtualMachine; & $say $true 'Empty virtual machine' "$($c.Manufacturer) $($c.Model)" } catch { & $say $false 'Empty virtual machine' $_.Exception.Message }
+    & $say ($o.Caption -match 'Server 2022') 'Windows Server 2022' $o.Caption
+    & $say ($c.TotalPhysicalMemory -gt 7.5GB) 'Memory, 8 GB' "$([math]::Round($c.TotalPhysicalMemory / 1GB, 1)) GB"
+    & $say ($c.NumberOfLogicalProcessors -ge 2) 'Processors, 2 or more' $c.NumberOfLogicalProcessors
+    & $say ($free -ge 25) 'Free space on C:, 25 GB or more' "$free GB"
+    & $say ((Get-Command curl.exe -ErrorAction SilentlyContinue) -ne $null) 'curl.exe' 'part of Windows'
+    $t = (Get-Date).ToUniversalTime().AddMinutes(330); Write-Host "         Time in India according to this machine: $($t.ToString('yyyy-MM-dd HH:mm')). Compare it with your watch."
+    if ($bad) { Write-Host 'Not ready.'; exit 1 } else { Write-Host 'Ready for the installation.' }
+}
+
 function Assert-EmptyVirtualMachine {
     $c = Get-CimInstance Win32_ComputerSystem
     if ("$($c.Manufacturer) $($c.Model)" -notmatch 'Virtual|VMware|QEMU|KVM|Xen|Parallels|innotek|Standard PC') { throw "This is not a virtual machine ($($c.Manufacturer) $($c.Model)). The night test kills services and restarts Windows; it runs only on an empty virtual machine." }
@@ -125,6 +141,9 @@ function Install {
     Say "Installer: $((Get-FileHash $Setup -Algorithm SHA256).Hash), file version $((Get-Item $Setup).VersionInfo.FileVersion)"
     # Only Windows is set to India. Zentriq has to find out the reporting time zone by itself.
     & tzutil.exe /s 'India Standard Time'
+    if ($Nights) {   # Windows must restart only when the test asks for it
+        $k = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; New-Item $k -Force | Out-Null; Set-ItemProperty $k NoAutoUpdate 1 -Type DWord
+    }
     & powercfg.exe /change standby-timeout-ac 0; & powercfg.exe /change hibernate-timeout-ac 0
     Protect 'admin' (New-Key); Protect 'db' (New-Key)
 
@@ -214,7 +233,7 @@ function Steps([string] $Kind, [bool] $LastNight) {
     switch ($Kind) {
         'undisturbed' { & $add 120 'recorded' { Test-Recorded 600 1 'ORIGINAL' } }
         'restart' {
-            & $add -60 'restart' { Add-Window ((Now) - 5) ((Now) + 900) 'Windows restarted'; Set-Mark 'restart-asked' (Now); Say 'Restarting Windows over midnight'; & shutdown.exe /r /t 0 /f; Start-Sleep 600 }
+            & $add -60 'restart' { Add-Window ((Now) - 5) ((Now) + 900) 'Windows restarted'; Set-Mark 'restart-asked' (Now); [IO.File]::AppendAllText("$root\restarts.tsv", "$(Now)`r`n"); Say 'Restarting Windows over midnight'; & shutdown.exe /r /t 0 /f; Start-Sleep 600 }
             & $add 90 'started' { Test-Started }
             & $add 120 'recorded' { Test-Recorded 900 1 'ORIGINAL' }
         }
@@ -247,12 +266,12 @@ function Steps([string] $Kind, [bool] $LastNight) {
         & $add ($after + 120) 'protection' { Test-Protection }
         & $add ($after + 180) 'retention' { Test-Retention }
     }
-    if ($script:unattended -and $Kind -eq 'undisturbed') {
-        & $add 43200 'daytime restart' { Add-Window ((Now) - 5) ((Now) + 900) 'Windows restarted'; Set-Mark 'restart-asked' (Now); & shutdown.exe /r /t 0 /f; Start-Sleep 600 }
+    if ($script:unattended -and -not $Rehearsal -and $Kind -eq 'undisturbed') {
+        & $add 43200 'daytime restart' { Add-Window ((Now) - 5) ((Now) + 900) 'Windows restarted'; Set-Mark 'restart-asked' (Now); [IO.File]::AppendAllText("$root\restarts.tsv", "$(Now)`r`n"); & shutdown.exe /r /t 0 /f; Start-Sleep 600 }
         & $add 43300 'started' { Test-Started }
     }
     if ($Kind -eq 'none') { $after = -999999 } elseif ($Kind -eq 'soak') { $after = 17400 }
-    $close = [math]::Max($after + 300, $(if ($script:unattended) { 46800 } else { -999999 }))
+    $close = [math]::Max($after + 300, $(if ($script:unattended -and -not $Rehearsal) { 46800 } else { -999999 }))
     & $add $close 'close' { Close-Night }
     $s
 }
@@ -339,7 +358,8 @@ function Test-Started {
 
 function Test-ServiceRecovery {
     Add-Window ((Now) - 5) ((Now) + 300) 'Worker and API killed'
-    foreach ($n in 'ZentriqWorker', 'ZentriqApi') {
+    # In the long test the API is killed in the first night only, so that its handles and memory can be watched for days.
+    foreach ($n in $(if ($script:unattended -and $script:night -gt 1) { , 'ZentriqWorker' } else { 'ZentriqWorker', 'ZentriqApi' })) {
         $old = ServiceProcess $n; if ($old) { Stop-Process -Id $old -Force }
         $t = Now; $ok = Wait-For { $p = ServiceProcess $n; $p -and $p -ne $old } 180 1
         Check "$n killed: Windows starts it again" ($old -and $ok) "$((Now) - $t) s"
@@ -403,7 +423,7 @@ function Add-Sample {
     $v += [math]::Round((Get-Process postgres -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
     $v += (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average
     $v += [math]::Round((Get-PSDrive C).Free / 1GB, 1)
-    [IO.File]::AppendAllText("$root\samples.tsv", (($v -join "`t") + "`t$($script:night)`r`n"), $utf8)
+    [IO.File]::AppendAllText("$root\samples.tsv", (($v -join "`t") + "`t$($script:night)`t$(ServiceProcess 'ZentriqWorker')`t$(ServiceProcess 'ZentriqApi')`r`n"), $utf8)
 }
 
 function Test-Logs {
@@ -432,14 +452,81 @@ function Test-Logs {
     Check 'No failed job' ((Sql "SELECT count(*) FROM zentriq.jobs WHERE job_type = 'assets.snapshot' AND status = 'failed'") -eq '0') (Sql "SELECT COALESCE(string_agg(job_type || ' ' || n, ', '), 'other jobs: none failed') FROM (SELECT job_type, count(*) n FROM zentriq.jobs WHERE status = 'failed' GROUP BY 1) x")
 }
 
+# Damage in tables or indexes, sums of the recorded dates, hash chain of the audit log.
+function Test-Integrity {
+    $a = ''; try { $a = Invoke-Pg 'pg_amcheck.exe' @('-d', 'zentriq', '--install-missing') } catch { $a = $_.Exception.Message }
+    Check 'Database: no damage in tables and indexes' ($a -eq '') $a.Substring(0, [math]::Min(300, $a.Length))
+    Check 'Database: every recorded date adds up' ((Sql "SELECT count(*) FROM zentriq.asset_snapshot_runs r WHERE status = 'completed' AND (devices, row_count) IS DISTINCT FROM (SELECT COALESCE(sum(s.devices), 0)::integer, count(*)::integer FROM zentriq.asset_daily_snapshots s WHERE s.day = r.day)") -eq '0')
+    $c = Sql @'
+SELECT count(*) || ' ' || count(*) FILTER (WHERE n > 1 AND (prev_hash IS DISTINCT FROM before OR hash IS DISTINCT FROM public.digest(
+         coalesce(encode(before, 'hex'), '') || '|' || extract(epoch FROM occurred_at)::text || '|' || coalesce(actor_id::text, '') || '|' || actor_name || '|' || action || '|' || coalesce(target, '') || '|' || outcome || '|' || detail::text, 'sha256')))
+  FROM (SELECT *, lag(hash) OVER (ORDER BY id) AS before, row_number() OVER (ORDER BY id) AS n FROM zentriq.audit_events) x
+'@
+    Check 'Database: audit log complete and unchanged (hash chain)' ($c -match ' 0$') "entries, breaks: $c"
+}
+
+function Test-Restarts {
+    $from = [long](Get-Mark 'restarts-from'); Set-Mark 'restarts-from' (Now)
+    $asked = 0; if (Test-Path "$root\restarts.tsv") { $asked = @(Get-Content "$root\restarts.tsv" | Where-Object { [long]$_ -ge $from }).Count }
+    $seen = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'EventLog'; Id = 6005; StartTime = [DateTimeOffset]::FromUnixTimeSeconds($from).LocalDateTime } -ErrorAction SilentlyContinue).Count
+    Check 'Windows was restarted only when the test asked for it' ($seen -eq $asked) "asked $asked, seen $seen"
+}
+
+# Rule, fixed before the test: the longest time without a restart of the process. The first two hours do not count. The rest is cut
+# into four parts; in the last part the middle value may be at most 25 % plus 50 above the first part. Less than 20 hours (Worker)
+# or 48 hours (API) give no result.
+function Test-Leak {
+    $rows = @(Get-Content "$root\samples.tsv" | ForEach-Object { , ($_ -split "`t") } | Where-Object { $_.Count -ge 13 })
+    $mid = { param($v) $o = @($v | Sort-Object); $o[[int][math]::Floor($o.Count / 2)] }
+    foreach ($w in @(@('Worker', 11, 1, 2, 20), @('API', 12, 4, 5, 48))) {
+        $best = @($rows | Where-Object { $_[$w[1]] -ne '0' -and $_[$w[2]] -ne '' } | Group-Object { $_[$w[1]] } | Sort-Object Count -Descending | Select-Object -First 1)
+        if (-not $best.Count) { Note "Leak check $($w[0])" 'no samples'; continue }
+        $g = @($best[0].Group | Sort-Object { [long]$_[0] }); $hours = [math]::Round(([long]$g[-1][0] - [long]$g[0][0]) / 3600, 1)
+        $start = [long]$g[0][0] + 7200; $u = @($g | Where-Object { [long]$_[0] -ge $start }); $q = [int][math]::Floor($u.Count / 4)
+        if ($hours -lt $w[4] -or $q -lt 3) { Note "Leak check $($w[0]): no result" "$hours hours without a restart, $($w[4]) needed"; continue }
+        foreach ($k in @(@('memory, MB', $w[2]), @('handles', $w[3]))) {
+            $first = & $mid @($u[0..($q - 1)] | ForEach-Object { [double]$_[$k[1]] }); $last = & $mid @($u[($u.Count - $q)..($u.Count - 1)] | ForEach-Object { [double]$_[$k[1]] })
+            Check "Leak check $($w[0]), $($k[0])" ($last -le $first * 1.25 + 50) "$hours hours: first quarter $first, last quarter $last"
+        }
+    }
+}
+
 function Close-Night {
-    Test-Unchanged; Test-Logs
+    Test-Unchanged; Test-Logs; Test-Integrity; Test-Restarts
+    if ($script:unattended -and [int](Get-Mark 'night') -ge [int](Get-Mark 'nights')) { Test-Leak }
     Note 'Size of the database' (Sql "SELECT pg_size_pretty(pg_database_size('zentriq'))")
     Write-Report
     if ($script:unattended) {
         $n = [int](Get-Mark 'night') ; Set-Mark 'midnight' ([long](Get-Mark 'midnight') + 86400); Set-Mark 'day' ([DateTime]::ParseExact((Get-Mark 'day'), 'yyyy-MM-dd', $null).AddDays(1).ToString('yyyy-MM-dd')); Set-Mark 'night' ($n + 1)
         if ($n + 1 -gt [int](Get-Mark 'nights')) { Set-Mark 'finished'; Say 'The night test is finished.' }
+        Write-Report
     }
+}
+
+# The order of 2 January 2027, points A to L. PASS only when the whole test is over, every check passed and none is missing.
+function Write-Summary($All) {
+    $points = [ordered]@{
+        'A. Worker starts automatically' = 'started by themselves|Windows starts (it|the Worker) again'; 'B. Worker after a restart of Windows' = 'Windows was restarted$|started by themselves'
+        'C. Daily schedule' = '^Date .* recorded|Time of the recording|marked as missed|Nothing recorded while'; 'D. No duplicates' = 'Recorded once|still one record|Start by hand'
+        'E. Time zone Asia/Kolkata' = 'Reporting time zone found|attempts, time zone|without gap or overlap'; 'F. Interrupted jobs' = 'Three attempts failed|killed while it was writing|half-finished|RECOVERED|Nothing recorded while'
+        'G. Database integrity' = '^Database: '; 'H. Snapshots cannot be changed' = 'dates are unchanged|recorded data is refused|cannot be recovered over'
+        'I. Retention and legal hold' = 'hold saved|held date|deletes the old date|deletion is in the audit'; 'J. Handles and resources' = '^Leak check (Worker|API), '
+        'K. Logs, memory, processor, disk' = 'logs of API and Worker|Windows event log'; 'L. No unexpected error in any night' = 'No unexpected|No failed job|only when the test asked|on all the time|^Step '
+    }
+    $need = @{ 'A. Worker starts automatically' = 7; 'B. Worker after a restart of Windows' = 4; 'F. Interrupted jobs' = 5; 'J. Handles and resources' = 4 }
+    $done = [bool](Get-Mark 'finished'); $nights = @($All | ForEach-Object { [int]$_[0] } | Sort-Object -Unique).Count
+    $t = "# Night test: summary`r`n`r`n$(if ($done) { "Finished, $nights nights." } else { 'Not finished. OPEN is not a result.' })`r`n`r`n| Point | Result | Passed | Failed |`r`n| --- | --- | --- | --- |`r`n"; $res = @{}
+    foreach ($p in $points.Keys) {
+        $x = @($All | Where-Object { $_[3] -match $points[$p] -and $_[2] -ne 'note' }); $f = @($x | Where-Object { $_[2] -eq 'FAILED' }).Count; $g = $x.Count - $f
+        $min = 5; if ($need.ContainsKey($p)) { $min = $need[$p] }
+        $res[$p[0]] = if ($f) { 'FAIL' } elseif ($done -and $nights -ge 5 -and $g -ge $min) { 'PASS' } else { 'OPEN' }
+        $t += "| $p | **$($res[$p[0]])** | $g | $f |`r`n"
+    }
+    $worst = { param($a) if ($a -contains 'FAIL') { 'FAIL' } elseif ($a -contains 'OPEN') { 'OPEN' } else { 'PASS' } }
+    $t += "`r`n| Needed before a merge | Result |`r`n| --- | --- |`r`n| Worker restart (A, B, F) | **$(& $worst @($res[[char]'A'], $res[[char]'B'], $res[[char]'F']))** |`r`n| Handles and resources (J) | **$($res[[char]'J'])** |`r`n| All points | **$(& $worst @($res.Values))** |`r`n"
+    $fails = @($All | Where-Object { $_[2] -eq 'FAILED' })
+    $t += "`r`nFailed checks: $($fails.Count)`r`n"; foreach ($x in $fails) { $t += "- Night $($x[0]), $($x[1]): $($x[3]). $($x[4])`r`n" }
+    [IO.File]::WriteAllText("$reports\summary.md", $t, $utf8)
 }
 
 function Write-Report {
@@ -456,6 +543,7 @@ function Write-Report {
         }
         [IO.File]::WriteAllText("$reports\night-$n.md", $t, $utf8)
     }
+    Write-Summary $all
     $to = if ($CopyTo) { $CopyTo } else { Get-Mark 'copy-to' }
     if ($to) { try { New-Item -ItemType Directory -Force $to | Out-Null; Copy-Item "$reports\*", "$root\night.log", "$root\results.tsv", "$root\samples.tsv" $to -Force } catch { Say "Reports could not be copied to $to`: $($_.Exception.Message)" } }
 }
@@ -484,7 +572,7 @@ $script:unattended = $Command -eq 'drive'
 if ($script:unattended -and (Get-Mark 'rehearsal')) { $Rehearsal = [switch]$true }
 switch ($Command) {
     'install' {
-        Install; Add-InventedDevices; Set-Mark 'logs-from' (Now)
+        Install; Add-InventedDevices; Set-Mark 'logs-from' (Now); Set-Mark 'restarts-from' (Now)
         if ($Nights) {
             if ($Rehearsal) { Set-RehearsalZone; Set-Mark 'rehearsal' }
             Set-Night; Set-Mark 'nights' $Nights; Set-Mark 'night' 1; if ($CopyTo) { Set-Mark 'copy-to' $CopyTo }
@@ -525,6 +613,14 @@ switch ($Command) {
             Invoke-Night $k
         }
         Unregister-ScheduledTask 'Zentriq night test' -Confirm:$false
+    }
+    'check' { Test-Machine }
+    'status' {
+        if (Get-Mark 'finished') { 'The night test is finished.' } else { "Night $(Get-Mark 'night') of $(Get-Mark 'nights'), midnight $(Stamp ([long](Get-Mark 'midnight')))" }
+        "Scheduled task: $((Get-ScheduledTask 'Zentriq night test' -ErrorAction SilentlyContinue).State)"
+        Get-Service (PgService), ZentriqApi, ZentriqWorker | Format-Table Name, Status -AutoSize | Out-String
+        $x = @(Get-Content "$root\results.tsv" -Encoding UTF8); "Checks: $(@($x | Where-Object { $_ -match "`tpassed`t" }).Count) passed, $(@($x | Where-Object { $_ -match "`tFAILED`t" }).Count) failed"
+        $x | Where-Object { $_ -match "`tFAILED`t" }; 'Last lines:'; Get-Content "$root\night.log" -Tail 5
     }
     'report' { Write-Report; Say "Reports: $reports" }
 }

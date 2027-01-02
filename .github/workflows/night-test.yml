@@ -76,7 +76,9 @@ jobs:
       - name: Encrypt the installer
         if: steps.what.outputs.mode == 'installer'
         shell: pwsh
-        run: ./tests/night/TestBuild.ps1 protect -File setup/Zentriq-Setup-x64.exe -Key tests/night/test-build.pub.xml
+        run: |
+          ./tests/night/TestBuild.ps1 protect -File setup/Zentriq-Setup-x64.exe -Key tests/night/test-build.pub.xml
+          Get-FileHash setup/Zentriq-Setup-x64.exe.enc, tests/night/NightTest.ps1, tests/night/TestBuild.ps1 -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Tee-Object SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: steps.what.outputs.mode == 'installer'
         with:
@@ -87,6 +89,7 @@ jobs:
             setup/Zentriq-Setup-x64.exe.enc
             tests/night/NightTest.ps1
             tests/night/TestBuild.ps1
+            SHA256SUMS.txt
 
   night:
     needs: build
@@ -136,18 +139,20 @@ jobs:
         if: matrix.scenario == 'unattended'
         shell: powershell
         run: |
-          ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe -Nights 3 -Rehearsal -CopyTo C:\copied
+          powershell -NoProfile -ExecutionPolicy Bypass -File ./tests/night/NightTest.ps1 check
+          ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe -Nights 1 -Rehearsal -CopyTo C:\copied
           $root = 'C:\ZentriqNightTest'
           $end = (Get-Date).AddMinutes(110); $stopped = $false
-          while (-not (Test-Path "$root\state\done-1-retention") -and (Get-Date) -lt $end) {
+          while (-not (Test-Path "$root\state\finished") -and (Get-Date) -lt $end) {
             if (-not $stopped -and (Test-Path "$root\state\done-1-recorded")) { Start-Sleep 30; Stop-ScheduledTask 'Zentriq night test'; $stopped = $true; 'Task stopped' }
             Start-Sleep 5
           }
-          Start-Sleep 420
+          Start-Sleep 20
+          powershell -NoProfile -ExecutionPolicy Bypass -File $root\NightTest.ps1 status
           powershell -NoProfile -ExecutionPolicy Bypass -File $root\NightTest.ps1 report -CopyTo C:\copied
           Get-Content $root\night.log
           Get-ChildItem C:\copied | Format-Table Name, Length
-          Get-ScheduledTask 'Zentriq night test' | Select-Object TaskName, State, @{ n = 'User'; e = { $_.Principal.UserId } } | Format-List
+          "Scheduled task left: $(@(Get-ScheduledTask 'Zentriq night test' -ErrorAction SilentlyContinue).Count)"
           if (-not $stopped -or -not (Select-String "$root\results.tsv" -Pattern 'The deletion is in the audit log' -Quiet) -or (Select-String "$root\results.tsv" -Pattern "`tFAILED`t" -Quiet)) { exit 1 }
       - name: The night
         if: matrix.scenario != 'unattended'
