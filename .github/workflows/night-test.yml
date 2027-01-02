@@ -129,7 +129,7 @@ jobs:
       - name: Install the test build
         if: matrix.scenario != 'unattended'
         shell: powershell
-        run: ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe
+        run: ./tests/night/NightTest.ps1 install -Setup setup/Zentriq-Setup-x64.exe -Night ([int]$env:NIGHT)
       # As in the virtual machine: the scheduled task does everything as SYSTEM. Instead of a restart of Windows, which is not
       # possible here, the task is stopped in the middle of a wait and has to go on by itself.
       - name: Unattended, as in the virtual machine

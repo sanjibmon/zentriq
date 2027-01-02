@@ -183,7 +183,7 @@ function Import-Database([string] $Folder) {
     if (Test-Path "$Folder\results.tsv") { Copy-Item "$Folder\results.tsv" "$root\results-before.tsv" }
     Start-Service ZentriqApi, ZentriqWorker
     [void](Wait-Api)
-    Check 'Database of the night before taken over' ((Call GET '/asset-snapshots/status').Code -eq 200) "$((Get-ChildItem $prints).Count) recorded date(s)"
+    Check 'Database of the night before taken over' ((Call GET '/asset-snapshots/status').Code -eq 200) "$(@(Get-ChildItem $prints).Count) recorded date(s)"
     Test-Unchanged
 }
 
