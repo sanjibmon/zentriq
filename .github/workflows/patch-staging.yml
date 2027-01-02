@@ -1,0 +1,26 @@
+name: patch-staging
+# Checks of Patch Staging on Windows Server 2022 and 2025. Publishes nothing.
+on:
+  push:
+    branches: ['fix/patch-staging*']
+    paths: ['tests/patch-staging/run.json']
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { mode: '${{ steps.m.outputs.mode }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "mode=$(jq -r .mode tests/patch-staging/run.json)" >> "$GITHUB_OUTPUT"
+  measure:
+    needs: plan
+    if: needs.plan.outputs.mode == 'measure'
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tests/patch-staging/Measure-Windows.ps1
