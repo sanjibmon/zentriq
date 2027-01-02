@@ -123,6 +123,7 @@ for the five nights:
 **For your own backup, without a second machine** (in your VM, only after your approval, because the check uses a temporary database beside the real one and removes it):
 
 ```powershell
+$ctl = 'C:\Program Files\Zentriq\tools\zentriqctl.exe'
 & $ctl backup --label before-night-test
 # copy the .zbak file and backup-recovery-key.txt to an external drive, for example X:\Zentriq
 & $ctl backup-verify 'X:\Zentriq\NAME.zbak' --recovery-key 'X:\Zentriq\backup-recovery-key.txt' --deep
