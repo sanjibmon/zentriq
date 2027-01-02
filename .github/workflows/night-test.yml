@@ -73,6 +73,22 @@ jobs:
           New-Item -ItemType Directory -Force setup | Out-Null
           Copy-Item artifacts/release/Zentriq-Setup-x64.exe setup/
           git checkout --quiet ${{ github.sha }}
+      # The virtual machine has only Windows PowerShell 5.1. Tried with a key that exists only here.
+      - name: Encrypt and open again with Windows PowerShell
+        if: steps.what.outputs.mode == 'installer'
+        shell: powershell
+        run: |
+          $d = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\trial"; $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider 3072
+          [IO.File]::WriteAllText("$d\pub.xml", $rsa.ToXmlString($false)); [IO.File]::WriteAllText("$d\key.xml", $rsa.ToXmlString($true))
+          Copy-Item setup/Zentriq-Setup-x64.exe "$d\Setup.exe"; $a = (Get-FileHash "$d\Setup.exe").Hash
+          ./tests/night/TestBuild.ps1 protect -File "$d\Setup.exe" -Key "$d\pub.xml"; Remove-Item "$d\Setup.exe"
+          ./tests/night/TestBuild.ps1 open -File "$d\Setup.exe.enc" -Key "$d\key.xml"
+          if ((Get-FileHash "$d\Setup.exe").Hash -ne $a) { throw 'different' }
+          # A changed file must be refused and must not stay.
+          $f = [IO.File]::Open("$d\Setup.exe.enc", 'Open', 'ReadWrite'); [void]$f.Seek(1000000, 'Begin'); $f.WriteByte(7); $f.WriteByte(8); $f.WriteByte(9); $f.Dispose()
+          $refused = $false; try { ./tests/night/TestBuild.ps1 open -File "$d\Setup.exe.enc" -Key "$d\key.xml" } catch { $refused = $true; "Refused: $($_.Exception.Message)" }
+          if (-not $refused -or (Test-Path "$d\Setup.exe")) { throw 'a changed file was accepted' }
+          Remove-Item $d -Recurse -Force; "PowerShell $($PSVersionTable.PSVersion): opened, same checksum; changed file refused"
       - name: Encrypt the installer
         if: steps.what.outputs.mode == 'installer'
         shell: pwsh
