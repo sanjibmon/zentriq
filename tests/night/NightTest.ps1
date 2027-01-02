@@ -21,7 +21,7 @@ param(
     [string] $Setup,
     [int] $Nights = 0,
     [int] $Night = 1,
-    [ValidateSet('undisturbed', 'restart', 'dbstop', 'failing', 'late', 'missed', 'none')] [string] $Scenario = 'undisturbed',
+    [ValidateSet('undisturbed', 'restart', 'dbstop', 'failing', 'late', 'missed', 'none', 'soak')] [string] $Scenario = 'undisturbed',
     [switch] $Rehearsal,                      # a time zone whose midnight is soon, so that nobody waits for the real one
     [int] $LateSeconds = 21600,
     [string] $Import, [string] $Export,       # folder with the database of the night before; folder for this one
@@ -210,7 +210,7 @@ function Set-RehearsalZone {
 function Steps([string] $Kind, [bool] $LastNight) {
     $s = New-Object Collections.ArrayList
     $add = { param($at, $name, $do) [void]$s.Add([pscustomobject]@{ At = $at; Name = $name; Do = $do }) }
-    if ($Kind -ne 'none') { & $add -1800 'movements' { Invoke-Movements } }
+    if ($Kind -notin 'none', 'soak') { & $add -1800 'movements' { Invoke-Movements } }
     switch ($Kind) {
         'undisturbed' { & $add 120 'recorded' { Test-Recorded 600 1 'ORIGINAL' } }
         'restart' {
@@ -241,7 +241,7 @@ function Steps([string] $Kind, [bool] $LastNight) {
         }
     }
     $after = switch ($Kind) { 'late' { $LateSeconds + 700 } 'missed' { 44400 } 'failing' { 1500 } default { 1100 } }
-    if ($Kind -ne 'none') {
+    if ($Kind -notin 'none', 'soak') {
         & $add $after 'recovery' { Test-ServiceRecovery }
         & $add ($after + 60) 'duplicates' { Test-Duplicates }
         & $add ($after + 120) 'protection' { Test-Protection }
@@ -251,7 +251,7 @@ function Steps([string] $Kind, [bool] $LastNight) {
         & $add 43200 'daytime restart' { Add-Window ((Now) - 5) ((Now) + 900) 'Windows restarted'; Set-Mark 'restart-asked' (Now); & shutdown.exe /r /t 0 /f; Start-Sleep 600 }
         & $add 43300 'started' { Test-Started }
     }
-    if ($Kind -eq 'none') { $after = -999999 }
+    if ($Kind -eq 'none') { $after = -999999 } elseif ($Kind -eq 'soak') { $after = 17400 }
     $close = [math]::Max($after + 300, $(if ($script:unattended) { 46800 } else { -999999 }))
     & $add $close 'close' { Close-Night }
     $s
@@ -294,7 +294,9 @@ function Test-Recorded([int] $Seconds, [int] $Attempts, [string] $Class, [int] $
     Check 'Active and retired devices as in the inventory' ("$($x.activeAssets) $($x.retiredPopulation)" -eq $now) "snapshot $($x.activeAssets) $($x.retiredPopulation), inventory $now"
     if ($f.Json.run.movementsKnown) { $mv = Get-Mark 'moves'; $g = "$($x.newAssets) $($x.reactivatedAssets) $($x.retiredAssets) $($x.removedAssets)"; if ($mv) { Check 'New, back, retired, removed as made' ($g -eq $mv) "snapshot $g, made $mv" } }
     else { Check 'First date: movements are not known, and not shown as zero' ($null -eq $x.newAssets -and $null -eq $x.retiredAssets) }
-    Check 'No CVE data: findings are not known, and not shown as zero' ($null -eq $x.openFindings)
+    # With internet access the CVE data is loaded and evaluated after some minutes. Until then the number is not known, and must not be 0.
+    $known = (Run-Of $day 'vuln_checked_at IS NOT NULL') -in 't', 'true'
+    Check 'Findings: not known without an evaluation, a number after it' ($known -eq ($null -ne $x.openFindings)) "evaluated: $known, findings: $(if ($null -eq $x.openFindings) { 'not known' } else { $x.openFindings })"
     Save-Print $day
 }
 
@@ -500,6 +502,7 @@ switch ($Command) {
         if ($Rehearsal) { Set-RehearsalZone }
         Set-Night
         if ($Scenario -eq 'missed' -and $Rehearsal) { Set-Mark 'midnight' ([long](Get-Mark 'midnight') - 86400); Set-Mark 'day' (Sql "SELECT '$(Get-Mark 'day')'::date - 1") }
+        if ($Scenario -eq 'soak') { Set-Mark 'midnight' (Now); Note 'Soak' 'no disturbance, only samples every 5 minutes' }
         Invoke-Night $Scenario
         Write-Report
         if ($Export) {

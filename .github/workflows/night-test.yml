@@ -15,7 +15,7 @@ on:
     inputs:
       mode: { type: choice, options: [rehearse, unattended, night, installer], default: night }
       night: { description: Number of the night, default: '1' }
-      scenario: { type: choice, options: [undisturbed, dbstop, failing], default: undisturbed }
+      scenario: { type: choice, options: [undisturbed, dbstop, failing, soak], default: undisturbed }
 
 permissions:
   contents: read
@@ -155,7 +155,7 @@ jobs:
         run: |
           $a = @{ Night = [int]$env:NIGHT; Scenario = $env:SCENARIO; Export = "$PWD\night-db-new" }
           if ($env:MODE -eq 'rehearse') { $a.Rehearsal = $true; $a.LateSeconds = 1200 }
-          elseif ($env:BEFORE -ne '0') { $a.Import = "$PWD\night-db" }
+          elseif ($env:BEFORE -ne '0' -and $env:SCENARIO -ne 'soak') { $a.Import = "$PWD\night-db" }
           ./tests/night/NightTest.ps1 run @a
       - name: Report
         if: always()
@@ -166,11 +166,11 @@ jobs:
           '--- setup'; Get-Content C:\ZentriqNightTest\setup.log -Tail 15 -ErrorAction SilentlyContinue
           '--- worker'; Get-ChildItem C:\ProgramData\Zentriq\Logs\worker-*.log -ErrorAction SilentlyContinue | Select-Object -Last 1 | Get-Content -Tail 25
       - name: Keep the database for the next night
-        if: always() && env.MODE == 'night'
+        if: always() && env.MODE == 'night' && env.SCENARIO != 'soak'
         shell: pwsh
         run: if (Test-Path night-db-new) { Remove-Item night-db -Recurse -Force -ErrorAction SilentlyContinue; Rename-Item night-db-new night-db }
       - uses: actions/cache/save@v4
-        if: always() && env.MODE == 'night'
+        if: always() && env.MODE == 'night' && env.SCENARIO != 'soak'
         with:
           path: night-db
           key: night-db-${{ env.NIGHT }}-${{ github.run_id }}
