@@ -25,7 +25,19 @@ Times are India time. **Start the installation before 23:00.** The nights count 
 ## 3. Create the virtual machine
 
 1. Get the Windows Server 2025 evaluation from Microsoft (ISO file) and accept Microsoft's terms yourself.
-2. Create a new, empty virtual machine with the values of section 1. VMware: answer *I will install the operating system later*, so that it does not install by itself; network *NAT*.
+2. Create a new, empty virtual machine in VMware Workstation, *File › New Virtual Machine › Custom*. Do not open or change your existing one:
+
+   | Page of the assistant | Choose |
+   | --- | --- |
+   | Guest operating system installation | *I will install the operating system later* |
+   | Guest operating system | *Microsoft Windows*, *Windows Server 2025* |
+   | Name and location | `Zentriq-NightTest`, folder **`E:\\Zentriq-NightTest`** |
+   | Firmware | *UEFI* |
+   | Processors, memory | 2 or more, **8192 MB** |
+   | Network | **NAT** |
+   | Disk | New, **60 GB**, *Allocate all disk space now*: **off** |
+
+   After that: *Edit virtual machine settings › CD/DVD › Use ISO image file*, and choose the ISO file. Starting from it, choose **Standard (Desktop Experience)**.
 3. Install Windows and sign in as *Administrator*.
 4. Check date and time. They must be right; the time zone does not matter, the kit sets it.
 5. Activate the evaluation if Windows asks for it (needs internet).
@@ -69,7 +81,9 @@ Then delete the key from the virtual machine: `Remove-Item .\test-build-key.xml`
 
 ## 7. Install and start
 
-Before 23:00:
+**Stop here first.** Send us the output of `NightTest.ps1 check` and wait for the final GO.
+
+Then, before 23:00:
 
 ```powershell
 .\NightTest.ps1 install -Setup .\Zentriq-Setup-x64.exe -Nights 5

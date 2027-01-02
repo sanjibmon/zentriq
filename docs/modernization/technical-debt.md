@@ -124,16 +124,17 @@ product change is approved. Part of the TD-10 design, section 5.
 
 ## TD-14: Patch Staging reports "installed" although Windows installed nothing
 
-**Found 2027-01-02. Fault in published releases since build 152. Not corrected, decision needed. Priority: high,** because it can show a server as patched that is not.
-The agent trusts only the exit code of DISM. On Windows Server 2025, DISM answered **0, "The operation completed successfully"**, for two updates of Windows Server 2016. Its own log said *not applicable* (0x800F081E), and the list of installed packages was the same before and after
-([measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286068844)). Zentriq then showed *Passed: installed and healthy on every test machine*, and such an update can be approved for production.
-Shown only for an update that does not fit. Not tested: an update that fits, and other Windows versions.
-Proposal: after DISM, check whether the package is really there; if not, report *not applicable*.
+**Found 2027-01-02. In published releases since build 152. Correction approved and written in the branch `fix/patch-staging-install`; not released.**
+The agent trusted only the exit code of DISM. On Windows Server 2025, DISM answers **0, "The operation completed successfully"**, for an `.msu` file that does not fit. Its own log says *not applicable* (0x800F081E), and the list of installed packages stays the same
+([measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286068844)). Zentriq then showed *Passed: installed and healthy on every test machine*.
+**How far it reaches (corrected on the same day; the first version of this entry said more):** after every installation the agent asks Windows which updates are missing. An update that the device needs therefore stays *missing*. Wrong are only results for updates that
+do not fit the device, for example added with *From the Catalog*, and results when this second scan fails.
+Correction: `wusa.exe` confirms the result; it tells *installed*, *already installed* and *not applicable* apart on both systems.
 
 ## TD-15: Patch Staging cannot install .msu files on Windows Server 2022
 
-**Found 2027-01-02. Fault in published releases since build 152. Not corrected, decision needed. Priority: high.**
+**Found 2027-01-02. In published releases since build 152. Correction approved and written in the same branch; not released.**
 DISM on Windows Server 2022 refuses every `.msu` file on a running system: *DISM does not support installing MSU files online* (error 50, [measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286059554)). Most Windows updates in the Microsoft catalog have this format.
-The failure is shown (*DISM failed (0x00000032)*), nothing is reported wrongly. Older Windows versions are probably affected too; not tested.
-Acceptance test T106 passed on 2022 for the wrong reason and must also install an update that fits.
-Proposal: on these systems, use the Windows Update Standalone Installer (`wusa.exe`), or unpack the `.cab` file first.
+The failure is shown (*DISM failed (0x00000032)*). Older Windows versions are probably affected too; not tested.
+Acceptance test T106 passed on 2022 for the wrong reason. It now accepts only *not applicable*, and also installs an update that fits.
+Correction: before build 26100 the agent uses `wusa.exe`.

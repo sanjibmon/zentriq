@@ -2,7 +2,10 @@
 
 2027-01-02. **Nothing has been copied, started or changed on your computer.** Nothing is merged, rebased, deployed or published.
 
-## 1. Result
+**Decisions of 2027-01-02, 16:23:** a **new small VM** instead of a copy; VMware Workstation Pro 26.0; the Patch Staging faults may be corrected. So the points about the copy below no longer apply. Your existing VM is not touched, and no survey, size report or backup is needed for the test.
+**Next:** set up the VM ([guide](phase3.1-night-test-setup.md)), run `NightTest.ps1 check`, and send the output. Then we give the final GO, and the nights start after your confirmation.
+
+## 1. Result (before these decisions)
 
 | | Decision | Reason |
 | --- | --- | --- |
@@ -38,7 +41,7 @@ The same acceptance on [Windows Server 2022](https://github.com/sanjibmon/zentri
 
 While looking for the cause we found a second fault. On Windows **Server 2022**, Patch Staging cannot install `.msu` files at all ([TD-15](technical-debt.md)). The test there passed for the wrong reason: it expected a refusal, and got one, but not because the update did not fit.
 
-**Both faults are in published releases since build 152 (2026-12-02). Phase 3.1 did not cause them and does not use this code.** They do not touch the night test. They are not corrected, because no product change is approved. Until then, **do not rely on "passed" or "installed" in Patch Staging**; the normal way (*Direct*) uses Windows Update and not this code.
+**Both faults are in published releases since build 152 (2026-12-02). Phase 3.1 did not cause them and does not use this code.** They do not touch the night test. They are corrected in a separate branch, not released yet. Until then: for an update added *From the Catalog*, "installed" can be wrong on 2025. An update that the server needs stays listed as *missing*. The normal way (*Direct*) uses Windows Update and not this code.
 
 ### What the makers say
 
@@ -160,8 +163,8 @@ up and down. The official result remains **OPEN** until the five nights.
 | 3 | Old backup not usable over an updated database | Known, TD-1. Way back shown |
 | 4 | Something special in your real data | Way A in section 4, before a release |
 | 5 | Your Zentriq version is unknown to us | The update was tried from release 188 only. Not relevant for a new VM |
-| 6 | VMware older than 17.6 | Please check |
-| 7 | **Patch Staging reports success wrongly (2025) or cannot install (2022)** | Your decision: TD-14, TD-15. No effect on the night test |
+| 6 | VMware older than 17.6 | Closed: you have 26.0 (release 26H1) |
+| 7 | **Patch Staging reports success wrongly (2025) or cannot install (2022)** | Correction in a separate branch: TD-14, TD-15. No effect on the night test |
 
 ## 9. What would change it to GO
 
