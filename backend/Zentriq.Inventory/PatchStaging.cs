@@ -183,4 +183,10 @@ public static class PatchStaging
         0x80070005 => (false, false, false, "Access denied (0x80070005)."),
         _ => (false, false, false, $"DISM failed (0x{unchecked((uint)exitCode):X8})."),
     };
+
+    /// <summary>Stubs, so that the tests fail for the right reason.</summary>
+    public static bool DismInstalls(int build, string file) => true;
+    public static (bool Ok, bool Reboot, bool NotApplicable, string Message) WusaOutcome(int exitCode) => DismOutcome(exitCode);
+    public static (bool Ok, bool Reboot, bool NotApplicable, string Message) Decide(IReadOnlyList<(string File, (bool Ok, bool Reboot, bool NotApplicable, string Message) Outcome)> files) => (true, false, false, "Installed.");
+    public static List<string> InstallOrder(IEnumerable<string> files) => files.ToList();
 }
