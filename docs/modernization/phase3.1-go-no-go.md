@@ -36,7 +36,7 @@ The same acceptance on [Windows Server 2022](https://github.com/sanjibmon/zentri
 
 | Check | Cause | Kind |
 | --- | --- | --- |
-| T50, T112: Windows vulnerabilities | The invented vulnerability was only for Windows Server 2022, so a 2025 server was rightly not affected | Mistake in the test, corrected. The repeated [run](https://github.com/sanjibmon/zentriq/actions/runs/53286078323) is **not finished yet, so the result is open** |
+| T50, T112: Windows vulnerabilities | The invented vulnerability was only for Windows Server 2022, so a 2025 server was rightly not affected | Mistake in the test, corrected. In the repeated [run](https://github.com/sanjibmon/zentriq/actions/runs/53286078323) **both passed**; only T106 failed: 105 passed, 1 failed, 1 blocked |
 | **T106: Patch Staging** | **Zentriq reports "installed and healthy" for an update that Windows did not install** | **Fault in the product**, [TD-14](technical-debt.md) |
 
 While looking for the cause we found a second fault. On Windows **Server 2022**, Patch Staging cannot install `.msu` files at all ([TD-15](technical-debt.md)). The test there passed for the wrong reason: it expected a refusal, and got one, but not because the update did not fit.

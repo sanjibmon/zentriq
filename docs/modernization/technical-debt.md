@@ -129,7 +129,7 @@ The agent trusted only the exit code of DISM. On Windows Server 2025, DISM answe
 ([measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286068844)). Zentriq then showed *Passed: installed and healthy on every test machine*.
 **How far it reaches (corrected on the same day; the first version of this entry said more):** after every installation the agent asks Windows which updates are missing. An update that the device needs therefore stays *missing*. Wrong are only results for updates that
 do not fit the device, for example added with *From the Catalog*, and results when this second scan fails.
-Correction: `wusa.exe` confirms the result; it tells *installed*, *already installed* and *not applicable* apart on both systems.
+Correction: `wusa.exe` confirms the result; it tells *installed*, *already installed* and *not applicable* apart on both systems. Acceptance on Windows Server 2025: being repeated after a mistake in the test script, **open**. A real new installation through staging on 2025 was not possible on the test machine, because it already had all updates.
 
 ## TD-15: Patch Staging cannot install .msu files on Windows Server 2022
 
@@ -137,4 +137,4 @@ Correction: `wusa.exe` confirms the result; it tells *installed*, *already insta
 DISM on Windows Server 2022 refuses every `.msu` file on a running system: *DISM does not support installing MSU files online* (error 50, [measured without Zentriq](https://github.com/sanjibmon/zentriq/actions/runs/53286059554)). Most Windows updates in the Microsoft catalog have this format.
 The failure is shown (*DISM failed (0x00000032)*). Older Windows versions are probably affected too; not tested.
 Acceptance test T106 passed on 2022 for the wrong reason. It now accepts only *not applicable*, and also installs an update that fits.
-Correction: before build 26100 the agent uses `wusa.exe`.
+Correction: before build 26100 the agent uses `wusa.exe`. On Windows Server 2022 the [acceptance](https://github.com/sanjibmon/zentriq/actions/runs/53288994476) passed, 106 without a failure: Zentriq installed the .NET Framework update KB5139776 from staging, and Windows lists it.
